@@ -6,8 +6,8 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/processor/trial"
-	"github.com/OpenRAE/rae/implementations/go/runtime/experiment"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/experiment"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 // TrialOutcomeVerifier checks original worker records through an installed evidence owner.

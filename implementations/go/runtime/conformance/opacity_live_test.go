@@ -18,8 +18,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
-	"github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 type opacityParticipant struct {
@@ -165,7 +165,7 @@ func opacityLiveFixture(t *testing.T) (Target, *liveOpacityHarness) {
 	declareOpacityFeatures(t, &target)
 	participant := &opacityParticipant{ParticipantRuntime: target.Components.Participant}
 	target.Components.Participant = participant
-	raw, err := os.ReadFile("../../contract/admission/testdata/participant-opacity-runtime-reference.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/contract/admission/testdata/participant-opacity-runtime-reference.json")
 	if err != nil {
 		t.Fatal(err)
 	}

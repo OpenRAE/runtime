@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/experiment"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/experiment"
 )
 
 type archivedAttempt struct {

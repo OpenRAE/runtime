@@ -11,7 +11,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/processor"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 const scheduleEpoch = "scenario_start"

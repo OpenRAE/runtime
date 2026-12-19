@@ -11,7 +11,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type observationSource struct {

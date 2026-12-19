@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/OpenRAE/rae/implementations/go/command/authoring"
-	"github.com/OpenRAE/rae/implementations/go/runtime/command"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/command"
 )
 
 // cliDescription projects native parser declarations into the recorder's

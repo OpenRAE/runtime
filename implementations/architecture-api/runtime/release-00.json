@@ -1,0 +1,4 @@
+[
+  "func github.com/OpenRAE/runtime/implementations/go/runtime/release.Version() string",
+  "package release"
+]

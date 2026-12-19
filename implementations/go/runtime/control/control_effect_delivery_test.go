@@ -9,8 +9,8 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
-	runtimestore "github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+	runtimestore "github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 type deliveryControlEffectResolver struct{ viewControlEffectResolver }
@@ -191,8 +191,8 @@ func installV1DispatchEvaluation(t *testing.T, owner *runtimeOwner, store *start
 	effect boundControlEffect) *deliveryControlEffectResolver {
 	t.Helper()
 	var document, crossing map[string]any
-	readMaterializationFixture(t, "../../contract/admission/testdata/control-resolution-v1.json", &document)
-	readMaterializationFixture(t, "../../contract/admission/testdata/control-resolution-crossing.json", &crossing)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/control-resolution-v1.json", &document)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/control-resolution-crossing.json", &crossing)
 	request := controlChild(document, keyRequest)
 	scope := controlChild(request, keyContext)
 	subject := controlChild(scope, keySubject)

@@ -136,7 +136,7 @@ func checkReferenceSnapshot(t *testing.T, owner *runtimeOwner, identity Identity
 
 func useReferenceProvisioner(t *testing.T, components *Components) {
 	t.Helper()
-	raw, err := os.ReadFile("../../../../contracts/realization-envelopes/reference-emulation/in-process-v1.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/realization-envelopes/reference-emulation/in-process-v1.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +174,7 @@ func checkReferenceOperation(t *testing.T, name, id string, got any, reference j
 
 func readOperationReference(t *testing.T, path string, result any) {
 	t.Helper()
-	raw, err := os.ReadFile("../../internal/parity/testdata/cases/" + path) // #nosec G304 -- Tests select fixed reference fixtures.
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/internal/parity/testdata/cases/" + path) // #nosec G304 -- Tests select fixed reference fixtures.
 	if err != nil {
 		t.Fatal(err)
 	}

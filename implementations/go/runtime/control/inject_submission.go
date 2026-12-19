@@ -11,9 +11,9 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
-	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func (p *runtimeOwner) SubmitInject(ctx context.Context, identity Identity, request binding.InjectTriggerRequestV1) (binding.OperationReceiptV1, error) {

@@ -6,7 +6,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func (p *runtimeOwner) loadLivePriorControlEffects(ctx context.Context, baseline binding.RuntimeSnapshotV1, stage *controlStageCut, rows []controlStageOutput) error {

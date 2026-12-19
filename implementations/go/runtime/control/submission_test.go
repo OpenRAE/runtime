@@ -16,9 +16,9 @@ import (
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func emptyOwner(t *testing.T) (*runtimeOwner, *startupStore) {
@@ -172,7 +172,7 @@ func plannerRuntimeWithLedger(t *testing.T, source string, configure func(*bindi
 		t.Fatalf("build manifest: %v", err)
 	}
 	var envelope binding.RealizationEnvelopeV1
-	readMaterializationFixture(t, "../../../../contracts/realization-envelopes/reference-emulation/in-process-v1.json", &envelope)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/realization-envelopes/reference-emulation/in-process-v1.json", &envelope)
 	provisioner, err := stub.NewProvisionerWithConfiguration(stub.Configuration{Envelope: &envelope})
 	if err != nil {
 		t.Fatalf("build provisioner: %v", err)

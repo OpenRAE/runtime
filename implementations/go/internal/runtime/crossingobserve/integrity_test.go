@@ -10,9 +10,9 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 func nativeObservation(t *testing.T) observation {

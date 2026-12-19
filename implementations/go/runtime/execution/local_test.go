@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 )
 
 func TestAbandonedEffectKeepsItsSlot(t *testing.T) {

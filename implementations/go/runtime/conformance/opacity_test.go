@@ -81,7 +81,7 @@ func TestOpacityNoExecutionCannotPass(t *testing.T) {
 }
 
 func TestOpacityConfigurationCommitsTheSuppliedBehaviorModel(t *testing.T) {
-	raw, err := os.ReadFile("../../processor/testdata/autonomous-v1.sdl.yaml")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/processor/testdata/autonomous-v1.sdl.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

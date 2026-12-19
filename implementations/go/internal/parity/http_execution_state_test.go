@@ -10,9 +10,9 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
-	"github.com/OpenRAE/rae/implementations/go/runtime/httpapi"
-	"github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/httpapi"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 type httpExecutionParticipant struct {
@@ -102,7 +102,7 @@ func httpExecutionTarget(t *testing.T, scope string) (control.Target, binding.Pa
 		t.Fatal(err)
 	}
 	component := &httpExecutionParticipant{}
-	raw, err := os.ReadFile("../../../../contracts/fixtures/participant-runtime/participant-execution-service-state-v1/valid/running-ready.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-execution-service-state-v1/valid/running-ready.json")
 	if err != nil {
 		t.Fatal(err)
 	}

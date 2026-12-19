@@ -69,7 +69,7 @@ func buildConsoleWorker() (consoleBuild, error) {
 	packages := ""
 	if consoleCoverageDirectory() != "" {
 		var coverageArgs []string
-		coverageArgs, packages, err = consoleCoverageBuild(module, environment, "github.com/OpenRAE/rae/implementations/go/internal/testdata/consoleworker")
+		coverageArgs, packages, err = consoleCoverageBuild(module, environment, "github.com/OpenRAE/runtime/implementations/go/internal/testdata/consoleworker")
 		if err != nil {
 			return consoleBuild{}, err
 		}
@@ -80,7 +80,7 @@ func buildConsoleWorker() (consoleBuild, error) {
 	if err = os.MkdirAll(filepath.Dir(output), 0o700); err != nil {
 		return consoleBuild{}, err
 	}
-	args = append(args, "-ldflags", "-X github.com/OpenRAE/rae/implementations/go/runtime/release.version="+recordedReleaseVersion, "-o", output, "./internal/testdata/consoleworker")
+	args = append(args, "-ldflags", "-X github.com/OpenRAE/runtime/implementations/go/runtime/release.version="+recordedReleaseVersion, "-o", output, "./internal/testdata/consoleworker")
 	executable, err := consoleGoExecutable()
 	if err != nil {
 		return consoleBuild{}, err

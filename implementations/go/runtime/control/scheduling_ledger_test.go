@@ -5,7 +5,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 // memoryLedger runs a scheduler pass without a store. It records the

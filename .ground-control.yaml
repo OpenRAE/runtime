@@ -1,4 +1,4 @@
-schema_version: 2
+schema_version: 1
 project: runtime
 github_repo: OpenRAE/runtime
 workflow:
@@ -11,11 +11,15 @@ workflow:
   precommit_command: make precommit
   codex_review:
     pre_push_cap: 1
-  design:
-    compile_command: make build
-    structural_command: make architecture
-    wiring_command: make wiring
-    acceptance_command: bash tools/design-acceptance.sh
+    parallel: 2
+  # The Makefile retains build, architecture, wiring and design-acceptance.
+sonarcloud:
+  project_key: OpenRAE_runtime
+  organization: raesystem
+routing:
+  enabled: true
+  default_provider: claude
+  stages: {}
 rules:
   plan_rules: .gc/plan-rules.md
 docs:
@@ -26,19 +30,3 @@ docs:
 example_paths:
   source: implementations/go
   test: implementations/go
-architecture:
-  modules:
-    - path: .
-      implementations:
-        - Makefile
-        - implementations/architecture.json
-      adrs:
-        - docs/decisions/adrs/adr-121-go-engineering-standards.md
-        - docs/decisions/adrs/adr-122-go-architecture-model.md
-    - path: implementations/go
-      implementations:
-        - implementations/go/doc.go
-        - implementations/go/go.mod
-      adrs:
-        - docs/decisions/adrs/adr-121-go-engineering-standards.md
-        - docs/decisions/adrs/adr-122-go-architecture-model.md

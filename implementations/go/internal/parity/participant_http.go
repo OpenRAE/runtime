@@ -6,23 +6,21 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
-	contractCorpus "github.com/OpenRAE/rae/implementations/go/internal/contract/corpus"
-
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
-	"github.com/OpenRAE/rae/implementations/go/runtime/httpapi"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
-	"github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/httpapi"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 type participantHTTPRequest struct {
@@ -74,11 +72,7 @@ var participantFixtureManifest = sync.OnceValues(func() (binding.BackendManifest
 
 var participantFixtureEnvelope = sync.OnceValues(func() (binding.RealizationEnvelopeV1, error) { //nolint:gochecknoglobals // Immutable compiled data or a synchronized process-level cache.
 	var envelope binding.RealizationEnvelopeV1
-	files, err := contractCorpus.Open()
-	if err != nil {
-		return envelope, err
-	}
-	raw, err := fs.ReadFile(files, "realization-envelopes/reference-emulation/in-process-v1.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/realization-envelopes/reference-emulation/in-process-v1.json")
 	if err != nil {
 		return envelope, err
 	}

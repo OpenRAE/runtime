@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
 )
 
 func TestOperatingProfileDeclarations(t *testing.T) {

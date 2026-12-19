@@ -15,9 +15,9 @@ import (
 	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
-	"github.com/OpenRAE/rae/implementations/go/runtime/release"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/release"
 )
 
 // Options supplies the host's HTTP security and optional P2 profile selection.

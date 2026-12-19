@@ -54,7 +54,7 @@ func TestRuntimeParticipantEpisodeReferenceTrace(t *testing.T) {
 func participantTraceRequests(t *testing.T) []participantTraceRequest {
 	t.Helper()
 	const inputHash = "aff0af4b29ee12cf8179d78389f312657e3cc0f4c0e428235f304990d891989f"
-	compressed, err := os.ReadFile("../../internal/parity/testdata/inputs/" + inputHash)
+	compressed, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/internal/parity/testdata/inputs/" + inputHash)
 	if err != nil {
 		t.Fatal(err)
 	}

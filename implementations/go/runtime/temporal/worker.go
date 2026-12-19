@@ -15,7 +15,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
-	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 )
 
 // Worker runs the configured workers until its context ends or it closes.

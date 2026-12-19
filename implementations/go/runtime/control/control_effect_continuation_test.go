@@ -11,9 +11,9 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
-	runtimestore "github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+	runtimestore "github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 func TestRuntimeControlContinuationRecoversAnInterruptedProductionClaim(t *testing.T) {
@@ -214,7 +214,7 @@ func installContinuationSource(t *testing.T, owner *runtimeOwner, store *startup
 func continuationSourceFixture(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity, dependent bool) (map[string]any, CrossingCut) {
 	t.Helper()
 	var raw json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v2/valid/later-phase-denial.json", &raw)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v2/valid/later-phase-denial.json", &raw)
 	document, err := transportObject(raw)
 	if err != nil {
 		t.Fatal(err)
@@ -235,7 +235,7 @@ func continuationSourceFixture(t *testing.T, owner *runtimeOwner, store *startup
 		t.Fatalf("prepare parent crossing: %v", err)
 	}
 	var decision binding.ParticipantCrossingOccurrenceV1
-	readMaterializationFixture(t, "../../contract/admission/testdata/control-resolution-crossing.json", &decision)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/control-resolution-crossing.json", &decision)
 	return document, CrossingCut{Decision: &decision, Record: record}
 }
 

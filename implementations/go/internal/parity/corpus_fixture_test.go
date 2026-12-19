@@ -7,8 +7,10 @@ import (
 	"sync"
 )
 
+const corpusPath = "../../../../.tools/fixtures/implementations/go/internal/parity/testdata"
+
 var sharedTestCases = sync.OnceValues(func() ([]Case, error) { //nolint:gochecknoglobals // Immutable checked-in corpus; each test receives independent mutable carriers below.
-	return Load(os.DirFS("testdata"))
+	return Load(os.DirFS(corpusPath))
 })
 
 func loadTestCases() ([]Case, error) {

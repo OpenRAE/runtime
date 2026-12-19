@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 )
 
 // seedProbeSnapshot admits a runner-authored fixture only into a fresh store.

@@ -17,7 +17,7 @@ func (w crossingReference) CrossingPolicies() [][]byte      { return w.policies 
 func (w crossingReference) CrossingEvidenceRefs() []string  { return w.evidence }
 func (w crossingReference) CrossingAuthorityRefs() []string { return w.authority }
 func TestLiveCrossingValidationRequiresTrustedEvidence(t *testing.T) {
-	raw, err := os.ReadFile("../../../../contracts/fixtures/participant-runtime/participant-crossing-occurrence-v1/valid/request.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-crossing-occurrence-v1/valid/request.json")
 	if err != nil {
 		t.Fatal(err)
 	}

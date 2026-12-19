@@ -12,7 +12,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type participantSelectionFixture struct {
@@ -90,7 +90,7 @@ func prepareReferenceSelection(t *testing.T, implementationKind string) referenc
 	t.Helper()
 	owner, store := emptyOwner(t)
 	var reference participantSelectionFixture
-	readMaterializationFixture(t, "../../contract/admission/testdata/participant-decision-runtime-reference.json", &reference)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/participant-decision-runtime-reference.json", &reference)
 	if err := setField(&reference.Manifest.ImplementationKind, implementationKind); err != nil {
 		t.Fatal(err)
 	}

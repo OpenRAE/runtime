@@ -6,12 +6,12 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func loadInjectFixture(t *testing.T, name string, output any) {
 	t.Helper()
-	raw, err := os.ReadFile("../../../../contracts/fixtures/control-plane/" + name) // #nosec G304 -- This test selects fixed contract fixtures.
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/control-plane/" + name) // #nosec G304 -- This test selects fixed contract fixtures.
 	if err != nil {
 		t.Fatal(err)
 	}

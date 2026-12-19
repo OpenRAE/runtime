@@ -11,7 +11,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 const privateControlSinkFailure = "synthetic private final-sink policy detail"
@@ -47,7 +47,7 @@ func controlIngressFlowCases() []controlIngressFlowCase {
 
 func controlIngressFlowTemplate(t *testing.T) string {
 	t.Helper()
-	template, err := os.ReadFile("../../contract/admission/testdata/flow-resolution.json")
+	template, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/contract/admission/testdata/flow-resolution.json")
 	if err != nil {
 		t.Fatal(err)
 	}

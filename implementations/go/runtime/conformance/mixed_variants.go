@@ -9,7 +9,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 )
 
 func (r *Runner) mixedBindingVariant(ctx context.Context, harness MixedHarness, c mixedCaseDef, request MixedRequest, m *mixedMeasurement) error {

@@ -9,14 +9,14 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestRuntimeCancellationReadbackRequiresRetainedControlOccurrence(t *testing.T) {
 	owner, store := emptyOwner(t)
 	var event map[string]any
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-occurrence-v2/valid/accepted-handoff.json", &event)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-occurrence-v2/valid/accepted-handoff.json", &event)
 	participant, _ := event[keyParticipantAddress].(string)
 	controller, _ := event["actor_ref"].(string)
 	occurrence, _ := event["event_id"].(string)
@@ -136,7 +136,7 @@ func TestRuntimeCancellationBindsAttemptToItsAdmittedInvocation(t *testing.T) {
 	id, _ := parent.Receipt().OperationId.Value()
 	store.records[id] = parent
 	var history []map[string]any
-	readMaterializationFixture(t, "../../../../contracts/fixtures/control-plane/participant-behavior-history-event-stream-v1/valid/terminal-observation.json", &history)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/control-plane/participant-behavior-history-event-stream-v1/valid/terminal-observation.json", &history)
 	history[0]["operation_ref"] = id
 	history[0]["lifecycle_phase"], history[0]["phase_realization"] = "execution_attempt", "runtime_mediated"
 	baseline := store.snapshot
@@ -331,7 +331,7 @@ func retainAttemptCancellation(t *testing.T, owner *runtimeOwner, actor Identity
 func retainAttemptCancellationAtKey(t *testing.T, owner *runtimeOwner, actor Identity, baseline provider.SnapshotState, link cancellationLink, key string) string {
 	t.Helper()
 	var event map[string]any
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-occurrence-v2/valid/accepted-handoff.json", &event)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-occurrence-v2/valid/accepted-handoff.json", &event)
 	event[keyParticipantAddress], event[keyEpisodeID], event["event_id"] = link.Participant, link.Episode, link.Occurrence
 	detail, _ := event["occurrence"].(map[string]any)
 	delete(detail, "completion_evidence_ref")
@@ -401,7 +401,7 @@ func installActiveCancellationHistory(t *testing.T, store *startupStore, partici
 func setActiveCancellationHistory(t *testing.T, snapshot *binding.RuntimeSnapshotV1, participant, parentID string) {
 	t.Helper()
 	var history []map[string]any
-	readMaterializationFixture(t, "../../../../contracts/fixtures/control-plane/participant-behavior-history-event-stream-v1/valid/terminal-observation.json", &history)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/control-plane/participant-behavior-history-event-stream-v1/valid/terminal-observation.json", &history)
 	history[0]["operation_ref"] = parentID
 	history[0]["lifecycle_phase"], history[0]["phase_realization"] = "execution_attempt", "runtime_mediated"
 	if err := setField(&snapshot.ParticipantBehaviorHistory, map[string][]map[string]any{participant: history[:1]}); err != nil {

@@ -9,7 +9,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 )
 
 func (r *Runner) targetRuntimeCases(ctx context.Context, target Target, profile string, options TargetOptions, scope *planning.Scope, plan planning.ExecutionPlan) (cases []portable.Case, err error) {

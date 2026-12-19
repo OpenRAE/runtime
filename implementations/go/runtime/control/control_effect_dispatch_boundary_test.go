@@ -7,7 +7,7 @@ import (
 	"maps"
 	"testing"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestRuntimeControlDispatchRecordsNoEffectForAnUnusableClaim(t *testing.T) {
@@ -55,7 +55,7 @@ func checkWithheldV1Effect(t *testing.T, owner *runtimeOwner, evaluation control
 func TestRuntimeControlEffectOrderingRequiresUniqueAcyclicClaims(t *testing.T) {
 	owner, store := emptyOwner(t)
 	var row map[string]json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v2/valid/later-phase-denial.json", &row)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v2/valid/later-phase-denial.json", &row)
 	plan, err := transportObject(row["effect_plan"])
 	if err != nil {
 		t.Fatal(err)

@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
-	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestRuntimeDecisionBatch(t *testing.T) {

@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 const (

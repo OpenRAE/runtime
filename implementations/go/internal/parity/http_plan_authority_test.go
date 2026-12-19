@@ -15,10 +15,10 @@ import (
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
-	"github.com/OpenRAE/rae/implementations/go/runtime/httpapi"
-	"github.com/OpenRAE/rae/implementations/go/runtime/store"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/httpapi"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 type httpPlanReference struct {
@@ -96,7 +96,7 @@ func assertHTTPPlanRefresh(t *testing.T, variant string) {
 
 func httpRefreshReference(t *testing.T) httpPlanReference {
 	t.Helper()
-	raw, err := os.ReadFile("../../contract/admission/testdata/materialization-inventory.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/contract/admission/testdata/materialization-inventory.json")
 	if err != nil {
 		t.Fatal(err)
 	}

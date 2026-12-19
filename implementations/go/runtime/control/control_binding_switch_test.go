@@ -10,9 +10,9 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
-	runtimestore "github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+	runtimestore "github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 func TestRuntimeControlReopensV2BudgetWithV1Binding(t *testing.T) {

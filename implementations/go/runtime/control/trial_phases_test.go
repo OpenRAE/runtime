@@ -12,8 +12,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor/trial"
-	"github.com/OpenRAE/rae/implementations/go/runtime/experiment"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/experiment"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type refusingTrialVerification struct {
@@ -186,7 +186,7 @@ func TestTrialRequestBindsTheExactCompiledEntry(t *testing.T) {
 
 func trialRequestFixture(t *testing.T) TrialUnitRequest {
 	t.Helper()
-	const fixtures = "../../../../contracts/fixtures/plans/"
+	const fixtures = "../../../../.tools/fixtures/contracts/fixtures/plans/"
 	var request TrialUnitRequest
 	var raw json.RawMessage
 	readMaterializationFixture(t, fixtures+"admitted-trial-plan-v1/valid/two-entry.json", &raw)

@@ -10,8 +10,8 @@ import (
 	"os"
 
 	"github.com/OpenRAE/rae/implementations/go/command/authoring"
-	"github.com/OpenRAE/rae/implementations/go/runtime/command"
-	"github.com/OpenRAE/rae/implementations/go/runtime/release"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/command"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/release"
 )
 
 type request struct {

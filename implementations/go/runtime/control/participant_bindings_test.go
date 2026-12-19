@@ -8,8 +8,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/processor"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
 )
 
 type episodeOnlyCut struct{ CutResolver }

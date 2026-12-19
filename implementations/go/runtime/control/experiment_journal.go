@@ -6,9 +6,9 @@ import (
 	"slices"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
-	"github.com/OpenRAE/rae/implementations/go/runtime/experiment"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
-	"github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/experiment"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 type experimentJournal struct{ owner *runtimeOwner }

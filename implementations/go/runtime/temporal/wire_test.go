@@ -16,7 +16,7 @@ import (
 	"go.temporal.io/sdk/converter"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery"
+	"github.com/OpenRAE/runtime/implementations/go/internal/runtime/delivery"
 )
 
 type wireVector struct {

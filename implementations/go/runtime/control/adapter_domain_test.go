@@ -6,7 +6,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
 )
 
 func TestAdapterOwnerFactsComeFromTheAdmittedRuntime(t *testing.T) {

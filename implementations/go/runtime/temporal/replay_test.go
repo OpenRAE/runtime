@@ -17,7 +17,7 @@ import (
 	sdkworker "go.temporal.io/sdk/worker"
 	"go.temporal.io/sdk/workflow"
 
-	"github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery"
+	"github.com/OpenRAE/runtime/implementations/go/internal/runtime/delivery"
 )
 
 const replayPollingID = "replay-polling"

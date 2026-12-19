@@ -13,8 +13,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/processor"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 const driverPoll = 50 * time.Millisecond

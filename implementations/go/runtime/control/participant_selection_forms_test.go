@@ -7,7 +7,7 @@ import (
 
 func TestParticipantSelectionRequiresItsActionInTheDeliveredForm(t *testing.T) {
 	var fixture participantSelectionFixture
-	readMaterializationFixture(t, "../../contract/admission/testdata/participant-decision-runtime-reference.json", &fixture)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/participant-decision-runtime-reference.json", &fixture)
 	document, err := transportObject(fixture.Surface)
 	if err != nil {
 		t.Fatal(err)

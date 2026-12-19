@@ -8,7 +8,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type flowSinkAuthorityFixture struct {
@@ -57,7 +57,7 @@ type flowSinkEvidenceFixture struct {
 func TestRuntimeFinalSinkBindsTheTrustedDecisionAndHistory(t *testing.T) {
 	owner, store := emptyOwner(t)
 	var golden flowSinkEvidenceFixture
-	readMaterializationFixture(t, "../../contract/admission/testdata/flow-resolution.json", &golden)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/flow-resolution.json", &golden)
 	var decision binding.ParticipantCrossingOccurrenceV1
 	if err := json.Unmarshal(golden.Crossings[1], &decision); err != nil {
 		t.Fatal(err)

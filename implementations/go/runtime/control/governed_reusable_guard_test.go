@@ -19,7 +19,7 @@ func TestReusableControlKeepsUnverifiedLinkedSelectionsAwayFromTheBackend(t *tes
 		t.Fatal(err)
 	}
 	var reference participantSelectionFixture
-	readMaterializationFixture(t, "../../contract/admission/testdata/participant-decision-runtime-reference.json", &reference)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/participant-decision-runtime-reference.json", &reference)
 	reference.ResolvedSelection["action_contract_address"] = input.ActionContractAddress
 	selection, err := admission.AdmitFragment(owner.validator, admission.ValidatedActionSelection, reference.ResolvedSelection, snapshotLimits())
 	if err != nil {

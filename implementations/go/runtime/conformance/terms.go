@@ -42,6 +42,7 @@ const (
 	stageExecution                 = "execution"
 	stateFailed                    = "failed"
 	profileFullControlPlane        = "full-remote-control-plane"
+	// This identifier is a digest input in existing reports. Keep its original value.
 	runtimeImplementation          = "github.com/OpenRAE/rae/implementations/go/runtime/control"
 	mixedHandoffSubject            = "handoff"
 	mixedHandoffRepeated           = "handoff-repeated-transition"

@@ -11,7 +11,7 @@ import (
 )
 
 func TestEpisodeStructureRequiresRecordedHistory(t *testing.T) {
-	raw, err := os.ReadFile("../../../../contracts/fixtures/sdl/participant-episode-policy-v1/valid/standalone-episode-structure.yaml")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/sdl/participant-episode-policy-v1/valid/standalone-episode-structure.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

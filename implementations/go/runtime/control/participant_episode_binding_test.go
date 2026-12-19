@@ -16,15 +16,15 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
-	runtimestore "github.com/OpenRAE/rae/implementations/go/runtime/store"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+	runtimestore "github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 const (
 	episodeParticipant = "participant.behavior.replayer"
-	episodeSource      = "../../../../contracts/fixtures/sdl/participant-episode-policy-v1/valid/standalone-episode-structure.yaml"
+	episodeSource      = "../../../../.tools/fixtures/contracts/fixtures/sdl/participant-episode-policy-v1/valid/standalone-episode-structure.yaml"
 )
 
 // The reference file holds the ACT-623 Python manifests and selections.

@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func refusalIntegrity(o observation, before, after map[string]any, added []any, changed map[string]provider.OperationRecord) []string {

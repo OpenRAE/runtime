@@ -1,6 +1,6 @@
 package control
 
-import "github.com/OpenRAE/rae/implementations/go/runtime/profile"
+import "github.com/OpenRAE/runtime/implementations/go/runtime/profile"
 
 // OwnerDescription contains construction facts from an admitted runtime.
 type OwnerDescription struct {

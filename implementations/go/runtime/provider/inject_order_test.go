@@ -24,7 +24,7 @@ type orderClaim struct {
 
 func orderedInjectRecord(t *testing.T, claim orderClaim) operationRecord {
 	t.Helper()
-	body, err := os.ReadFile("../../../../contracts/fixtures/control-plane/inject-occurrence-v1/valid/participant-free-environment.json")
+	body, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/control-plane/inject-occurrence-v1/valid/participant-free-environment.json")
 	if err != nil {
 		t.Fatal(err)
 	}

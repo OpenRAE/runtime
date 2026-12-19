@@ -19,7 +19,7 @@ import (
 	sdklog "go.temporal.io/sdk/log"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
-	"github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery"
+	"github.com/OpenRAE/runtime/implementations/go/internal/runtime/delivery"
 )
 
 const maxWorkerMilliseconds = math.MaxInt32

@@ -249,7 +249,7 @@ func controlReferenceStages(t *testing.T, owner *runtimeOwner) (controlStageCut,
 func controlStageReference(t *testing.T, owner *runtimeOwner, name string) (controlStageCut, *controlStageFixture, CrossingCut) {
 	t.Helper()
 	var raw json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v2/valid/"+name+".json", &raw)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v2/valid/"+name+".json", &raw)
 	reference, err := transportObject(raw)
 	if err != nil {
 		t.Fatal(err)
@@ -297,7 +297,7 @@ func controlStageReference(t *testing.T, owner *runtimeOwner, name string) (cont
 		t.Fatal("reference support did not bind stage requests")
 	}
 	var decision binding.ParticipantCrossingOccurrenceV1
-	readMaterializationFixture(t, "../../contract/admission/testdata/control-resolution-crossing.json", &decision)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/control-resolution-crossing.json", &decision)
 	intent := CrossingIntent{ParticipantAddress: controlText(current, keyParticipantAddress), EpisodeID: controlText(current, keyEpisodeID),
 		Direction: controlText(current, keyDirection), AudienceScopeRef: controlText(current, "audience_ref"), ControllerRef: controlText(current, keyControllerRef)}
 	return stage, resolver, CrossingCut{Intent: intent, Decision: &decision, Record: pendingStore(t, stateRunning).records[interruptedID], ExpectedHistoryHeads: heads}

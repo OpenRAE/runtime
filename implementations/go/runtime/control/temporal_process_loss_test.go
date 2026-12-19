@@ -16,11 +16,11 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
-	"github.com/OpenRAE/rae/implementations/go/runtime/store"
-	"github.com/OpenRAE/rae/implementations/go/runtime/temporal"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/temporal"
 )
 
 const (

@@ -7,7 +7,7 @@ import (
 	portable "github.com/OpenRAE/rae/implementations/go/conformance"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 )
 
 func participantExecutionOperation(ctx context.Context, plane control.ControlPlane, identity control.Identity, action string, generation int64) (portable.Case, error) {

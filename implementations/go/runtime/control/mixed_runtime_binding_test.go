@@ -7,7 +7,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/result"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/result"
 )
 
 type mixedFakeBridge struct {
@@ -36,7 +36,7 @@ func mixedServiceContracts() []string {
 	return []string{"backend-operation-request-v1", "backend-operation-response-v1", "backend-operation-control-v1", "backend-operation-capabilities-v1", "mixed-backend-execution-binding-v1", "mixed-backend-stage-report-v1"}
 }
 
-const mixedHandoffBindingFixture = "../../../../contracts/fixtures/control-plane/mixed-backend-execution-binding-v1/valid/mixed-handoff.json"
+const mixedHandoffBindingFixture = "../../../../.tools/fixtures/contracts/fixtures/control-plane/mixed-backend-execution-binding-v1/valid/mixed-handoff.json"
 
 // mixedStagedInstallation returns the staged binding input with the published
 // handoff declaration pinned to the staged profile.

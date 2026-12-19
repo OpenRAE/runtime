@@ -9,7 +9,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/clock"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 const (

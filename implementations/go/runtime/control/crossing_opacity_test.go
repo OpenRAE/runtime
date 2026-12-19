@@ -11,9 +11,9 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
-	runtimestore "github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+	runtimestore "github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 type opacityPolicyFixture struct {
@@ -237,7 +237,7 @@ func TestRuntimeCrossingContainsExactOpacityProfile(t *testing.T) {
 func exactRuntimeOpacitySupport(t *testing.T, owner *runtimeOwner) admission.Fragment {
 	t.Helper()
 	var document map[string]any
-	readMaterializationFixture(t, "../../contract/admission/testdata/participant-opacity-runtime-reference.json", &document)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/participant-opacity-runtime-reference.json", &document)
 	support, err := admission.AdmitFragment(owner.validator, admission.OpacitySupport, document, snapshotLimits())
 	if err != nil {
 		t.Fatal(err)
@@ -327,7 +327,7 @@ func checkOpacityAcrossReset(t *testing.T, owner *runtimeOwner, store *startupSt
 func TestRuntimeCrossingOpacityRejectsAmbiguousAndDifferentBindings(t *testing.T) {
 	owner, _ := emptyOwner(t)
 	var document map[string]any
-	readMaterializationFixture(t, "../../contract/admission/testdata/participant-opacity-runtime-reference.json", &document)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/participant-opacity-runtime-reference.json", &document)
 	support, err := admission.AdmitFragment(owner.validator, admission.OpacitySupport, document, snapshotLimits())
 	if err != nil {
 		t.Fatal(err)

@@ -13,7 +13,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type viewControlEffectResolver struct {
@@ -462,7 +462,7 @@ func checkViewControlEffectBinding(t *testing.T, owner *runtimeOwner, resolver *
 func viewControlEffectFixture(t *testing.T, owner *runtimeOwner, participant, episode, audience string) (EffectOperation, admission.Fragment, map[string]any) {
 	t.Helper()
 	var raw json.RawMessage
-	readMaterializationFixture(t, "../../contract/admission/testdata/control-resolution-v1.json", &raw)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/control-resolution-v1.json", &raw)
 	document, err := transportObject(raw)
 	if err != nil {
 		t.Fatal(err)

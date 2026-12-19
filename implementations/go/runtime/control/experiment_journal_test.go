@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/experiment"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/experiment"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestRuntimeExperimentJournalKeepsDecisionIdentity(t *testing.T) {

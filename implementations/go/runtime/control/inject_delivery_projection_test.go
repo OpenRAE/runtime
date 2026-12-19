@@ -8,7 +8,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestRuntimeInjectProjectionBindsTheDeliveredItemToTheAdmittedCut(t *testing.T) {
@@ -17,7 +17,7 @@ func TestRuntimeInjectProjectionBindsTheDeliveredItemToTheAdmittedCut(t *testing
 	loadInjectFixture(t, "participant-inject-delivery-v1/valid/basic.json", &content)
 	application, correlation := deliveryProjectionCoordinates(t, content)
 	var evidence map[string]any
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-crossing-evidence-v1/valid/example.json", &evidence)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-crossing-evidence-v1/valid/example.json", &evidence)
 	proof, err := admission.AdmitFragment(owner.validator, admission.ParticipantCrossingEvidence, evidence, snapshotLimits())
 	if err != nil {
 		t.Fatal(err)
@@ -169,7 +169,7 @@ func checkRefusedDeliveryProjection(t *testing.T, owner *runtimeOwner, baseline 
 
 func TestRuntimeInjectDeliveryControlPinsTheAcceptedOccurrence(t *testing.T) {
 	var raw json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-occurrence-v2/valid/accepted-handoff.json", &raw)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-occurrence-v2/valid/accepted-handoff.json", &raw)
 	var event binding.ParticipantControlOccurrenceV2
 	if err := json.Unmarshal(raw, &event); err != nil {
 		t.Fatal(err)

@@ -10,7 +10,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
-	runtimestore "github.com/OpenRAE/rae/implementations/go/runtime/store"
+	runtimestore "github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 // autonomousStub adds the autonomous action methods to the stub episode
@@ -52,7 +52,7 @@ func schedulingTarget(t *testing.T, participant backend.ParticipantRuntime) Targ
 	var reference []struct {
 		Manifest binding.BackendManifestV2 `json:"manifest"`
 	}
-	raw, err := os.ReadFile("../../processor/testdata/autonomous-support.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/processor/testdata/autonomous-support.json")
 	if err != nil {
 		t.Fatal(err)
 	}

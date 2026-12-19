@@ -14,7 +14,7 @@ import (
 
 func TestRuntimeTargetRejectsComponentsThatDisagreeWithTheManifest(t *testing.T) {
 	var manifest binding.BackendManifestV2
-	readMaterializationFixture(t, "../../../../contracts/fixtures/backend-manifest/backend-manifest-v2/valid/operation-supervision.json", &manifest)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/backend-manifest/backend-manifest-v2/valid/operation-supervision.json", &manifest)
 	components := supervisedTargetComponents(t)
 	if _, err := NewTarget(manifest, components); err != nil {
 		t.Fatalf("matching supervised target was refused: %v", err)
@@ -49,7 +49,7 @@ func (targetInventoryProvisioner) RefreshInventory(context.Context, binding.Prov
 
 func TestRuntimeTargetInventoryRequiresItsAttestationContract(t *testing.T) {
 	var manifest binding.BackendManifestV2
-	readMaterializationFixture(t, "../../../../contracts/fixtures/backend-manifest/backend-manifest-v2/valid/operation-supervision.json", &manifest)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/backend-manifest/backend-manifest-v2/valid/operation-supervision.json", &manifest)
 	components := supervisedTargetComponents(t)
 	versions, _ := manifest.SupportedContractVersions.Value()
 	for _, row := range []struct {
@@ -84,7 +84,7 @@ func TestRuntimeTargetInventoryRequiresItsAttestationContract(t *testing.T) {
 
 func TestRuntimeTargetAdmitsOnlyAdvertisedRecoveryObservers(t *testing.T) {
 	var manifest binding.BackendManifestV2
-	readMaterializationFixture(t, "../../../../contracts/fixtures/backend-manifest/backend-manifest-v2/valid/operation-supervision.json", &manifest)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/backend-manifest/backend-manifest-v2/valid/operation-supervision.json", &manifest)
 	components := supervisedTargetComponents(t)
 	observer := recoveryObserver(func(context.Context, runtimecontract.RecoveryObservationRequest) (runtimecontract.RecoveryObservationResult, error) {
 		return runtimecontract.RecoveryObservationResult{}, invalidCommand()
@@ -155,7 +155,7 @@ func supervisedTargetComponents(t *testing.T) Components {
 
 func TestRuntimeTargetOwnsTheManifestItReturns(t *testing.T) {
 	var manifest binding.BackendManifestV2
-	readMaterializationFixture(t, "../../../../contracts/fixtures/backend-manifest/backend-manifest-v2/valid/operation-supervision.json", &manifest)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/backend-manifest/backend-manifest-v2/valid/operation-supervision.json", &manifest)
 	target, err := NewTarget(manifest, supervisedTargetComponents(t))
 	if err != nil {
 		t.Fatal(err)

@@ -13,7 +13,7 @@ import (
 )
 
 func TestRuntimeControlInstallationBindsPublishedStages(t *testing.T) {
-	raw, err := os.ReadFile("../../../../contracts/fixtures/participant-runtime/participant-control-selection-v2/valid/owner-flow.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-selection-v2/valid/owner-flow.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func fixtureControlContractPins(t *testing.T) map[string]string {
 	t.Helper()
 	pins := map[string]string{}
 	for _, contract := range []string{controlSelectionV2, controlEvaluationV2} {
-		schema, readErr := os.ReadFile("../../../../contracts/schemas/participant-runtime/" + contract + ".json") // #nosec G304 -- Contract names are fixed above.
+		schema, readErr := os.ReadFile("../../../../.tools/fixtures/contracts/schemas/participant-runtime/" + contract + ".json") // #nosec G304 -- Contract names are fixed above.
 		if readErr != nil {
 			t.Fatal(readErr)
 		}
@@ -96,7 +96,7 @@ type legacyInstallationProvider struct {
 }
 
 func TestRuntimeLegacyControlInstallationBindsOnlySelectedProviders(t *testing.T) {
-	raw, err := os.ReadFile("../../../../contracts/fixtures/participant-runtime/participant-control-selection-v1/valid/teaching-inject.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-selection-v1/valid/teaching-inject.json")
 	if err != nil {
 		t.Fatal(err)
 	}

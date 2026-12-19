@@ -10,7 +10,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
 )
 
 type executionGenerationStore struct {
@@ -88,7 +88,7 @@ func startupWorkerTarget(t *testing.T, store *startupStore) Target {
 		t.Fatal(err)
 	}
 	var published binding.BackendManifestV2
-	readMaterializationFixture(t, "../../../../contracts/fixtures/backend-manifest/backend-manifest-v2/valid/operation-supervision.json", &published)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/backend-manifest/backend-manifest-v2/valid/operation-supervision.json", &published)
 	protocols, _ := published.SupportedContractVersions.Value()
 	operations := slices.DeleteFunc(slices.Clone(protocols), func(contract string) bool { return !strings.HasPrefix(contract, "backend-operation-") })
 	versions, _ := manifest.SupportedContractVersions.Value()

@@ -9,9 +9,9 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor/trial"
-	"github.com/OpenRAE/rae/implementations/go/runtime/experiment"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/experiment"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestRuntimeRunMountRejectsContradictoryRetainedIdentities(t *testing.T) {
@@ -466,7 +466,7 @@ func TestRuntimeRunRetirementRequiresReusableTrialEvidence(t *testing.T) {
 func checkRetirementAfterTrialEvidence(t *testing.T, root *runtimeOwner, store *startupStore, actor Identity, scope string) {
 	t.Helper()
 	var receipt binding.BatchExecutionReceiptV1
-	readMaterializationFixture(t, "../../../../contracts/fixtures/control-plane/batch-execution-receipt-v1/valid/serial.json", &receipt)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/control-plane/batch-execution-receipt-v1/valid/serial.json", &receipt)
 	for _, row := range []struct {
 		run      string
 		reusable bool
@@ -513,7 +513,7 @@ func checkRetirementWaitsForVerifiedRetry(t *testing.T, root *runtimeOwner, stor
 		t.Fatalf("retirement released a retry before coordinator verification: %v", retireErr)
 	}
 	var evidence binding.ExperimentEvidenceRecordV1
-	readMaterializationFixture(t, "../../../../contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/reference.json", &evidence)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/reference.json", &evidence)
 	ref, _ := evidence.RunRef.Value()
 	if updateErr := setField(&ref.RefId, run); updateErr != nil {
 		t.Fatal(updateErr)

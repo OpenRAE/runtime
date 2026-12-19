@@ -14,10 +14,10 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
-	"github.com/OpenRAE/rae/implementations/go/runtime/httpapi"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
-	"github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/httpapi"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 //nolint:ireturn // Boundary tests exercise the sealed runtime protocol.

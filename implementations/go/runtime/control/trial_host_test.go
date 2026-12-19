@@ -11,8 +11,8 @@ import (
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
 	"github.com/OpenRAE/rae/implementations/go/processor/trial"
-	"github.com/OpenRAE/rae/implementations/go/runtime/experiment"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/experiment"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type trialStoreFixture struct {
@@ -87,7 +87,7 @@ func TestTrialHostRetainsOneReceiptPerPhaseInItsRun(t *testing.T) {
 	store.run = "run:run-a"
 	clear(store.records)
 	service := &trialServiceFixture{}
-	readMaterializationFixture(t, "../../../../contracts/fixtures/control-plane/trial-cleanup-receipt-v1/valid/cancellation.json", &service.cleanup)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/control-plane/trial-cleanup-receipt-v1/valid/cancellation.json", &service.cleanup)
 	actor := startupIdentity("operator")
 	host := &trialHost{owner: root, identity: actor, actor: experimentIdentity(actor), services: service,
 		storeFactory: func(_ context.Context, run string) (provider.AtomicStore, error) {

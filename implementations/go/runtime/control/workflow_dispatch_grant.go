@@ -3,7 +3,7 @@ package control
 import (
 	"context"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 const workflowDispatchAudit = "operation_workflow_dispatch"

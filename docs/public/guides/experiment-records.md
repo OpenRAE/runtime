@@ -142,4 +142,4 @@ The builder closes transferred evidence readers. The host owns archive connectio
 Use the original runtime cleanup path before reusing resources.
 
 Read the [Go runtime reference](../api/runtime.md) for the public interfaces.
-Read [experiment concepts](../concepts.md) for the distinction between execution and evidence.
+Read [experiment concepts](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/public/concepts.md) for the distinction between execution and evidence.

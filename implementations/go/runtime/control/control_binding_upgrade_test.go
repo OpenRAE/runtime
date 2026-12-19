@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestRuntimeControlReopensV1HistoryWithV2Binding(t *testing.T) {

@@ -8,12 +8,12 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestRuntimeControlV1OrdersIdenticalEffectRequestsOnce(t *testing.T) {
 	var evaluation controlEvaluation
-	readMaterializationFixture(t, "../../contract/admission/testdata/control-resolution-v1.json", &evaluation)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/control-resolution-v1.json", &evaluation)
 	requests := controlEvaluationRequests(evaluation)
 	if len(requests) != 1 {
 		t.Fatal("the v1 fixture must authorize one effect")
@@ -51,7 +51,7 @@ func TestRuntimeParticipantEffectClaimBindsOriginAndCommitsOnce(t *testing.T) {
 	originID, _ := origin.Receipt().OperationId.Value()
 	store.records[originID] = origin
 	var reference map[string]json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v2/valid/later-phase-denial.json", &reference)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v2/valid/later-phase-denial.json", &reference)
 	var plan struct {
 		Effects []json.RawMessage `json:"effects"`
 	}

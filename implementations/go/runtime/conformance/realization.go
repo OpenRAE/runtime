@@ -76,11 +76,11 @@ func (r *Runner) realizationCases(ctx context.Context, target Target, options Ta
 		run.cases = []portable.Case{result}
 		return run, nil
 	}
-	positives, positiveDS, err := sdl.EnvelopeProbes(scope.envelope, true) //nolint:contextcheck // The admitted probe owner has no context parameter.
+	positives, positiveDS, err := sdl.EnvelopeProbes(scope.envelope, true)
 	if err != nil {
 		return run, err
 	}
-	negatives, negativeDS, err := sdl.EnvelopeProbes(scope.envelope, false) //nolint:contextcheck // The admitted probe owner has no context parameter.
+	negatives, negativeDS, err := sdl.EnvelopeProbes(scope.envelope, false)
 	if err != nil {
 		return run, err
 	}

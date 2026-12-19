@@ -8,7 +8,7 @@ import (
 func TestParticipantEffectReadbackRequiresRecognizedRequestsAndOutcomes(t *testing.T) {
 	owner, _ := emptyOwner(t)
 	var current, legacy controlEvaluation
-	const fixtures = "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-"
+	const fixtures = "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-"
 	readMaterializationFixture(t, fixtures+"v2/valid/later-phase-denial.json", &current)
 	readMaterializationFixture(t, fixtures+"v1/valid/exhausted-replay.json", &legacy)
 	if requests, err := retainedEffectRequests(current); err != nil || len(requests) != 1 || len(current.Effects.Requests) != 1 {

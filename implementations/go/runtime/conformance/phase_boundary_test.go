@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 )
 
 //nolint:ireturn // Only the native runtime can register the planner's execution plan.

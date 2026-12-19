@@ -5,7 +5,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
-	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 )
 
 func (p *runtimeOwner) evaluateControlProvidersV1(ctx context.Context, installed ControlInstallation, request admission.Fragment,

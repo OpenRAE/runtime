@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 )
 
 // collectInjectCapture collects the capture of an applied world effect.

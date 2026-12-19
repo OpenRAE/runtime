@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/OpenRAE/rae/implementations/go/command/authoring"
-	"github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 // Commands returns independent root and leaf descriptions used by completion

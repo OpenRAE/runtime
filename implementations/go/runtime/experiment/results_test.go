@@ -45,7 +45,7 @@ func (h *resultHost) Records(_ context.Context, trial Trial) (RecordSource, erro
 func resultFixture(t *testing.T) *resultHost {
 	t.Helper()
 	h := &resultHost{testHost: &testHost{ceased: true}, evidence: fixtureEvidence(t)}
-	for path, target := range map[string]any{"../../../../contracts/fixtures/control-plane/operation-receipt-v1/valid/accepted.json": &h.receipt, "../../../../contracts/fixtures/snapshots/runtime-snapshot-v1/valid/reference.json": &h.snapshot} {
+	for path, target := range map[string]any{"../../../../.tools/fixtures/contracts/fixtures/control-plane/operation-receipt-v1/valid/accepted.json": &h.receipt, "../../../../.tools/fixtures/contracts/fixtures/snapshots/runtime-snapshot-v1/valid/reference.json": &h.snapshot} {
 		raw, err := os.ReadFile(path) //nolint:gosec // The loop uses only the two literal repository fixture paths above.
 		if err != nil {
 			t.Fatal(err)

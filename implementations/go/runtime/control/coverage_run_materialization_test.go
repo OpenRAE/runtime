@@ -87,7 +87,7 @@ func (archive *failingPrecedingMaterializationArchive) ReadMaterialization(conte
 
 func TestRuntimeAugmentationPredecessorReadbackSkipsOtherRunsAndChecksItsArchive(t *testing.T) {
 	var fixtures []materializationFixture
-	readMaterializationFixture(t, "../../contract/admission/testdata/materialization-execution.json", &fixtures)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/materialization-execution.json", &fixtures)
 	fixture := fixtures[0]
 	record := materializationReportRecord(t, fixture)
 	other := record

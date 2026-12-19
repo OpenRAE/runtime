@@ -25,7 +25,7 @@ func TestPublicGuideGoCheckoutCommands(t *testing.T) {
 
 func goCheckoutGuideCommands(t *testing.T) []string {
 	t.Helper()
-	page, err := os.ReadFile("../../../../docs/public/guides/cli.md")
+	page, err := os.ReadFile("../../../../.tools/fixtures/docs/public/guides/cli.md")
 	if err != nil {
 		t.Fatal(err)
 	}

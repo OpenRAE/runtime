@@ -12,7 +12,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type participantDeliveryUnavailable struct{}
@@ -69,7 +69,7 @@ func participantScheduledDelivery(t *testing.T) (*runtimeOwner, *startupStore, c
 //nolint:ireturn // Planner fixtures use the sealed execution plan.
 func participantDeliveryPlannerFixture(t *testing.T) (*runtimeOwner, *startupStore, planning.ExecutionPlan) {
 	t.Helper()
-	source, err := os.ReadFile("../../../../contracts/fixtures/sdl/participant-inject-delivery-v1/valid/participant-directed.yaml")
+	source, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/sdl/participant-inject-delivery-v1/valid/participant-directed.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func checkDeliveryRefused(t *testing.T, receipt binding.ParticipantInjectDeliver
 
 func TestParticipantDeliveryCannotBorrowAnotherControlOccurrence(t *testing.T) {
 	var raw json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-occurrence-v2/valid/accepted-handoff.json", &raw)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-occurrence-v2/valid/accepted-handoff.json", &raw)
 	var event binding.ParticipantControlOccurrenceV2
 	if err := json.Unmarshal(raw, &event); err != nil {
 		t.Fatal(err)

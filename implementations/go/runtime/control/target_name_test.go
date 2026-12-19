@@ -7,7 +7,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 type namedTargetIdentity struct {
@@ -29,7 +29,7 @@ func (targetNameAuthority) Authorize(_ context.Context, id Identity, _, target s
 
 func TestRuntimeConfiguredTargetNameBindsAuthorityWithoutChangingManifest(t *testing.T) {
 	var manifest binding.BackendManifestV2
-	readMaterializationFixture(t, "../../../../contracts/fixtures/backend-manifest/backend-manifest-v2/valid/operation-supervision.json", &manifest)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/backend-manifest/backend-manifest-v2/valid/operation-supervision.json", &manifest)
 	for _, configured := range []string{"", "independent-target"} {
 		t.Run(configured, func(t *testing.T) {
 			checkConfiguredTargetName(t, manifest, configured)

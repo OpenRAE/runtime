@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 )
 
 type permittedReferenceTransition struct{}
@@ -25,7 +25,7 @@ func readMixedHandoffReference(t *testing.T) mixedLiveReference {
 	if err = json.Unmarshal(raw, &reference); err != nil {
 		t.Fatal(err)
 	}
-	raw, err = os.ReadFile("../../../../contracts/fixtures/control-plane/mixed-backend-execution-binding-v1/valid/mixed-handoff.json")
+	raw, err = os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/control-plane/mixed-backend-execution-binding-v1/valid/mixed-handoff.json")
 	if err != nil {
 		t.Fatal(err)
 	}

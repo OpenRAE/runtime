@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	portable "github.com/OpenRAE/rae/implementations/go/conformance"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type modularJudgmentVector struct {

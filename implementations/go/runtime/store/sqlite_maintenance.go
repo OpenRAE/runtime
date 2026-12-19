@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 var uncertainRestores struct { //nolint:gochecknoglobals // An uncertain restore keeps its operating-system lease until process exit.

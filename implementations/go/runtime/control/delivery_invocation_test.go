@@ -17,8 +17,8 @@ import (
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
 )
 
 const (
@@ -291,7 +291,7 @@ func widenDeliveryPolicy(t *testing.T, owner *runtimeOwner, spec injectDeliveryS
 
 func deliveryImplementation(t *testing.T) (map[string]any, map[string]any) {
 	t.Helper()
-	raw, err := os.ReadFile("../../contract/runtime/testdata/participant-binding.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/contract/runtime/testdata/participant-binding.json")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,8 +12,8 @@ import (
 	"strings"
 
 	"github.com/OpenRAE/rae/implementations/go/command/authoring"
-	"github.com/OpenRAE/rae/implementations/go/runtime/command"
-	"github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/command"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 func storeRunner(ctx context.Context, c Case) (json.RawMessage, error) {

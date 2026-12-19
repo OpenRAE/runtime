@@ -49,8 +49,8 @@ func TestRuntimeRealizationReadbackUsesTransientEvidenceWithoutRetainingIt(t *te
 		Manifests map[string]binding.BackendManifestV2      `json:"manifests"`
 		Envelopes map[string]*binding.RealizationEnvelopeV1 `json:"envelopes"`
 	}
-	readMaterializationFixture(t, "../../processor/realization/testdata/portable-realization-reference.json", &library)
-	readMaterializationFixture(t, "../../processor/realization/testdata/portable-realization-reference-2.json", &library)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/processor/realization/testdata/portable-realization-reference.json", &library)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/processor/realization/testdata/portable-realization-reference-2.json", &library)
 	manifest := library.Manifests["manifests-0"]
 	before := library.Snapshots["snapshots-17"]
 	candidate := library.Snapshots["snapshots-16"]

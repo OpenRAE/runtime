@@ -4,7 +4,7 @@ Retain a checked world-effect result for one authored inject occurrence.
 
 ## Before you start
 
-Use the tested Go checkout from the [quickstart](../quickstart.md) and an explicitly installed backend-owned provider.
+Use the tested Go checkout from the [quickstart](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/public/quickstart.md) and an explicitly installed backend-owned provider.
 Keep the original compiled plan, live snapshot, target/run scope, and private operation store.
 Obtain the host's operator/backend authority and an exact execution permit.
 You need permission to change the selected native nodes.
@@ -22,7 +22,7 @@ effect on its own.
 RAES ships no executing inject provider. The default stub target refuses
 occurrence commands. A backend distribution supplies the provider. RAES 7.0.0
 was the last release to bundle the reference OCI provider. Read the
-[concrete backends migration](https://github.com/OpenRAE/rae/blob/main/docs/migration/concrete-backends.md).
+[concrete backends migration](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/migration/concrete-backends.md).
 
 Configure the provider through the existing control-plane seams:
 
@@ -226,4 +226,4 @@ The backend distribution owns cleanup of its resources.
 
 Native execution remains unverified without the exact provider release, RAES pairing, installed capabilities, authorized invocation, readback, and cleanup evidence.
 Read the [Go runtime API](../api/runtime.md)
-and [inject contract explanation](https://github.com/OpenRAE/rae/blob/main/docs/explain/reference/inject-occurrence-contracts.md).
+and [inject contract explanation](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/explain/reference/inject-occurrence-contracts.md).

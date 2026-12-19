@@ -45,7 +45,7 @@ func TestRetainedInjectEvidenceContentLimits(t *testing.T) {
 }
 
 func TestRetainedInjectEvidenceRequiresAtLeastOneExactReference(t *testing.T) {
-	const fixture = "../../../../contracts/fixtures/associated-artifacts/associated-artifact-manifest-v1/valid/scenario.json"
+	const fixture = "../../../../.tools/fixtures/contracts/fixtures/associated-artifacts/associated-artifact-manifest-v1/valid/scenario.json"
 	raw, err := os.ReadFile(fixture)
 	if err != nil {
 		t.Fatal(err)

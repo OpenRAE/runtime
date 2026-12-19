@@ -10,7 +10,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type descriptionObserver struct {
@@ -246,7 +246,7 @@ func TestRuntimeObservationAdmitsPlanDemandsBeforeCapture(t *testing.T) {
 		t.Fatal(err)
 	}
 	var plan map[string]any
-	readMaterializationFixture(t, "../../../../contracts/fixtures/plans/orchestration-plan-v1/valid/minimal.json", &plan)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/plans/orchestration-plan-v1/valid/minimal.json", &plan)
 	demand := observationDemand(t)
 	plan["observation_demands"] = []any{demand}
 	steps, err := owner.planObservationCut(t.Context(), Orchestration, plan, true)

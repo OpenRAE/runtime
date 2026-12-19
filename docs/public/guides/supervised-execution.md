@@ -202,7 +202,7 @@ package example
 
 import (
     "context"
-    "github.com/OpenRAE/rae/implementations/go/runtime/store"
+    "github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 func initializeLedgers(ctx context.Context, configuration store.PostgreSQLConfig, password string) error {
@@ -314,4 +314,4 @@ Run native teardown through its authorized owner after effect reconciliation.
 
 Distributed deployment is unverified here without approved Temporal/PostgreSQL versions, TLS, worker grants, readback, and cleanup evidence.
 Read the [Go runtime API reference](../api/runtime.md)
-and [supervision contract explanation](https://github.com/OpenRAE/rae/blob/main/docs/explain/reference/backend-operation-supervision.md).
+and [supervision contract explanation](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/explain/reference/backend-operation-supervision.md).

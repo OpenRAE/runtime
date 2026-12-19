@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 // deliveryRecords is generated from the Python reference by
@@ -116,7 +116,7 @@ func TestDeliveryInvocationRecordBindsItsDelivery(t *testing.T) {
 		}
 	}
 	inconsistent := map[string]any{}
-	raw, err := os.ReadFile("../../../../contracts/fixtures/participant-runtime/participant-delivery-invocation-context-v1/invalid/inconsistent.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-delivery-invocation-context-v1/invalid/inconsistent.json")
 	if err != nil || json.Unmarshal(raw, &inconsistent) != nil {
 		t.Fatal("the inconsistent context fixture is unavailable")
 	}
@@ -273,7 +273,7 @@ func TestDeliveryToolTransitionMatchesReference(t *testing.T) {
 // Python require_delivery_tool_transition admits only that change.
 func checkDeliveryProofBinding(t *testing.T, fixture deliveryRecords, audit provider.AuditEvent) {
 	t.Helper()
-	raw, err := os.ReadFile("../../contract/runtime/testdata/participant-action-wire.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/contract/runtime/testdata/participant-action-wire.json")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -10,7 +10,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type retainedEffectAuthority struct {
@@ -37,7 +37,7 @@ func TestRuntimeV2EffectReadbackRequiresExactCommittedReceipt(t *testing.T) {
 	store.records[interruptedID] = pendingStore(t, stateRunning).records[interruptedID]
 	const participant = "participants.student"
 	var evaluation map[string]json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v2/valid/owner-flow.json", &evaluation)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v2/valid/owner-flow.json", &evaluation)
 	// This digest is the reference Python operation_receipt value for pendingStore.
 	const receiptDigest = "sha256:71c43b07e75aacb06e6ed72a22736c9a90a13b8c61d288affec0ae2c7664438a"
 	for _, row := range []struct {
@@ -90,7 +90,7 @@ func TestRuntimeParticipantEffectReadbackRequiresOriginAndLiveVerification(t *te
 		t.Fatalf("effect provenance for a new participant: %v, %v", out, err)
 	}
 	var retained map[string]json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/exhausted-replay.json", &retained)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/exhausted-replay.json", &retained)
 	if err := setField(&store.snapshot.Snapshot.ParticipantControlEvaluationHistory,
 		map[string][]map[string]json.RawMessage{participant: {retained}}); err != nil {
 		t.Fatal(err)
@@ -161,7 +161,7 @@ func putEvaluationOrigin(t *testing.T, owner *runtimeOwner, store *startupStore,
 func TestRuntimeParticipantEffectReadbackDeduplicatesByEffectKey(t *testing.T) {
 	owner, _ := emptyOwner(t)
 	var evaluation controlEvaluation
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/exhausted-replay.json", &evaluation)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/exhausted-replay.json", &evaluation)
 	var key string
 	requests, err := retainedEffectRequests(evaluation)
 	if err != nil || len(requests) != 1 {
@@ -189,7 +189,7 @@ func TestRuntimeParticipantEffectReadbackDeduplicatesByEffectKey(t *testing.T) {
 func TestRuntimeParticipantEffectReadbackKeepsReceiptsWithTheirKeys(t *testing.T) {
 	owner, _ := emptyOwner(t)
 	var document map[string]any
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/exhausted-replay.json", &document)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/exhausted-replay.json", &document)
 	var first, second controlEvaluation
 	if err := encodeTo(document, &first); err != nil {
 		t.Fatal(err)
@@ -263,7 +263,7 @@ func TestRuntimeParticipantEffectReadbackRejectsAmbiguousOrigins(t *testing.T) {
 	const participant = "participants.student"
 	actor := policyTestIdentity{startupIdentity("operator"), participant, "controller:teacher"}
 	var retained map[string]json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/exhausted-replay.json", &retained)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/exhausted-replay.json", &retained)
 	if err := setField(&store.snapshot.Snapshot.ParticipantControlEvaluationHistory,
 		map[string][]map[string]json.RawMessage{participant: {retained}}); err != nil {
 		t.Fatal(err)

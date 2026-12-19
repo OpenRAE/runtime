@@ -233,7 +233,7 @@ func checkExecutionSettlement(t *testing.T, store *startupStore, component *exec
 
 func installExecutionServiceFixture(t *testing.T, owner *runtimeOwner, snapshot *binding.RuntimeSnapshotV1) (*executionServiceFixture, binding.ParticipantExecutionControlV1) {
 	t.Helper()
-	const root = "../../../../contracts/fixtures/participant-runtime/"
+	const root = "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/"
 	const states = root + "participant-execution-service-state-v1/valid/"
 	component := &executionServiceFixture{}
 	readMaterializationFixture(t, states+"running-ready.json", &component.before)

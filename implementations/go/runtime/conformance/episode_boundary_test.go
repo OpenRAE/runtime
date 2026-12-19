@@ -15,7 +15,7 @@ import (
 //nolint:ireturn // Only an authentic compilation supplies the governing model.
 func boundaryEpisodeHistory(t *testing.T) (*Runner, processor.RuntimeModel, binding.RuntimeSnapshotV1, map[string][]map[string]any, string) {
 	t.Helper()
-	raw, err := os.ReadFile("../../../../contracts/fixtures/sdl/participant-episode-policy-v1/valid/standalone-episode-structure.yaml")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/sdl/participant-episode-policy-v1/valid/standalone-episode-structure.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

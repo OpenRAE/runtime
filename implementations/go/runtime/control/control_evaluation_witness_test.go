@@ -232,7 +232,7 @@ func installLiveControlWitness(t *testing.T, owner *runtimeOwner, participant, e
 func newLiveV1ControlWitness(t *testing.T, owner *runtimeOwner, configure func(request, provider map[string]any)) *witnessControlResolver {
 	t.Helper()
 	var raw json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/teaching-inject.json", &raw)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/teaching-inject.json", &raw)
 	evaluation, err := transportObject(raw)
 	if err != nil {
 		t.Fatal(err)

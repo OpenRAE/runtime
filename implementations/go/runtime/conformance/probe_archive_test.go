@@ -7,7 +7,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 )
 
 type archiveCompilerReference struct{ Document, FullDocument json.RawMessage }
@@ -20,7 +20,7 @@ func (archiveCompilerReference) NormalizeMaterializationNode(admission.Materiali
 }
 func archiveFixture(t *testing.T) (*probeArchive, []byte) {
 	t.Helper()
-	raw, err := os.ReadFile("../../contract/admission/testdata/materialization-archive.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/contract/admission/testdata/materialization-archive.json")
 	if err != nil {
 		t.Fatal(err)
 	}

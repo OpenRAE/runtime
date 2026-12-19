@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  merge_group:
+    types: [checks_requested]
   pull_request:
     branches: [dev, main]
     types: [opened, synchronize, reopened, edited]
@@ -21,9 +23,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  runtime-checks:
+    env:
+      GOENV: "off"
+      GOWORK: "off"
+      GOTOOLCHAIN: local
+    services:
+      postgres:
+        image: docker.io/library/postgres@sha256:66aafa11cf15800a3c94763f7e11d1e7b2e37e5e84bc4ce027cb6e1e4bfaf4df
+        ports: ["127.0.0.1:5432:5432"]
+        env:
+          POSTGRES_DB: rae_ledger
+          POSTGRES_USER: rae_ledger
+          POSTGRES_PASSWORD: integration-only
+        options: --health-cmd "pg_isready -U rae_ledger" --health-interval 2s --health-timeout 5s --health-retries 30
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -32,8 +47,8 @@ jobs:
       - name: Install the admitted Go toolchain
         # Same version and archive digest as RAE's admitted artifact lock.
         run: |
-          curl --fail --location --output "$RUNNER_TEMP/go.tar.gz" https://dl.google.com/go/go1.27.3.linux-amd64.tar.gz
-          echo "65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40  $RUNNER_TEMP/go.tar.gz" | sha256sum --check --strict
+          curl --fail --location --output "$RUNNER_TEMP/go.tar.gz" https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz
+          echo "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91  $RUNNER_TEMP/go.tar.gz" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
       - name: Build pinned checks
@@ -45,17 +60,50 @@ jobs:
           tar -xzf "$RUNNER_TEMP/vale.tar.gz" -C .tools/bin vale
       - name: Compile, lint, and check architecture and source provenance
         run: make check VALE=.tools/bin/vale
+      - name: Test workflow security controls
+        run: python3 tools/test_workflows.py
       - name: Scan for secrets
         run: .tools/bin/gitleaks git --redact --no-banner
-      - name: Run race tests and coverage
-        run: make test-ci
+      - name: Prepare the pinned reference inputs
+        run: make fixtures
+      - name: Run race and coverage checks with the source integration fixtures
+        env:
+          RAES_TEST_PG_HOST: 127.0.0.1
+          RAES_GO_TEMPORAL_INTEGRATION: "1"
+          RAES_TEST_TEMPORAL_ADDRESS: 127.0.0.1:7233
+        run: |
+          set -euo pipefail
+          curl --fail --location --output "$RUNNER_TEMP/temporal.tar.gz" https://github.com/temporalio/cli/releases/download/v1.9.1/temporal_cli_1.9.1_linux_amd64.tar.gz
+          echo "09a0326a51db84d02735e53542b9ebd8c4758daf47482a9ab0abce15844e60d5  $RUNNER_TEMP/temporal.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/temporal.tar.gz" -C "$RUNNER_TEMP" temporal
+          echo "712217694cac9f786a72d4b6c876cd15f3dcf1bf31434d9fed6af25242a327a0  $RUNNER_TEMP/temporal" | sha256sum --check --strict
+          "$RUNNER_TEMP/temporal" server start-dev --ip 127.0.0.1 --port 7233 --namespace default --headless --log-level warn &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for _ in {1..60}; do
+            if "$RUNNER_TEMP/temporal" --address "$RAES_TEST_TEMPORAL_ADDRESS" operator cluster health; then
+              make test-ci
+              exit 0
+            fi
+            kill -0 "$pid"
+            sleep 1
+          done
+          exit 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-coverage
+          path: .tools/cover.out
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
       - name: Resolve the comparison base
         id: base
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
+          GROUP_BASE: ${{ github.event.merge_group.base_sha }}
           PUSH_BASE: ${{ github.event.before }}
         run: |
-          base="${PR_BASE:-$PUSH_BASE}"
+          base="${PR_BASE:-${GROUP_BASE:-$PUSH_BASE}}"
           if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
             base=$(git rev-parse HEAD^)
           fi
@@ -78,6 +126,38 @@ jobs:
         env:
           BASE: ${{ steps.base.outputs.sha }}
         run: make mutation
+
+  sonar:
+    needs: runtime-checks
+    # Repository credentials are available only after a protected-branch push.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-coverage
+          path: .tools
+      - uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  verify:
+    needs: [runtime-checks, sonar]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require the runtime checks and any applicable analysis
+        env:
+          CHECKS: ${{ needs.runtime-checks.result }}
+          SONAR: ${{ needs.sonar.result }}
+        run: |
+          test "$CHECKS" = success
+          test "$SONAR" = success || test "$SONAR" = skipped
 
   title-guard:
     if: github.event_name == 'pull_request'

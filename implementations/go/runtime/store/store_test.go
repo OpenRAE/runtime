@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider/providertest"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider/providertest"
 )
 
 func TestMemoryContract(t *testing.T) {

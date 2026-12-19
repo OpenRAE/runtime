@@ -8,8 +8,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type restoredCrossingFixture struct {
@@ -54,7 +54,7 @@ func TestRuntimeCrossingExtensionPreservesTheCommittedPrefix(t *testing.T) {
 	putCrossingRecoveryHistory(t, store, participant, request)
 	baseline := store.snapshot.Snapshot
 	var golden flowSinkEvidenceFixture
-	readMaterializationFixture(t, "../../contract/admission/testdata/flow-resolution.json", &golden)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/flow-resolution.json", &golden)
 	var decision binding.ParticipantCrossingOccurrenceV1
 	if err := json.Unmarshal(golden.Crossings[1], &decision); err != nil {
 		t.Fatal(err)
@@ -128,7 +128,7 @@ func checkRestoredCrossingEvidence(t *testing.T, request binding.ParticipantCros
 func TestRuntimeStartupRefusesUnverifiedOpacityBinding(t *testing.T) {
 	request, participant, witness := restoredCrossingRequest(t)
 	var golden flowSinkEvidenceFixture
-	readMaterializationFixture(t, "../../contract/admission/testdata/flow-resolution.json", &golden)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/flow-resolution.json", &golden)
 	var decision binding.ParticipantCrossingOccurrenceV1
 	if err := json.Unmarshal(golden.Crossings[1], &decision); err != nil {
 		t.Fatal(err)
@@ -154,7 +154,7 @@ func crossingOpacityFixture(t *testing.T, profile admission.FragmentProfile, nam
 			Document      json.RawMessage
 		}
 	}
-	readMaterializationFixture(t, "../../contract/admission/testdata/fragment-vectors.json", &fragments)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/fragment-vectors.json", &fragments)
 	for _, candidate := range fragments.Cases {
 		if candidate.Profile == string(profile) && candidate.Name == name {
 			return candidate.Document
@@ -267,7 +267,7 @@ func restoredCrossingRequest(t *testing.T) (binding.ParticipantCrossingOccurrenc
 	t.Helper()
 	owner, _ := emptyOwner(t)
 	var request binding.ParticipantCrossingOccurrenceV1
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-crossing-occurrence-v1/valid/request.json", &request)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-crossing-occurrence-v1/valid/request.json", &request)
 	participant, _ := request.ParticipantAddress.Value()
 	occurrence, _ := request.Occurrence.Value()
 	document, err := transportObject(occurrence)

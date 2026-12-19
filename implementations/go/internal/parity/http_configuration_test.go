@@ -5,9 +5,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
-	"github.com/OpenRAE/rae/implementations/go/runtime/httpapi"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/httpapi"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
 )
 
 func TestHTTPConfigurationRefusalKeepsRuntimeOwnershipWithTheCaller(t *testing.T) {

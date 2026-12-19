@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
 )
 
 // workerFaultScenario admits one provider effect for a remote worker and

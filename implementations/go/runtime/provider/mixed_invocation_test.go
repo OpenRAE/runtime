@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func mixedInvocationFixture(t *testing.T) provider.OperationRecordData {
@@ -22,7 +22,7 @@ func mixedInvocationFixture(t *testing.T) provider.OperationRecordData {
 		readInvocationTranscriptFixture(t, "mixed-backend-stage-report-v1/valid/"+name+".json", &report)
 		inv.MixedReports = append(inv.MixedReports, report)
 	}
-	raw, err := os.ReadFile("../../contract/admission/testdata/mixed-stage-resolutions.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/contract/admission/testdata/mixed-stage-resolutions.json")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,7 +8,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestWorkflowCheckpointRequiresExactPredecessorAndResponse(t *testing.T) {
@@ -79,7 +79,7 @@ func TestWorkflowCheckpointRequiresExactPredecessorAndResponse(t *testing.T) {
 
 func workflowCheckpointFixture(t *testing.T) provider.OperationRecordData {
 	t.Helper()
-	const fixtures = "../../../../contracts/fixtures/control-plane/"
+	const fixtures = "../../../../.tools/fixtures/contracts/fixtures/control-plane/"
 	dispatchRaw, err := os.ReadFile(fixtures + "workflow-step-dispatch-v1/valid/objective.json")
 	if err != nil {
 		t.Fatal(err)

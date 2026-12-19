@@ -17,9 +17,9 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
-	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
 )
 
 type materializationCompilerFixture struct {
@@ -220,7 +220,7 @@ func TestRuntimeAugmentationPreparationBindsThePlan(t *testing.T) {
 		Original    materializationPhaseFixture        `json:"original"`
 		Prospective materializationPhaseFixture        `json:"prospective"`
 	}
-	readMaterializationFixture(t, "../../contract/admission/testdata/processor/augmentation-preparation.json", &fixtures)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/processor/augmentation-preparation.json", &fixtures)
 	fixture := fixtures[0]
 	validator, err := contractOwner()
 	if err != nil {
@@ -310,7 +310,7 @@ func checkBoundAugmentationPreview(t *testing.T, owner *runtimeOwner, plan bindi
 
 func TestRuntimeMaterializationReportingUsesTheContractDefault(t *testing.T) {
 	var fixtures []materializationFixture
-	readMaterializationFixture(t, "../../contract/admission/testdata/materialization-execution.json", &fixtures)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/materialization-execution.json", &fixtures)
 	fixture := fixtures[0]
 	source, _ := fixture.Plan.MaterializationSource.Value()
 	document, err := transportObject(source)
@@ -401,7 +401,7 @@ func TestRuntimeWorkflowRequiresPreparationForItsObservationDemands(t *testing.T
 	owner.target.observation = observer
 	driver := workflowDriver{owner: owner, root: root, state: store.snapshot}
 	var plan binding.OrchestrationPlanV1
-	readMaterializationFixture(t, "../../../../contracts/fixtures/plans/orchestration-plan-v1/valid/minimal.json", &plan)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/plans/orchestration-plan-v1/valid/minimal.json", &plan)
 	mode := &materializationPhase{contract: "orchestration-plan-v1", augmentation: true}
 	effect := effectRequest{plan: plan, materialization: mode}
 	if err := driver.checkWorkflowObserver(t.Context(), effect); err != nil || observer.calls != 0 {
@@ -456,7 +456,7 @@ func (c runtimeInventoryFixture) RetainedMaterializationSDL(raw json.RawMessage)
 
 func TestRuntimeInventoryRefreshRequiresRunAndTargetBinding(t *testing.T) {
 	var fixtures []materializationInventoryFixture
-	readMaterializationFixture(t, "../../contract/admission/testdata/materialization-inventory.json", &fixtures)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/materialization-inventory.json", &fixtures)
 	refresh := fixtures[1]
 	compiler := materializationCompilerFixture{refresh.Original, refresh.Current}
 	for _, row := range []struct {
@@ -635,7 +635,7 @@ func TestRuntimeInventoryRefreshKeepsUnverifiedReportIndeterminate(t *testing.T)
 func TestRuntimeInventoryRefreshProjectsOnlyTheVerifiedReport(t *testing.T) {
 	owner, store, collector, plan := inventoryRefreshRuntime(t)
 	var fixtures []materializationInventoryFixture
-	readMaterializationFixture(t, "../../contract/admission/testdata/materialization-inventory.json", &fixtures)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/materialization-inventory.json", &fixtures)
 	refresh := fixtures[1]
 	envelope, err := owner.validator.Validate("realization-envelope-v1", refresh.Envelope, snapshotLimits(), nil)
 	if err != nil {
@@ -679,7 +679,7 @@ func assertVerifiedInventoryRefresh(t *testing.T, outcome settlement, archive *m
 func inventoryRefreshRuntime(t *testing.T) (*runtimeOwner, *startupStore, *refreshCollectorFixture, binding.ProvisioningPlanV1) {
 	t.Helper()
 	var fixtures []materializationInventoryFixture
-	readMaterializationFixture(t, "../../contract/admission/testdata/materialization-inventory.json", &fixtures)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/materialization-inventory.json", &fixtures)
 	refresh := fixtures[1]
 	const run = "run:run-1"
 	store := pendingStore(t, stateRunning)
@@ -727,7 +727,7 @@ func inventoryRefreshEffect(t *testing.T, owner *runtimeOwner, plan binding.Prov
 
 func TestRuntimeMaterializationPublishesVerifiedDescendantInventory(t *testing.T) {
 	var fixtures []materializationInventoryFixture
-	readMaterializationFixture(t, "../../contract/admission/testdata/materialization-inventory.json", &fixtures)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/materialization-inventory.json", &fixtures)
 	initial := fixtures[0]
 	if err := setField(&initial.Predecessor.SchemaVersion, "runtime-snapshot/v1"); err != nil {
 		t.Fatal(err)
@@ -783,7 +783,7 @@ func rebindFixtureArchiveBytes(t *testing.T, record *binding.MaterializationArch
 
 func TestRuntimeMaterializationArchiveRequiresExactProtectedReadback(t *testing.T) {
 	var fixtures []materializationFixture
-	readMaterializationFixture(t, "../../contract/admission/testdata/materialization-execution.json", &fixtures)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/materialization-execution.json", &fixtures)
 	fixture := fixtures[0]
 	if err := setField(&fixture.Predecessor.SchemaVersion, "runtime-snapshot/v1"); err != nil {
 		t.Fatal(err)
@@ -835,7 +835,7 @@ func checkRetainedAugmentationPredecessor(t *testing.T, owner *runtimeOwner, fix
 
 func TestRuntimeMaterializationDispatchRetainsOnlyAttestedPublication(t *testing.T) {
 	var fixtures []materializationFixture
-	readMaterializationFixture(t, "../../contract/admission/testdata/materialization-execution.json", &fixtures)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/materialization-execution.json", &fixtures)
 	fixture := fixtures[0]
 	if err := setField(&fixture.Predecessor.SchemaVersion, "runtime-snapshot/v1"); err != nil {
 		t.Fatal(err)
@@ -914,7 +914,7 @@ func verifyMaterializationDispatch(t *testing.T, owner *runtimeOwner, fixture ma
 func materializationReportRecord(t *testing.T, fixture materializationFixture) binding.MaterializationArchiveRecordV1 {
 	t.Helper()
 	var record map[string]any
-	readMaterializationFixture(t, "../../../../contracts/fixtures/experiment-core/materialization-archive-record-v1/valid/reference.json", &record)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/experiment-core/materialization-archive-record-v1/valid/reference.json", &record)
 	projection, err := transportObject(fixture.Current.Document)
 	if err != nil {
 		t.Fatal(err)

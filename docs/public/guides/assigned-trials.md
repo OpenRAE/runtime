@@ -44,8 +44,8 @@ import (
     "context"
     "errors"
     "github.com/OpenRAE/rae/implementations/go/processor/trial"
-    "github.com/OpenRAE/rae/implementations/go/runtime/control"
-    "github.com/OpenRAE/rae/implementations/go/runtime/provider"
+    "github.com/OpenRAE/runtime/implementations/go/runtime/control"
+    "github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func executeAssigned(
@@ -263,4 +263,4 @@ Do not allocate a new attempt to recover a lost reply.
 External transport and native execution remain unverified by these portable examples.
 Qualification needs the exact backend release, RAES pairing, installed services, authorized delivery, readback, and cleanup evidence.
 Read the [Go runtime API reference](../api/runtime.md)
-and [runtime lifetime explanation](https://github.com/OpenRAE/rae/blob/main/docs/decisions/issue-1629-shared-runtime-design.md).
+and [runtime lifetime explanation](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/decisions/issue-1629-shared-runtime-design.md).

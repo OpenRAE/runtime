@@ -12,7 +12,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type supervisedBackend struct {
@@ -32,7 +32,7 @@ func (b supervisedBackend) ReconcileOperation(_ context.Context, control binding
 
 func bindTestInvocation(t *testing.T, store *startupStore) {
 	t.Helper()
-	raw, err := os.ReadFile("../../../../contracts/fixtures/control-plane/backend-operation-request-v1/valid/accepted.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/control-plane/backend-operation-request-v1/valid/accepted.json")
 	if err != nil {
 		t.Fatal(err)
 	}

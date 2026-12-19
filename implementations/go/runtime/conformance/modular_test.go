@@ -14,8 +14,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	portable "github.com/OpenRAE/rae/implementations/go/conformance"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestModularMissingCoverageCannotPass(t *testing.T) {
@@ -124,7 +124,7 @@ func TestModularAuthoredRecoveryUsesThePlanner(t *testing.T) {
 }
 
 func TestModularArtifactsCommitTheAdmittedSelection(t *testing.T) {
-	raw, err := os.ReadFile("../../../../contracts/fixtures/participant-runtime/participant-control-selection-v2/valid/owner-flow.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-selection-v2/valid/owner-flow.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +144,7 @@ func TestModularArtifactsCommitTheAdmittedSelection(t *testing.T) {
 }
 
 func TestModularReplayKeyUsesTheActionOwnerWireForm(t *testing.T) {
-	raw, err := os.ReadFile("../../contract/runtime/testdata/participant-action-wire.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/contract/runtime/testdata/participant-action-wire.json")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,6 +1,6 @@
 package httpapi
 
-import "github.com/OpenRAE/rae/implementations/go/runtime/control"
+import "github.com/OpenRAE/runtime/implementations/go/runtime/control"
 
 // Native owner records are distinct from their HTTP representations.
 func wireResponse(value any) any {

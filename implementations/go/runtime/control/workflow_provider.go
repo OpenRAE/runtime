@@ -7,9 +7,9 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/clock"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
-	"github.com/OpenRAE/rae/implementations/go/runtime/result"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/result"
 )
 
 func (driver *workflowDriver) routeWorkflowDispatch(ctx context.Context, dispatch binding.WorkflowStepDispatchV1,

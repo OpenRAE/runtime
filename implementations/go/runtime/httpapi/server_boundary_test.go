@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 )
 
 func framingHandler(calls *atomic.Int32) *Handler {

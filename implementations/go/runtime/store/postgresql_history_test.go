@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestPostgreSQLReopensParticipantHistoryAndOperationChanges(t *testing.T) {
@@ -70,7 +70,7 @@ func TestPostgreSQLReopensParticipantHistoryAndOperationChanges(t *testing.T) {
 
 func postgresParticipantEvaluationFixture(t *testing.T) []json.RawMessage {
 	t.Helper()
-	raw, err := os.ReadFile("../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/teaching-inject.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/teaching-inject.json")
 	expectStoreError(t, err, nil)
 	var next map[string]json.RawMessage
 	expectStoreError(t, json.Unmarshal(raw, &next), nil)

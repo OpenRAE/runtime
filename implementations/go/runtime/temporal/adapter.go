@@ -16,8 +16,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery"
-	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
+	"github.com/OpenRAE/runtime/implementations/go/internal/runtime/delivery"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 )
 
 // Adapter submits stable references using the existing execution delivery port.

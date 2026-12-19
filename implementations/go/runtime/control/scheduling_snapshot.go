@@ -2,7 +2,7 @@ package control
 
 import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 // Every portable snapshot member has an explicit scheduling commit owner.

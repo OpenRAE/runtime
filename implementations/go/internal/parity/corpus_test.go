@@ -1,26 +1,33 @@
 package parity
 
 import (
-	"encoding/json"
 	"maps"
 	"os"
 	"slices"
-	"strconv"
+	"strings"
 	"testing"
 )
 
-// TestCorpus checks each command that has a runner against the corpus. It
-// skips each command without a runner, so its output reports the commands
-// that the Go implementation does not cover yet. Commands and cases are
-// independent, so they run in parallel.
+// TestCorpus checks all recorded runtime cases after validating the full input inventory.
 func TestCorpus(t *testing.T) {
 	cases, err := loadTestCases()
 	if err != nil {
 		t.Fatalf("Load(testdata) error = %v", err)
 	}
-	if err = checkCorpusInventory(os.DirFS("testdata"), cases); err != nil {
+	if err = checkCorpusInventory(os.DirFS(corpusPath), cases); err != nil {
 		t.Fatal(err)
 	}
+	cases = slices.DeleteFunc(cases, func(c Case) bool {
+		switch c.Surface {
+		case "http":
+			// The RAE runner inventory covers registered routes only.
+			return c.Command == "GET unmatched" || c.Command == "POST unmatched" || c.Command == "HEAD unmatched"
+		case "http-trace", "http-schema", "cli-schema":
+			return false
+		default:
+			return c.Key() != "cli conformance backend" && !strings.HasPrefix(c.Key(), "cli runtime store ")
+		}
+	})
 	byKey := map[string][]Case{}
 	for _, c := range cases {
 		byKey[c.Key()] = append(byKey[c.Key()], c)
@@ -32,14 +39,7 @@ func TestCorpus(t *testing.T) {
 	if err = decodeFile(os.DirFS("."), "runner-inventory.json", &inventory); err != nil {
 		t.Fatalf("read implemented inventory: %v", err)
 	}
-	complete := false
-	if value, ok := os.LookupEnv("RAES_PARITY_REQUIRE_COMPLETE"); ok {
-		complete, err = strconv.ParseBool(value)
-		if err != nil {
-			t.Fatalf("RAES_PARITY_REQUIRE_COMPLETE: %v", err)
-		}
-	}
-	if err := checkCoverage(cases, registered, inventory.Implemented, complete); err != nil {
+	if err := checkCoverage(cases, registered, inventory.Implemented, true); err != nil {
 		t.Fatal(err)
 	}
 	for _, key := range slices.Sorted(maps.Keys(byKey)) {
@@ -47,7 +47,7 @@ func TestCorpus(t *testing.T) {
 			t.Parallel()
 			run, ok := registered[key]
 			if !ok {
-				t.Skipf("no Go runner covers %q (%d cases)", key, len(byKey[key]))
+				t.Fatalf("no Go runner covers %q (%d cases)", key, len(byKey[key]))
 			}
 			checkCases(t, run, byKey[key])
 		})
@@ -65,7 +65,7 @@ func checkCases(t *testing.T, run Runner, cases []Case) {
 			if err != nil {
 				t.Fatalf("run(%s) error = %v", c.Name, err)
 			}
-			diff, err := compareCaseResults(c, expectedResult(t, c), got)
+			diff, err := compareCaseResults(c, c.Result, got)
 			if err != nil {
 				t.Fatalf("compareResults() error = %v", err)
 			}
@@ -74,43 +74,4 @@ func checkCases(t *testing.T, run Runner, cases []Case) {
 			}
 		})
 	}
-}
-
-func expectedResult(t *testing.T, c Case) json.RawMessage {
-	t.Helper()
-	expected := c.Result
-	decision := ""
-	switch c.Key() {
-	case "primitive ingress-exception":
-		decision = "maintainer-1822-2026-11-02"
-	case "shared carrier":
-		decision = "maintainer-1779-2026-10-31"
-	}
-	if c.Surface == "mcp" && governedProse(expected) {
-		// A reference prose refusal that parses as YAML is free text, not machine data.
-		decision = "maintainer-1786-2026-11-29"
-	}
-	if decision != "" {
-		var governed struct {
-			Decision  string          `json:"decision"`
-			Go        json.RawMessage `json:"go"`
-			Reference json.RawMessage `json:"reference"`
-		}
-		if err := json.Unmarshal(expected, &governed); err != nil {
-			t.Fatal(err)
-		}
-		if governed.Decision != decision || len(governed.Reference) == 0 {
-			t.Fatal("compatibility case has no approved decision or reference outcome")
-		}
-		expected = governed.Go
-	}
-	return expected
-}
-
-// governedProse reports a recorded MCP prose refusal with a maintainer decision.
-func governedProse(result json.RawMessage) bool {
-	var governed struct {
-		Decision string `json:"decision"`
-	}
-	return json.Unmarshal(result, &governed) == nil && governed.Decision == "maintainer-1786-2026-11-29"
 }

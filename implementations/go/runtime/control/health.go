@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 )
 
 const (

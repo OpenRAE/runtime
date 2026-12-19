@@ -5,7 +5,7 @@ import (
 	"maps"
 	"testing"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 // The Python reference for this claim payload: runtime/control testdata

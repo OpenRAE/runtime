@@ -15,7 +15,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
-	"github.com/OpenRAE/rae/implementations/go/runtime/result"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/result"
 )
 
 func TestAdmitWorkflowStepResponseRequiresAnExactDispatch(t *testing.T) {
@@ -114,7 +114,7 @@ func TestAdmitProviderResponseBindsTheExactInvocation(t *testing.T) {
 func readResponseFixture(t *testing.T, name string, into any) {
 	t.Helper()
 	//nolint:gosec // The test supplies fixed paths to published contract fixtures.
-	raw, err := os.ReadFile("../../../../contracts/fixtures/control-plane/" + name)
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/control-plane/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -405,7 +405,7 @@ func TestAdmitNativeResultReplaysParticipantOutcomeHistory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := os.ReadFile("../../contract/runtime/testdata/participant-outcome-replay.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/contract/runtime/testdata/participant-outcome-replay.json")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -14,8 +14,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
-	runtimestore "github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+	runtimestore "github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 const governedTestParticipant = "participant.behavior.red-agent"
@@ -404,7 +404,7 @@ func checkGovernedCrossingHistory(t *testing.T, snapshot binding.RuntimeSnapshot
 //nolint:ireturn // The fixture uses the admitted participant request interface.
 func governedActionFixture(t *testing.T, validator *admission.Validator) runtimecontract.ParticipantActionRequest {
 	t.Helper()
-	raw, err := os.ReadFile("../../contract/runtime/testdata/participant-binding.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/contract/runtime/testdata/participant-binding.json")
 	if err != nil {
 		t.Fatal(err)
 	}

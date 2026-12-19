@@ -2,6 +2,9 @@
 
 # Keep one runtime owner across an interaction
 
+This migration guide documents the Python reference before the [coordinated cutover](https://github.com/OpenRAE/rae/issues/1804).
+Use the [Go execution guides](../public/guides/control-plane.md) for the extracted implementation.
+
 ## Versions and purpose
 
 Source: `Single-run calls or stores before scoped engine admission`.
@@ -18,7 +21,7 @@ Calls to `apply()`, `evaluate()`, and `destroy()` can invoke native effects.
 The example below requires an already installed `target` and validated `scenario`.
 
 Issue #1629 separates engine lifetime from fixed run contexts.
-See the [shared-runtime design](../decisions/issue-1629-shared-runtime-design.md) for ownership and data flows.
+See the [shared-runtime design](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/decisions/issue-1629-shared-runtime-design.md) for ownership and data flows.
 Keep one engine open across successive runs on its target.
 Each run owns a separate scope-bound store, snapshot, and operation history.
 
@@ -149,8 +152,8 @@ Bootstrap refuses a ledger with a live owner or another bootstrap transaction.
 
 ## Failure and recovery
 
-The [existing execution policy](../../specs/sdl/execution-recovery.md) remains authoritative.
-The [supervision rules](../../specs/formal/runtime-control-plane/supervision.md) govern unknown effects and later work.
+The [existing execution policy](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/specs/sdl/execution-recovery.md) remains authoritative.
+The [supervision rules](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/specs/formal/runtime-control-plane/supervision.md) govern unknown effects and later work.
 The runtime keeps the authored policy.
 It refuses a choice that its profile cannot enforce.
 
@@ -220,5 +223,5 @@ Closing drains ownership; `destroy()` is the separate native teardown action.
 If cessation or cleanup is unknown, preserve exclusion and use linked resolution.
 
 Do not reopen a store to obtain new dispatch permission.
-Read the [runtime API reference](../public/api/runtime.rst)
-and [shared-runtime design](../decisions/issue-1629-shared-runtime-design.md).
+Read the [runtime API reference](../public/api/runtime.md)
+and [shared-runtime design](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/decisions/issue-1629-shared-runtime-design.md).

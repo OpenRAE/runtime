@@ -14,8 +14,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery"
-	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
+	"github.com/OpenRAE/runtime/implementations/go/internal/runtime/delivery"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 )
 
 type operationActivities struct {

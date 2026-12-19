@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 const ledgerTable = "raes_go_runtime_ledger"

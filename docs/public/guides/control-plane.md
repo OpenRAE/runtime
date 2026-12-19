@@ -17,9 +17,9 @@ The optional P2 HTTP adapter serves one durable P1 control-plane core. It is an
 administration and service interface for a trusted host application. It is not
 a participant API.
 
-[API-404](https://github.com/OpenRAE/rae/blob/main/docs/requirements/API-404/requirement.md)
+[API-404](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/requirements/API-404/requirement.md)
 owns the guarantees. The
-[trust-boundary decision](https://github.com/OpenRAE/rae/blob/main/docs/decisions/issue-1356-control-plane-participant-access-preflight.md)
+[trust-boundary decision](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/decisions/issue-1356-control-plane-participant-access-preflight.md)
 owns the route and release rules. Follow them if this guide seems to differ.
 
 ## Keep participants behind your host
@@ -84,9 +84,9 @@ Obtain the token through your deployment's secret channel before calling it.
 package example
 
 import (
-    "github.com/OpenRAE/rae/implementations/go/runtime/control"
-    "github.com/OpenRAE/rae/implementations/go/runtime/httpapi"
-    "github.com/OpenRAE/rae/implementations/go/runtime/profile"
+    "github.com/OpenRAE/runtime/implementations/go/runtime/control"
+    "github.com/OpenRAE/runtime/implementations/go/runtime/httpapi"
+    "github.com/OpenRAE/runtime/implementations/go/runtime/profile"
 )
 
 func hostHandler(plane control.ControlPlane, token string) (*httpapi.Handler, error) {
@@ -243,7 +243,7 @@ Reconcile uncertain operations before native cleanup or resource reuse.
 
 Deployment remains unverified without its proxy, identity, network, store, and native-effect evidence.
 Read the [Go HTTP API reference](../api/http.md) for the public constructor and transport contracts.
-and [participant boundary explanation](../participant-control-explanation.md#keep-four-planes-separate).
+and [participant boundary explanation](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/public/participant-control-explanation.md#keep-four-planes-separate).
 
 ## Compose the Go handler
 

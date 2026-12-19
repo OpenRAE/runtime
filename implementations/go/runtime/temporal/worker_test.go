@@ -9,7 +9,7 @@ import (
 
 	sdkworker "go.temporal.io/sdk/worker"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 )
 
 type pollerFixture struct {

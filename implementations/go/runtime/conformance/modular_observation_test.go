@@ -10,7 +10,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 )
 
 type boundaryControlResolver struct {
@@ -49,7 +49,7 @@ func (s boundaryStage) ResolveStage(context.Context, admission.Fragment) ([]admi
 //nolint:ireturn // Tests use fragments sealed by their existing admission owner.
 func boundaryControlFragments(t *testing.T) (admission.Fragment, admission.Fragment, admission.Fragment) {
 	t.Helper()
-	raw, err := os.ReadFile("../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v2/valid/dependency-chain.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v2/valid/dependency-chain.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func TestModularBoundaryInstallationDoesNotReplaceProviderMap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := os.ReadFile("../../../../contracts/fixtures/participant-runtime/participant-control-selection-v1/valid/teaching-inject.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-selection-v1/valid/teaching-inject.json")
 	if err != nil {
 		t.Fatal(err)
 	}

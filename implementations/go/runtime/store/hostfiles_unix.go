@@ -8,7 +8,7 @@ import (
 	"os"
 	"syscall"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func init() { //nolint:gochecknoinits // Bind the Unix primitives once while other hosts retain a fail-closed implementation.

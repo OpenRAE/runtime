@@ -7,7 +7,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
-	"github.com/OpenRAE/rae/implementations/go/runtime/result"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/result"
 )
 
 func (p *runtimeOwner) admitRuntimeResult(predecessor binding.RuntimeSnapshotV1, proposal runtimecontract.ApplyResult) (runtimecontract.ApplyResult, error) {

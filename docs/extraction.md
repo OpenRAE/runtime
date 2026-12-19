@@ -1,0 +1,52 @@
+# Runtime extraction record
+
+The source is [OpenRAE/rae at 67d84de8d173](https://github.com/OpenRAE/rae/tree/67d84de8d17366c0b25d124ef85662d6ccd7f2bf).
+The [destination approval](https://github.com/OpenRAE/rae/issues/1893#issuecomment-6649092315) names the public OpenRAE/runtime repository.
+The [original inventory](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/decisions/issue-1891-runtime-extraction-inventory.json) remains in RAE.
+
+## Read the manifest
+
+[The completed inventory](extraction.json) binds the source tree, module checksums and test inputs.
+Each file keeps its path and mode.
+The field `blob` identifies the original Git object.
+The optional `destination_blob` identifies the object after extraction edits.
+The original commit and path identify each file's author history in RAE.
+The [licence and notices](../THIRD_PARTY_NOTICES.md) retain the source terms.
+
+The manifest uses SHA-256 over the exact output of `git ls-tree -rz --full-tree` at the source revision.
+Each group retains Git order and includes the terminating zero byte for each entry.
+The runtime group contains the listed files.
+The nine Python reference generators in runtime test data stay in RAE.
+The canonical inputs group covers `contracts/` and `implementations/go/internal/parity/testdata/`.
+All other source paths stay in RAE.
+
+## Changes at the boundary
+
+The module path changes for runtime packages, the delivery helper and the console worker.
+The command linker sets the version in the extracted release package.
+API snapshots use the new package paths.
+Conformance reports keep the original runtime identifier because it affects the digest.
+The checks retain Go visibility rules and the Temporal SDK exception for its required method.
+The runtime checker uses the original architecture rules.
+The newer SDL checker requires the SDL module itself.
+
+The tests use the same contract, processor, parity and guide inputs from the pinned commit.
+The HTTP harness reads the original realization envelope directly from those inputs.
+The backend command tests use the combined executable for setup.
+The registry retains the 53 runtime and command keys from the source inventory.
+The three unmatched HTTP keys have no registered runner in the source.
+The original migration corpus and the other runners remain in RAE.
+
+The runtime observer is `github.com/OpenRAE/runtime/implementations/go/internal/runtime/crossingobserve`.
+The original RAE proof tools and published observations keep their original identities.
+Use the runtime revision for new observer builds.
+The [verification and release work](https://github.com/OpenRAE/runtime/issues/14) owns paired verification with the canonical proof tools.
+
+## Before rehearsal
+
+Compare the source revision with the candidate on `go-cutover`.
+Review every change to a listed path, shared fixture, command, dependency or evidence input.
+Reconcile those changes and record both revisions before rehearsal.
+Do not mirror changes automatically.
+The [coordinated cutover](https://github.com/OpenRAE/rae/issues/1804) retires the staged copy in RAE.
+Only this repository will publish `raes`.

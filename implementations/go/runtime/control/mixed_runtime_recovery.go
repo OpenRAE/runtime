@@ -2,7 +2,7 @@ package control
 
 import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 // mixedStageRecoveryRequired reports whether a stored mixed cut needs stage

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestParticipantViewsRefuseInvalidScopeAtTheirPublicBoundary(t *testing.T) {

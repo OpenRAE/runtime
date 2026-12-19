@@ -13,8 +13,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type crossingIdentity struct {
@@ -54,7 +54,7 @@ func (*crossingFixture) ResolveParticipantViewEvidence(context.Context, ViewEvid
 
 func crossingManifest(t *testing.T, features ...string) binding.BackendManifestV2 {
 	t.Helper()
-	raw, err := os.ReadFile("../../../../contracts/fixtures/backend-manifest/backend-manifest-v2/valid/stub.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/backend-manifest/backend-manifest-v2/valid/stub.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +159,7 @@ func TestRuntimeRequiresCrossingResolverBeforeRecoveringRetainedHistory(t *testi
 		return runtimecontract.RecoveryObservationResult{}, invalidCommand()
 	})
 	var crossing binding.ParticipantCrossingOccurrenceV1
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-crossing-occurrence-v1/valid/request.json", &crossing)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-crossing-occurrence-v1/valid/request.json", &crossing)
 	participant, _ := crossing.ParticipantAddress.Value()
 	if err := setField(&store.snapshot.Snapshot.ParticipantCrossingHistory,
 		map[string][]binding.ParticipantCrossingOccurrenceV1{participant: {crossing}}); err != nil {

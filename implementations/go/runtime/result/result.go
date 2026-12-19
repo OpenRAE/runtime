@@ -198,13 +198,11 @@ func copyObservations(observations []runtimecontract.RealizationObservationDiscl
 			return nil, invalidResult()
 		}
 	}
-	//nolint:musttag // JSON detaches the contract carrier in memory.
 	data, err := json.Marshal(observations)
 	if err != nil || len(data) > limits().MaxBytes {
 		return nil, invalidResult()
 	}
 	var detached []runtimecontract.RealizationObservationDisclosure
-	//nolint:musttag // JSON detaches the contract carrier in memory.
 	if err := json.Unmarshal(data, &detached); err != nil {
 		return nil, invalidResult()
 	}

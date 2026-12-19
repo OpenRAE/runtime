@@ -13,7 +13,7 @@ import (
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 const runWithClockFixture = `name: timed
@@ -130,7 +130,7 @@ func TestRuntimeRunParticipantUnsupportedReadinessSettlesWithoutEpisode(t *testi
 func TestRuntimeSharedClockDoesNotReplaceInvalidRetainedState(t *testing.T) {
 	owner, store := emptyOwner(t)
 	var declaration binding.TimeModelV1
-	readMaterializationFixture(t, "../../../../contracts/fixtures/time/time-model-v1/valid/reference.json", &declaration)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/time/time-model-v1/valid/reference.json", &declaration)
 	clock := &unresponsiveTimeInitializer{}
 	owner.target.components.Time = clock
 	apply := owner.initializeSharedTime(declaration, processor.CompiledTimeModel{})

@@ -12,8 +12,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/processor"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type deliveryTestResolver struct{}
@@ -24,7 +24,7 @@ func (deliveryTestResolver) ResolveDelivery(context.Context, admission.Fragment,
 }
 
 func TestRuntimeInjectDeliveryPinsInstalledCut(t *testing.T) {
-	raw, err := os.ReadFile("../../../../contracts/fixtures/sdl/participant-inject-delivery-v1/valid/participant-directed.yaml")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/sdl/participant-inject-delivery-v1/valid/participant-directed.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

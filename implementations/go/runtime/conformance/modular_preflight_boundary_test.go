@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
-	"github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 func TestModularBoundarySelectionAndCaseBudgetsFailClosed(t *testing.T) {

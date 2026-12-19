@@ -42,7 +42,7 @@ func TestRuntimeControlV1ProviderResultOrderPreservesEligibleComposition(t *test
 func v1AdvisoryCompositionFixture(t *testing.T) map[string]any {
 	t.Helper()
 	var raw json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/conflict.json", &raw)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/conflict.json", &raw)
 	document, err := transportObject(raw)
 	if err != nil {
 		t.Fatal(err)

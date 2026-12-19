@@ -20,7 +20,7 @@ func TestRuntimeControlV1WithholdsTheExactCrossingForAMandatoryEffect(t *testing
 	request := controlChild(document, keyRequest)
 	context := controlChild(request, keyContext)
 	var decision binding.ParticipantCrossingOccurrenceV1
-	readMaterializationFixture(t, "../../contract/admission/testdata/control-resolution-crossing.json", &decision)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/control-resolution-crossing.json", &decision)
 	cut := CrossingCut{Decision: &decision}
 	resolution := controlV1CrossingEffectResolution(t, owner, document, evaluation.request)
 	results := controlIndexedRows(document["results"], keySlotID)

@@ -14,8 +14,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
-	"github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 type operator string
@@ -35,7 +35,7 @@ func targetFixture(t *testing.T, flags stub.Options) (Target, TargetOptions) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := os.ReadFile("../../../../contracts/realization-envelopes/reference-emulation/in-process-v1.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/realization-envelopes/reference-emulation/in-process-v1.json")
 	if err != nil {
 		t.Fatal(err)
 	}

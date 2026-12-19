@@ -51,7 +51,7 @@ func consoleGuideArguments() []string {
 func consoleGuideRecord(t *testing.T) string {
 	t.Helper()
 	directory := t.TempDir()
-	source, err := os.ReadFile("../../../../contracts/fixtures/control-plane/operation-status-v1/valid/succeeded.json")
+	source, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/control-plane/operation-status-v1/valid/succeeded.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,5 +82,23 @@ func TestCorpusConsoleKeepsWorkingAfterADirectoryRefusal(t *testing.T) {
 	next, err := runCorpusConsole(t.Context(), directory, []string{"--version"}, nil)
 	if err != nil || next.Code != 0 || next.PID != first.PID {
 		t.Fatalf("directory refusal broke the shared process: response=%+v error=%v", next, err)
+	}
+}
+
+func TestCorpusConsoleForwardsGuideInput(t *testing.T) {
+	directory := consoleGuideRecord(t)
+	input, err := os.ReadFile(filepath.Join(directory, "record.json")) //nolint:gosec // Fixed fixture below t.TempDir.
+	if err != nil {
+		t.Fatal(err)
+	}
+	args := consoleGuideArguments()
+	args[2] = "-"
+	response, err := runCorpusConsole(t.Context(), directory, args, input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, output, err := runComposedConsole(t.Context(), directory, args, input)
+	if err != nil || code != 0 || response.Code != code || !bytes.Equal(response.Stdout, output) {
+		t.Fatalf("stdin replay differs from executable: exit=%d/%d output=%q/%q error=%v", code, response.Code, output, response.Stdout, err)
 	}
 }

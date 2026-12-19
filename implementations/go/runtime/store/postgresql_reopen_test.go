@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestPostgreSQLRefusesMiskeyedRuntimeDecision(t *testing.T) {

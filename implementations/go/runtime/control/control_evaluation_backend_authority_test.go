@@ -88,7 +88,7 @@ func forgeBackendEvaluation(t *testing.T, history map[string][]map[string]json.R
 	prior := history[governedTestParticipant]
 	var forged map[string]json.RawMessage
 	if len(prior) == 0 {
-		readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/teaching-inject.json", &forged)
+		readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/teaching-inject.json", &forged)
 	} else {
 		forged = maps.Clone(prior[0])
 	}

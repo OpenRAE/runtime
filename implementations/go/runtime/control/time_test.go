@@ -184,7 +184,7 @@ func bindReferenceTimeDigest(snapshot *binding.RuntimeSnapshotV1, model binding.
 }
 
 func TestRuntimeSharedTimeInitializationKeepsTheAdmittedCut(t *testing.T) {
-	const reference = "../../../../contracts/fixtures/time/time-model-v1/valid/reference.json"
+	const reference = "../../../../.tools/fixtures/contracts/fixtures/time/time-model-v1/valid/reference.json"
 	var declaration binding.TimeModelV1
 	readMaterializationFixture(t, reference, &declaration)
 	model := processor.CompiledTimeModel{Clocks: []processor.Clock{{Address: "time.clock.logical", TimeDomainAddress: "time.domain.logical",
@@ -334,7 +334,7 @@ clocks:
 
 func installReferenceTimeState(t *testing.T, snapshot *binding.RuntimeSnapshotV1) {
 	t.Helper()
-	input, err := os.ReadFile("../../../../contracts/fixtures/time/time-runtime-state-v1/valid/reference.json")
+	input, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/time/time-runtime-state-v1/valid/reference.json")
 	if err != nil {
 		t.Fatal(err)
 	}

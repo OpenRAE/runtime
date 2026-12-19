@@ -82,7 +82,7 @@ func TestRuntimeControlV1UnsatisfiedFactNeverDispatches(t *testing.T) {
 func installV1EffectIngressWitness(t *testing.T, owner *runtimeOwner, name string) *witnessControlResolver {
 	t.Helper()
 	var raw json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/"+name+".json", &raw)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/"+name+".json", &raw)
 	document, err := transportObject(raw)
 	if err != nil {
 		t.Fatal(err)

@@ -34,3 +34,6 @@ go.work.sum
 
 # Local tools and build products
 .tools/
+
+# Local command replay builds
+.cache/

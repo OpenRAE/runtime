@@ -16,8 +16,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 	"github.com/OpenRAE/rae/implementations/go/processor"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 // injectOrderGenesis is the head that the first inject claim of a store names.
@@ -107,7 +107,7 @@ func (releaseArtifactParent) AssociatedPayloads() map[string]io.Reader  { return
 func releaseEvidence(t *testing.T, owner *runtimeOwner, scenario string) ResolvedInjectOutcome {
 	t.Helper()
 	var raw json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/associated-artifacts/associated-artifact-manifest-v1/valid/scenario.json", &raw)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/associated-artifacts/associated-artifact-manifest-v1/valid/scenario.json", &raw)
 	manifest, err := admission.LoadAssociatedManifest(owner.validator, raw, snapshotLimits())
 	if err != nil {
 		t.Fatal(err)

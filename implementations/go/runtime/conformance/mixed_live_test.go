@@ -9,9 +9,9 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
-	"github.com/OpenRAE/rae/implementations/go/runtime/store"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 type liveMixedHarness struct {
@@ -34,7 +34,7 @@ func (h *liveMixedHarness) Composition(ctx context.Context, request MixedRequest
 	if err != nil {
 		return nil, err
 	}
-	target, policy, path, err := h.referenceIdentity(request) //nolint:contextcheck // The SDL parser and compiler used by the independent fixture have no context parameter.
+	target, policy, path, err := h.referenceIdentity(request)
 	if err != nil {
 		return nil, err
 	}

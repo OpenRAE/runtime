@@ -11,7 +11,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type refusingLiveControl struct{ calls int }
@@ -44,7 +44,7 @@ func TestRuntimeParticipantControlCommitsResolverRefusal(t *testing.T) {
 	owner.target.manifest = crossingManifest(t, "participant_egress_projection", "participant_transformation", "participant_directed_inject_delivery", "participant_modular_control")
 	owner.crossing = &crossingFixture{policy: transformationTestPolicy(t, owner)}
 	var selection json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-selection-v1/valid/teaching-inject.json", &selection)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-selection-v1/valid/teaching-inject.json", &selection)
 	value, err := owner.validator.Validate(controlSelectionV1, selection, snapshotLimits(), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -130,9 +130,9 @@ func TestRuntimeParticipantControlHistoryRefsStayBoundedForLongAddresses(t *test
 func TestRuntimeParticipantControlRejectsOrphanedBudgetHistory(t *testing.T) {
 	owner, store := emptyOwner(t)
 	var evaluation map[string]json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/exhausted-replay.json", &evaluation)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/exhausted-replay.json", &evaluation)
 	var selection json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-selection-v1/valid/teaching-inject.json", &selection)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-selection-v1/valid/teaching-inject.json", &selection)
 	value, err := owner.validator.Validate(controlSelectionV1, selection, snapshotLimits(), nil)
 	if err != nil {
 		t.Fatal(err)

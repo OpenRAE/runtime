@@ -20,7 +20,7 @@ func (archiveCompilerReference) NormalizeMaterializationNode(admission.Materiali
 }
 func archiveFixture(t *testing.T) (*Archive, []byte) {
 	t.Helper()
-	raw, err := os.ReadFile("../../contract/admission/testdata/materialization-archive.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/contract/admission/testdata/materialization-archive.json")
 	if err != nil {
 		t.Fatal(err)
 	}

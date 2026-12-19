@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestRuntimeAdmissionStopFencesInFlightParticipantEvaluation(t *testing.T) {

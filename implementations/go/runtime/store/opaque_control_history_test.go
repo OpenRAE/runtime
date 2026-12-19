@@ -47,7 +47,7 @@ func seedOpaqueSQLiteControlRow(t *testing.T, dir, stream string, key cellKey, o
 	expectStoreError(t, state.Snapshot.ParticipantControlHistory.UnmarshalJSON(invalid), nil)
 	_, err = store.SaveSnapshot(ctx, state.Snapshot, state.Revision)
 	expectStoreError(t, err, errBadSnapshot)
-	valid, err := os.ReadFile("../../../../contracts/fixtures/participant-runtime/participant-control-occurrence-v1/valid/proposal.json")
+	valid, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-occurrence-v1/valid/proposal.json")
 	expectStoreError(t, err, nil)
 	shape, err := json.Marshal(map[string][]json.RawMessage{stream: {valid}})
 	expectStoreError(t, err, nil)

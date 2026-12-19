@@ -14,7 +14,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type preparationBackend struct {
@@ -193,7 +193,7 @@ func checkPreparedProviderRecord(t *testing.T, record provider.OperationRecord, 
 
 func configureTestPreparation(t *testing.T, manifest *binding.BackendManifestV2, options *planning.Options) {
 	t.Helper()
-	raw, err := os.ReadFile("../../../../contracts/fixtures/realization-envelope/realization-envelope-v1/valid/generic.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/realization-envelope/realization-envelope-v1/valid/generic.json")
 	if err != nil {
 		t.Fatal(err)
 	}

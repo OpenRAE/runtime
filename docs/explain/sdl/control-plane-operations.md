@@ -1,38 +1,39 @@
 # Control-plane recovery operations
 
-This runbook covers the reference runtime control plane's supported recovery,
-health, shutdown, backup, restore, and upgrade procedures. It composes the
-existing CP-3, CP-5, and CP-6 lifecycle rules. It does not introduce a second
-recovery state machine or infer an operation outcome from process failure.
+Use this guide to check the health of the control plane.
+It also covers shutdown, backup, restore, upgrades and recovery.
+Follow the existing CP-3, CP-5 and CP-6 lifecycle rules.
+They define one recovery state machine.
+A failed process cannot tell you if an operation took effect.
 
-The durability profiles have different boundaries:
+Check which profile you use.
 
-- P0 is in-memory and has no durable backup or restore claim.
-- P1 is the single-host local SQLite provider described here.
-- P2 uses the same P1 store procedure only after HTTP admission has stopped and
-  drained. A custom provider must supply its own equivalent procedure.
+- P0 keeps state in memory. It has no durable backup or restore claim.
+- P1 uses the local SQLite store on one host. Use the steps below.
+- For P2, first stop HTTP admission. Wait for the accepted work to drain.
+  Only then use the P1 steps. A custom provider must supply its own equivalent steps.
 
-All commands require an explicit expected target and run scope. A database path
-is a locator, not authority and not a source of scope. Run the commands as the
-same operating-system identity that owns the private store and backup
-directories. Do not expose command output, paths, or database contents as run
-evidence.
+Give each command the expected target and run scope.
+The database path only locates the store. It grants no rights and sets no scope.
+Use the operating system account that owns both private directories for the store and backups.
+Keep command output, paths and database contents out of run evidence.
 
-The [control-plane conformance suite](../../research/runtime-control-plane/conformance.md)
+The [control-plane conformance suite](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/research/runtime-control-plane/conformance.md)
 documents the tested reference compositions, crash boundaries, and explicit
 nonclaims. Its process-loss evidence does not establish that a deployment's
 external backend matches a restored database.
 
-HTTP security configuration rejects empty configured credentials or principal
-names. Configured identity and verification headers must be valid, distinct
-HTTP field names and cannot alias `Authorization`. Strict defaults still reject
-caller-supplied proxy identity. Exceptions from backend calls and observation
-adapters produce bounded diagnostics without exception names or text. A failure to persist
-a planner-denial audit keeps the intended forbidden response and emits only a
-stable error log label. Operators should investigate that label as an audit
-availability failure.
+HTTP configuration rejects empty credentials and empty principal names.
+Use valid, distinct HTTP field names for the identity and verification headers.
+Neither header can use the name `Authorization`.
+By default, the service rejects proxy identities from callers.
+Backend and observation errors produce bounded diagnostics.
+These omit exception names and text.
+If the audit write fails after the planner denies a request, the response still forbids access.
+The log contains only a stable error label.
+Check audit availability when you see this label.
 
-The [operation supervision decision](../../decisions/issue-1348-operation-lifecycle.md)
+The [operation supervision decision](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/decisions/issue-1348-operation-lifecycle.md)
 defines the required separation between stopping admission, requesting backend
 interruption and establishing cessation. It is design authority: the current
 runtime retains its mutation permit across external calls and can drain without
@@ -164,19 +165,19 @@ are known independently:
 raes runtime store restore BACKUP.sqlite3 STORE_DIR --target TARGET --run-scope RUN_SCOPE
 ```
 
-An existing destination is refused unless `--replace` is present. Replacement
-first retains a validated `pre-restore-*.sqlite3` copy in the private store
-directory. The supplied backup remains immutable. The tool copies it to a
-private working database and applies only supported transactional migrations to
-that copy. It then validates the complete store, rejects stale SQLite sidecars,
-and atomically publishes and synchronizes the destination.
+The tool refuses an existing destination unless you set `--replace`.
+Before replacement, it checks and keeps a `pre-restore-*.sqlite3` copy in the private store directory.
+It leaves the supplied backup intact.
+It copies the backup to a private working database.
+It applies only supported transactional migrations to that copy.
+It checks the full store and rejects stale SQLite sidecars.
+It then publishes the destination atomically and syncs it.
 
-Do not start the service merely because the database restore succeeded. A
-database backup cannot prove that an external target is at the same state cut.
-Restore or independently establish the matching backend state first. If that
-cannot be established, keep the service unready and use the indeterminate
-recovery boundary; never fabricate successful operations from the restored
-snapshot.
+A successful restore does not prove that the external target matches the restored state.
+Before you start the service, restore the matching backend state or verify it independently.
+If you cannot verify it, keep the service unready.
+Follow the steps for an indeterminate result.
+Never infer success from the restored snapshot.
 
 After publication, start normally with the same explicit scope. Runtime
 admission repeats schema, integrity, codec, lease, and reconciliation checks
@@ -217,5 +218,5 @@ tamper evidence, participant observation, run provenance, or captured
 experiment evidence.
 
 For the underlying invariants and ownership boundaries, see
-[Runtime Architecture](runtime-architecture.md) and
-[ADR-104](../../decisions/adrs/adr-104-runtime-control-plane-architecture.md).
+[Runtime Architecture](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/explain/sdl/runtime-architecture.md) and
+[ADR-104](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/decisions/adrs/adr-104-runtime-control-plane-architecture.md).

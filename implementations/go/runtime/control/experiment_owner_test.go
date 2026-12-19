@@ -16,9 +16,9 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/processor/trial"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type experimentAdmissionFixture struct {
@@ -226,7 +226,7 @@ type experimentRealizationSource struct {
 
 func experimentRealizationFixture(t *testing.T) trial.RealizationInputs {
 	t.Helper()
-	source, err := os.ReadFile("../../processor/trial/testdata/compiler-reference.json.gz")
+	source, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/processor/trial/testdata/compiler-reference.json.gz")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestRetainedInvocationTranscriptRequiresOrderedAdmittedResponses(t *testing.T) {
@@ -240,7 +240,7 @@ func providerTranscriptFixture(t *testing.T, request string, responses []string,
 
 func readInvocationTranscriptFixture(t *testing.T, name string, into any) {
 	t.Helper()
-	raw, err := os.ReadFile("../../../../contracts/fixtures/control-plane/" + name) // #nosec G304 -- Tests select fixed fixture paths.
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/control-plane/" + name) // #nosec G304 -- Tests select fixed fixture paths.
 	if err != nil {
 		t.Fatal(err)
 	}

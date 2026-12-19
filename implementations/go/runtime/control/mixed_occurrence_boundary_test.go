@@ -6,16 +6,16 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
-const acceptedHandoffFixture = "../../../../contracts/fixtures/participant-runtime/participant-control-occurrence-v2/valid/accepted-handoff.json"
+const acceptedHandoffFixture = "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-occurrence-v2/valid/accepted-handoff.json"
 
 func TestRuntimeDeliveryPinsAcceptedHandoffInMixedOccurrenceHistory(t *testing.T) {
 	var accepted, rejected, legacyJSON json.RawMessage
 	readMaterializationFixture(t, acceptedHandoffFixture, &accepted)
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-occurrence-v2/valid/rejected-stale-state.json", &rejected)
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-occurrence-v1/valid/proposal.json", &legacyJSON)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-occurrence-v2/valid/rejected-stale-state.json", &rejected)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-occurrence-v1/valid/proposal.json", &legacyJSON)
 	var handoff binding.ParticipantControlOccurrenceV2
 	if err := json.Unmarshal(accepted, &handoff); err != nil {
 		t.Fatal(err)
@@ -89,7 +89,7 @@ func checkMixedOccurrenceRefusal(t *testing.T, snapshot binding.RuntimeSnapshotV
 func TestRuntimeFinalSinkRefusesUnverifiedV2ControlHistory(t *testing.T) {
 	owner, _ := emptyOwner(t)
 	var golden flowSinkEvidenceFixture
-	readMaterializationFixture(t, "../../contract/admission/testdata/flow-resolution.json", &golden)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/flow-resolution.json", &golden)
 	witness := flowSinkWitness(t, owner, golden)
 	if _, err := owner.admitFlowSinkRelation(t.Context(), FlowSinkResolution{golden.Relation, witness}); err != nil {
 		t.Fatalf("reference v1 flow relation was refused: %v", err)

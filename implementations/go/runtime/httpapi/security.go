@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 )
 
 // DefaultSecurity denies authentication until the host configures credentials.

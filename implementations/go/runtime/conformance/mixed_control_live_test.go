@@ -16,9 +16,9 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
-	"github.com/OpenRAE/rae/implementations/go/runtime/store"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 type reusableControlReference struct {
@@ -109,7 +109,7 @@ func (h *reusableMixedHarness) Control(ctx context.Context, _ MixedRequest) (*Mi
 	if err != nil {
 		return nil, err
 	}
-	target, probe := participantLiveFixture(t, "permit") //nolint:contextcheck // The compiler-based fixture has no context parameter.
+	target, probe := participantLiveFixture(t, "permit")
 	target.Manifest = reference.Manifest
 	target.Components.Time = mixedReferenceTime{}
 	participant := &reusableParticipant{ParticipantRuntime: target.Components.Participant}
@@ -168,7 +168,7 @@ func TestMixedReusableControlMatchesIndependentPython(t *testing.T) {
 
 func reusableCombinedSource(t *testing.T, controlSource json.RawMessage) []byte {
 	t.Helper()
-	raw, err := os.ReadFile("../../processor/testdata/compiled-participant-reference-2.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/processor/testdata/compiled-participant-reference-2.json")
 	if err != nil {
 		t.Fatal(err)
 	}

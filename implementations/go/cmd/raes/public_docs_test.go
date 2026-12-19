@@ -17,8 +17,8 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/OpenRAE/rae/implementations/go/command/authoring"
-	"github.com/OpenRAE/rae/implementations/go/runtime/command"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/command"
 )
 
 type guideResult struct {
@@ -160,7 +160,7 @@ func guideScenario(t *testing.T, text string) map[string]any {
 }
 
 func TestPublicCLIGuideSamples(t *testing.T) {
-	repo := guideRoot(t, "../../../..")
+	repo := guideRoot(t, "../../../../.tools/fixtures")
 	page, _, found := strings.Cut(guideRead(t, repo, "docs/public/guides/cli.md"), "## Check the Go port in a checkout\n")
 	if !found {
 		t.Fatal("checkout examples need their separate parity test")
@@ -187,7 +187,7 @@ func TestPublicCLIGuideSamples(t *testing.T) {
 }
 
 func TestPublicFirstScenarioLearningAndFormat(t *testing.T) {
-	repo := guideRoot(t, "../../../..")
+	repo := guideRoot(t, "../../../../.tools/fixtures")
 	page := guideRead(t, repo, "docs/public/tutorials/first-scenario.md")
 	directory := t.TempDir()
 	root := guideRoot(t, directory)

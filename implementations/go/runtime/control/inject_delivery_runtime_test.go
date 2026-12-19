@@ -13,7 +13,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 const directedParticipant = "participant.behavior.red-agent"
@@ -55,7 +55,7 @@ func (d *directedCrossingFixture) ValidationContext(ctx context.Context, snapsho
 // directedDeliverySource gives the directed delivery scenario with a world inject that the operator can release.
 func directedDeliverySource(t *testing.T, replacements ...string) string {
 	t.Helper()
-	source, err := os.ReadFile("../../../../contracts/fixtures/sdl/participant-inject-delivery-v1/valid/participant-directed.yaml")
+	source, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/sdl/participant-inject-delivery-v1/valid/participant-directed.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

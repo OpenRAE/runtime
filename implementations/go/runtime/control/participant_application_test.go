@@ -85,7 +85,7 @@ func compiledParticipantFixture(t *testing.T, file, name string, editSource ...f
 
 func compiledParticipantFixtureSource(t *testing.T, file, name string) json.RawMessage {
 	t.Helper()
-	raw, err := os.ReadFile("../../processor/testdata/" + file) // #nosec G304 -- Tests select fixed fixtures.
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/processor/testdata/" + file) // #nosec G304 -- Tests select fixed fixtures.
 	if err != nil {
 		t.Fatal(err)
 	}

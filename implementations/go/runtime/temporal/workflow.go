@@ -7,7 +7,7 @@ import (
 	sdktemporal "go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
 
-	"github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery"
+	"github.com/OpenRAE/runtime/implementations/go/internal/runtime/delivery"
 )
 
 const (

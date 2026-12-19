@@ -7,7 +7,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func TestRuntimeControlV1RealizationReopensWithItsClaim(t *testing.T) {
@@ -36,7 +36,7 @@ func TestRuntimeControlV1RealizationReopensWithItsClaim(t *testing.T) {
 func installV1EffectEvaluation(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity) (controlEvaluation, *controlStageFixture) {
 	t.Helper()
 	var raw json.RawMessage
-	readMaterializationFixture(t, "../../contract/admission/testdata/control-resolution-v1.json", &raw)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/control-resolution-v1.json", &raw)
 	document, err := transportObject(raw)
 	if err != nil {
 		t.Fatal(err)
@@ -61,7 +61,7 @@ func installV1EffectEvaluation(t *testing.T, owner *runtimeOwner, store *startup
 	installContinuationOrigin(t, store, origin, actor.participant, evaluation.ID, document)
 	operation, _ := origin.Receipt().OperationId.Value()
 	var crossing binding.ParticipantCrossingOccurrenceV1
-	readMaterializationFixture(t, "../../contract/admission/testdata/control-resolution-crossing.json", &crossing)
+	readMaterializationFixture(t, "../../../../.tools/fixtures/implementations/go/contract/admission/testdata/control-resolution-crossing.json", &crossing)
 	resolver := &controlStageFixture{witness: v1EffectWitness(t, document, crossing)}
 	owner.participantControl = &participantControlInstallation{input: ControlInstallation{Resolver: resolver}}
 	evaluation.origin, evaluation.resolver, evaluation.request, evaluation.row = store.records[operation], resolver, request, row

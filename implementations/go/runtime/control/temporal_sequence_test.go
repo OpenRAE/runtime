@@ -9,9 +9,9 @@ import (
 
 	sdkclient "go.temporal.io/sdk/client"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
-	"github.com/OpenRAE/rae/implementations/go/runtime/temporal"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/temporal"
 )
 
 func TestTemporalSequenceDelivery(t *testing.T) {

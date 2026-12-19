@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 type recoverableWorkflow struct {

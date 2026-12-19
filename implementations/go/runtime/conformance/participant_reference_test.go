@@ -12,8 +12,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 )
 
 const referenceParticipant = "participant.behavior.red-agent"
@@ -48,7 +48,7 @@ func (p *participantPolicyReference) ValidationContext(context.Context, binding.
 }
 func referenceParticipantModel(t *testing.T) processor.RuntimeModel { //nolint:ireturn // Only an authentic compilation supplies the model.
 	t.Helper()
-	raw, err := os.ReadFile("../../processor/testdata/compiled-participant-reference-2.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/processor/testdata/compiled-participant-reference-2.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func referenceParticipantModel(t *testing.T) processor.RuntimeModel { //nolint:i
 }
 func referenceParticipantAction(t *testing.T) runtimecontract.ParticipantActionRequest { //nolint:ireturn // The contract owner supplies the action request.
 	t.Helper()
-	raw, err := os.ReadFile("../../contract/runtime/testdata/participant-binding.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/implementations/go/contract/runtime/testdata/participant-binding.json")
 	if err != nil {
 		t.Fatal(err)
 	}

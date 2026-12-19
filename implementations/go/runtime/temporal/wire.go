@@ -7,8 +7,8 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
-	"github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery"
-	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
+	"github.com/OpenRAE/runtime/implementations/go/internal/runtime/delivery"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 )
 
 const (

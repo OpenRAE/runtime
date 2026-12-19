@@ -14,7 +14,7 @@ type planGuide struct{ page, scenario string }
 
 func readPlanGuide(t *testing.T) planGuide {
 	t.Helper()
-	root := guideRoot(t, "../../../..")
+	root := guideRoot(t, "../../../../.tools/fixtures")
 	return planGuide{guideRead(t, root, "docs/public/sdl/validate-compile-plan.md"),
 		guideRead(t, root, "examples/scenarios/guided-web-probe.sdl.yaml")}
 }

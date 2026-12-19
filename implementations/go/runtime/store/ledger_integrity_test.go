@@ -12,7 +12,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 const (
@@ -523,7 +523,7 @@ func TestStoreCommitsOnlyAgainstTheRetainedControlHistoryHead(t *testing.T) {
 	ctx := t.Context()
 	const stream = "participant.red"
 	const field = "participant_control_history"
-	raw, err := os.ReadFile("../../../../contracts/fixtures/participant-runtime/participant-control-occurrence-v1/valid/proposal.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-control-occurrence-v1/valid/proposal.json")
 	expectStoreError(t, err, nil)
 	wire, err := json.Marshal(map[string][]json.RawMessage{stream: {raw}})
 	expectStoreError(t, err, nil)

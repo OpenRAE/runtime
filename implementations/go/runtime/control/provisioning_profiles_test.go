@@ -78,7 +78,7 @@ func profilePreparationPlan(t *testing.T) (planning.ExecutionPlan, binding.Domai
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := os.ReadFile("../../../../contracts/fixtures/plans/plan-realization-profiles-v1/valid/resource-label-authority.json")
+	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/plans/plan-realization-profiles-v1/valid/resource-label-authority.json")
 	if err != nil {
 		t.Fatal(err)
 	}

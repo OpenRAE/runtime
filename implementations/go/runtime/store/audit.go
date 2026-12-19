@@ -13,7 +13,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/address"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
-	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 const auditState = "state"

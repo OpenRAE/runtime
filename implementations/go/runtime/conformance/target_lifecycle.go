@@ -6,7 +6,7 @@ import (
 	portable "github.com/OpenRAE/rae/implementations/go/conformance"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
-	"github.com/OpenRAE/rae/implementations/go/runtime/control"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 )
 
 func (r *Runner) targetLifecycle(ctx context.Context, plane control.ControlPlane, identity control.Identity) ([]portable.Case, error) {

@@ -32,7 +32,7 @@ type runtimeReferenceCompilation struct {
 
 func runtimeInputs(t *testing.T) trial.RealizationInputs {
 	t.Helper()
-	raw, err := readCompressedReference("../../processor/trial/testdata/compiler-reference.json.gz")
+	raw, err := readCompressedReference("../../../../.tools/fixtures/implementations/go/processor/trial/testdata/compiler-reference.json.gz")
 	if err != nil {
 		t.Fatal(err)
 	}
