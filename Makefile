@@ -60,9 +60,10 @@ test-ci:
 	@test "$$CI" = true || { echo 'Full tests run in CI only.' >&2; exit 2; }
 	$(MAKE) .tools/fixtures
 	mkdir -p .tools
-	$(GO) -C implementations/go test -race -p 1 -timeout 55m ./...
+	$(GO) -C implementations/go test -race -ldflags="-s -w" -p 1 -run '^(TestTemporalSuccessfulWarningIsValueFreeInStatusAndReports|TestAssignedTrialPublicRoundTripKeepsTheOriginalAttempt|TestTemporalOperationProcessLoss)$$' ./runtime/conformance ./runtime/control
+	$(GO) -C implementations/go test -race -ldflags="-s -w" -p 1 -timeout 55m ./...
 	mkdir -p .tools/coverage
-	$(GO) -C implementations/go test -p 1 -timeout 25m -covermode=atomic -coverpkg=./... ./... -args -test.gocoverdir="$(CURDIR)/.tools/coverage"
+	$(GO) -C implementations/go test -ldflags="-s -w" -p 1 -timeout 25m -covermode=atomic -coverpkg=./... ./... -args -test.gocoverdir="$(CURDIR)/.tools/coverage"
 	$(GO) -C implementations/go tool covdata textfmt -i="$(CURDIR)/.tools/coverage" -o="$(CURDIR)/.tools/cover.out"
 	@if test "$$(wc -l < .tools/cover.out)" -gt 1; then \
 	  $(GO) -C implementations/go tool cover -func="$(CURDIR)/.tools/cover.out" | awk '/^total:/ { sub(/%/, "", $$3); found=1; if ($$3 < 90) exit 1 } END { if (!found) exit 1 }'; \

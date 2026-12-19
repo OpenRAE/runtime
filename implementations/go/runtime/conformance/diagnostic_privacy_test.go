@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 
 	portable "github.com/OpenRAE/rae/implementations/go/conformance"
 	"github.com/OpenRAE/rae/implementations/go/conformance/realization"
@@ -79,6 +82,11 @@ func (c *warningTemporalClock) Advance(_ context.Context, clock string, tick, st
 func TestTemporalSuccessfulWarningIsValueFreeInStatusAndReports(t *testing.T) {
 	reference := temporalReferences(t)[0]
 	target, request, _ := temporalLiveFixture(t, reference)
+	// Privacy assertions do not depend on the speed of cold contract admission.
+	budget := control.DefaultSupervision()
+	budget.Admission, budget.Observation = 15*time.Second, 15*time.Second
+	budget.Commit, budget.Drain = 15*time.Second, 15*time.Second
+	request.Runtime.Supervision = budget
 	clock := new(warningTemporalClock)
 	clock.initial = reference.Initial
 	target.Components.Time = clock

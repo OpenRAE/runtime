@@ -37,6 +37,14 @@ The registry retains the 53 runtime and command keys from the source inventory.
 The three unmatched HTTP keys have no registered runner in the source.
 The original migration corpus and the other runners remain in RAE.
 
+CI test executables omit debug metadata to reduce SDK startup reads.
+The SDK still computes its checksum over the complete executable.
+The process-loss child has a two-minute startup watchdog.
+Its 25-second crash-phase timer and ten-second RPC budget stay unchanged.
+The positive privacy and assigned-trial fixtures allow 15-second admission, observation, commit and drain budgets.
+Their result assertions remain intact.
+Production defaults and tests of deadline refusals stay unchanged.
+
 The runtime observer is `github.com/OpenRAE/runtime/implementations/go/internal/runtime/crossingobserve`.
 The original RAE proof tools and published observations keep their original identities.
 Use the runtime revision for new observer builds.

@@ -83,9 +83,11 @@ func crashOperationProcess(t *testing.T, fixture crashFixture) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
+	// Startup includes the SDK checksum of the instrumented test binary.
+	// The crash phase itself remains bounded by the 25-second fixture timer.
+	ctx, cancel := context.WithTimeout(t.Context(), 130*time.Second)
 	defer cancel()
-	process := exec.CommandContext(ctx, binary, "-test.run=^TestTemporalCrashFixture$", "-test.timeout=35s") //nolint:gosec // Re-exec uses the current test executable with fixed arguments.
+	process := exec.CommandContext(ctx, binary, "-test.run=^TestTemporalCrashFixture$", "-test.timeout=2m") //nolint:gosec // Re-exec uses the current test executable with fixed arguments.
 	process.Env = []string{"RAES_GO_CRASH_PHASE=" + fixture.phase, "RAES_TEST_TEMPORAL_ADDRESS=" + fixture.address,
 		"RAES_TEST_PG_HOST=" + fixture.host, "RAES_GO_CRASH_LEDGER=" + fixture.namespace, "RAES_GO_CRASH_WITNESS=" + fixture.witness}
 	output, err := process.CombinedOutput()

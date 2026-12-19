@@ -599,7 +599,8 @@
       "tests": [
         "TestRealizationForeignDiagnosticsAreValueFreeInBothReportEncodings",
         "TestTemporalSuccessfulWarningIsValueFreeInStatusAndReports"
-      ]
+      ],
+      "destination_blob": "8480db047f8a8452de4a6709b194d6b9b37f4700"
     },
     {
       "path": "implementations/go/runtime/conformance/episode.go",
@@ -1357,7 +1358,7 @@
       "tests": [
         "TestAssignedTrialPublicRoundTripKeepsTheOriginalAttempt"
       ],
-      "destination_blob": "74426e7b6aaaf69f712597e255878b01a04f9738"
+      "destination_blob": "14449b9a38520abcf23c5e096149922eceaee2a5"
     },
     {
       "path": "implementations/go/runtime/control/backend_absence.go",
@@ -3847,7 +3848,7 @@
         "TestTemporalOperationProcessLoss",
         "TestTemporalCrashFixture"
       ],
-      "destination_blob": "67b7d432d82dfd8f9ac2c42ee8f3c1165cfc70f4"
+      "destination_blob": "dba8d124bfec40fe565ebcada033cd3f8f6f7a8f"
     },
     {
       "path": "implementations/go/runtime/control/temporal_sequence_test.go",

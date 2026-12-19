@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
@@ -159,11 +160,13 @@ func assignedPublicOwner(t *testing.T, target *runtimeTarget, inputs trial.Reali
 
 func assignedPublicOwnerWithStore(t *testing.T, target *runtimeTarget, inputs trial.RealizationInputs, ledger provider.AtomicStore) *runtimeOwner {
 	t.Helper()
-	options := Options{Profile: profile.P0, Store: ledger, Authority: startupAuthority{}, Clock: testStartupClock}
+	// This round-trip checks ownership and retained facts, not wall-clock throughput.
+	budget := productionStoreSupervision()
+	budget.Admission, budget.Observation = 15*time.Second, 15*time.Second
+	options := Options{Profile: profile.P0, Store: ledger, Authority: startupAuthority{}, Clock: testStartupClock, Supervision: budget}
 	if durable, ok := ledger.(store.DurableStore); ok {
 		options.Profile = profile.P1
 		options.Lease = acquireTemporalFixtureLease(t, durable, "target:"+target.name)
-		options.Supervision = productionStoreSupervision()
 	}
 	owner, err := newRuntimeOwner(t.Context(), &runtimeTarget{name: target.name, manifest: target.manifest}, options)
 	if err != nil {
