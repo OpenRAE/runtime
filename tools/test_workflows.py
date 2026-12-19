@@ -75,6 +75,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         condition = re.search(r"^    if: (.+)$", sonar, re.MULTILINE)
         self.assertIsNotNone(condition)
         self.assertEqual(condition.group(1), "github.event_name == 'push'")
+        self.assertRegex(sonar, r"(?m)^    environment: sonar$")
         self.assertRegex(workflow, r"  push:\n    branches: \[dev, main\]")
         # Every repository secret must stay in the guarded analysis job.
         self.assertEqual(workflow.count("secrets."), sonar.count("secrets."))

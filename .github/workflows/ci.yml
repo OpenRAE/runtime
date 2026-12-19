@@ -38,7 +38,7 @@ jobs:
           POSTGRES_PASSWORD: integration-only
         options: --health-cmd "pg_isready -U rae_ledger" --health-interval 2s --health-timeout 5s --health-retries 30
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -90,6 +90,7 @@ jobs:
           done
           exit 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() && hashFiles('.tools/cover.out') != '' }}
         with:
           name: go-coverage
           path: .tools/cover.out
@@ -131,6 +132,7 @@ jobs:
     needs: runtime-checks
     # Repository credentials are available only after a protected-branch push.
     if: github.event_name == 'push'
+    environment: sonar
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

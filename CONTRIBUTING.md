@@ -29,6 +29,12 @@ It runs race detection, PostgreSQL and Temporal integration tests, coverage and 
 The statement coverage floor is 90%.
 SonarCloud analysis runs on protected-branch pushes after merge.
 Pull request checks run without the SonarCloud token.
+Store its Actions credential only in the `sonar` environment.
+Allow only the `dev` and `main` branches to use that environment.
+Do not expose that credential as a repository or organization secret to this repository.
+On `dev`, GitHub requires a code-owner review and dismisses stale approvals.
+The existing administrator bypass still applies.
+Only administrators can update the bootstrap `main` branch.
 Use the CI workflow input for mutation diagnostics.
 
 ## Preserve the split
