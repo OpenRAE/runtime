@@ -45,7 +45,7 @@ type orderedClaim struct {
 // validateInjectOrder refuses a claim set that is not one chain from the genesis head.
 // Each claim must have the next position and name the head of the claim before it.
 func validateInjectOrder(candidate *binding.InjectOccurrenceV1, retained [][]byte) error {
-	claims := make([]orderedClaim, 0, len(retained)+1)
+	claims := make([]orderedClaim, 0, len(retained))
 	for _, raw := range retained {
 		occurrence := new(binding.InjectOccurrenceV1)
 		if json.Unmarshal(raw, occurrence) != nil {

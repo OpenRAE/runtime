@@ -405,7 +405,7 @@ func (p *runtimeOwner) appendCrossing(ctx context.Context, baseline binding.Runt
 	if len(events) == 0 || len(histories[address]) > maxCrossingHistory-len(events) {
 		return binding.RuntimeSnapshotV1{}, invalidCommand()
 	}
-	history := make([]json.RawMessage, 0, len(histories[address])+len(events))
+	history := make([]json.RawMessage, 0, len(histories[address]))
 	history, err := appendCrossingRows(history, histories[address])
 	if err != nil {
 		return binding.RuntimeSnapshotV1{}, err
