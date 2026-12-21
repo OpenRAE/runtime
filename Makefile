@@ -7,7 +7,7 @@ export GOTOOLCHAIN := local
 export GOWORK := off
 export GOFLAGS := -mod=readonly
 
-.PHONY: tools check build lint format architecture wiring policy precommit test test-ci regression mutation design-acceptance docs
+.PHONY: tools check build lint format architecture wiring policy precommit test test-ci test-race-ci test-coverage-ci regression mutation design-acceptance docs
 
 tools:
 	bash tools/build-checks.sh
@@ -56,17 +56,23 @@ test: | .tools/fixtures
 	$(GO) -C implementations/go test -race -run '$(TEST)' '$(PACKAGE)'
 
 # CI only: preserve race detection and the existing 90% statement floor.
-test-ci:
+test-ci: test-race-ci test-coverage-ci
+
+test-race-ci:
 	@test "$$CI" = true || { echo 'Full tests run in CI only.' >&2; exit 2; }
 	$(MAKE) .tools/fixtures
 	mkdir -p .tools
 	$(GO) -C implementations/go test -race -ldflags="-s -w" -p 1 -run '^(TestTemporalSuccessfulWarningIsValueFreeInStatusAndReports|TestAssignedTrialPublicRoundTripKeepsTheOriginalAttempt|TestTemporalOperationProcessLoss)$$' ./runtime/conformance ./runtime/control
 	$(GO) -C implementations/go test -race -ldflags="-s -w" -p 1 -timeout 55m ./...
+
+test-coverage-ci:
+	@test "$$CI" = true || { echo 'Full tests run in CI only.' >&2; exit 2; }
+	$(MAKE) .tools/fixtures
 	mkdir -p .tools/coverage
 	$(GO) -C implementations/go test -ldflags="-s -w" -p 1 -timeout 25m -covermode=atomic -coverpkg=./... ./... -args -test.gocoverdir="$(CURDIR)/.tools/coverage"
 	$(GO) -C implementations/go tool covdata textfmt -i="$(CURDIR)/.tools/coverage" -o="$(CURDIR)/.tools/cover.out"
 	@if test "$$(wc -l < .tools/cover.out)" -gt 1; then \
-	  $(GO) -C implementations/go tool cover -func="$(CURDIR)/.tools/cover.out" | awk '/^total:/ { sub(/%/, "", $$3); found=1; if ($$3 < 90) exit 1 } END { if (!found) exit 1 }'; \
+	  $(GO) -C implementations/go tool cover -func="$(CURDIR)/.tools/cover.out" | awk '/^total:/ { print; sub(/%/, "", $$3); found=1; if ($$3 < 90) exit 1 } END { if (!found) exit 1 }'; \
 	else echo 'Missing runtime coverage.' >&2; exit 1; fi
 
 regression:
