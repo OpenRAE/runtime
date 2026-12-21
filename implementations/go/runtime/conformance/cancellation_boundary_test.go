@@ -6,10 +6,12 @@ import (
 	"strconv"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	portable "github.com/OpenRAE/rae/implementations/go/conformance"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 )
 
 // checkCancellation cancels permanently at a selected cooperative check.
@@ -75,6 +77,11 @@ func TestTargetProbePreservesCancellationAtCooperativeBoundaries(t *testing.T) {
 	checkProbeCancellation(t, func(t *testing.T, ctx context.Context) error {
 		t.Helper()
 		target, options := targetFixture(t, stub.Options{WithOrchestrator: true, WithEvaluator: true})
+		// Cancellation assertions do not depend on cold admission or cleanup speed.
+		budget := control.DefaultSupervision()
+		budget.Admission, budget.Observation = 15*time.Second, 15*time.Second
+		budget.Commit, budget.Drain = 15*time.Second, 15*time.Second
+		options.Runtime.Supervision = budget
 		_, err := runner.CheckTarget(ctx, target, options)
 		return err
 	})
