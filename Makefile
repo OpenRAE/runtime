@@ -7,7 +7,7 @@ export GOTOOLCHAIN := local
 export GOWORK := off
 export GOFLAGS := -mod=readonly
 
-.PHONY: tools check build lint format architecture wiring policy precommit test test-ci test-race-ci test-coverage-ci regression mutation design-acceptance docs
+.PHONY: tools check build lint format architecture wiring policy precommit test test-ci test-race-ci test-race-control-ci test-race-other-ci test-coverage-ci regression mutation design-acceptance docs
 
 tools:
 	bash tools/build-checks.sh
@@ -58,12 +58,21 @@ test: | .tools/fixtures
 # CI only: preserve race detection and the existing 90% statement floor.
 test-ci: test-race-ci test-coverage-ci
 
-test-race-ci:
+test-race-ci: test-race-control-ci test-race-other-ci
+
+test-race-control-ci:
 	@test "$$CI" = true || { echo 'Full tests run in CI only.' >&2; exit 2; }
 	$(MAKE) .tools/fixtures
 	mkdir -p .tools
-	$(GO) -C implementations/go test -race -ldflags="-s -w" -p 1 -run '^(TestTemporalSuccessfulWarningIsValueFreeInStatusAndReports|TestAssignedTrialPublicRoundTripKeepsTheOriginalAttempt|TestTemporalOperationProcessLoss)$$' ./runtime/conformance ./runtime/control
-	$(GO) -C implementations/go test -race -ldflags="-s -w" -p 1 -timeout 55m ./...
+	$(GO) -C implementations/go test -race -ldflags="-s -w" -p 1 -run '^(TestAssignedTrialPublicRoundTripKeepsTheOriginalAttempt|TestTemporalOperationProcessLoss)$$' ./runtime/control
+	$(GO) -C implementations/go test -race -ldflags="-s -w" -p 1 -timeout 75m ./runtime/control
+
+test-race-other-ci:
+	@test "$$CI" = true || { echo 'Full tests run in CI only.' >&2; exit 2; }
+	$(MAKE) .tools/fixtures
+	mkdir -p .tools
+	$(GO) -C implementations/go test -race -ldflags="-s -w" -p 1 -run '^TestTemporalSuccessfulWarningIsValueFreeInStatusAndReports$$' ./runtime/conformance
+	$(GO) -C implementations/go test -race -ldflags="-s -w" -p 1 -timeout 55m $$(cd implementations/go && $(GO) list ./... | sed '\|/runtime/control$$|d')
 
 test-coverage-ci:
 	@test "$$CI" = true || { echo 'Full tests run in CI only.' >&2; exit 2; }

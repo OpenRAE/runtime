@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test_mode: [race, coverage]
+        test_mode: [race-control, race-other, coverage]
     env:
       GOENV: "off"
       GOWORK: "off"
@@ -102,7 +102,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - name: Resolve the comparison base
-        if: matrix.test_mode == 'race'
+        if: matrix.test_mode == 'race-other'
         id: base
         env:
           PR_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
@@ -114,12 +114,12 @@ jobs:
           fi
           echo "sha=$(git merge-base "$base" HEAD)" >> "$GITHUB_OUTPUT"
       - name: Check new regression tests against the base
-        if: matrix.test_mode == 'race'
+        if: matrix.test_mode == 'race-other'
         env:
           BASE: ${{ steps.base.outputs.sha }}
         run: make regression
       - name: Run each fuzz target for a bounded time
-        if: matrix.test_mode == 'race'
+        if: matrix.test_mode == 'race-other'
         working-directory: implementations/go
         run: |
           set -o pipefail
@@ -129,7 +129,7 @@ jobs:
               go test -run '^$' -fuzz "^${target}\$" -fuzztime 20s "$package"
             done
       - name: Run mutation diagnostics
-        if: ${{ matrix.test_mode == 'race' && github.event_name == 'workflow_dispatch' && inputs.mutations }}
+        if: ${{ matrix.test_mode == 'race-other' && github.event_name == 'workflow_dispatch' && inputs.mutations }}
         env:
           BASE: ${{ steps.base.outputs.sha }}
         run: make mutation

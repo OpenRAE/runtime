@@ -26,7 +26,8 @@ The command `make design-acceptance` accepts a JSON test selection on standard i
 
 CI checks compilation, dependencies, API declarations, licences, style and regression tests.
 It runs race detection, PostgreSQL and Temporal integration tests, coverage and bounded fuzz tests.
-Race and coverage tests run in independent CI jobs.
+Race detection runs in separate control-plane and other-package jobs.
+Coverage runs in one job.
 The statement coverage floor is 90%.
 Title and body checks validate the pull request on both pull request and merge-group events.
 Regression checks use the merge group's base revision when available.
