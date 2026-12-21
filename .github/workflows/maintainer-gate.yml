@@ -1,9 +1,8 @@
 name: Maintainer Gate
 
 # A pull request merges only when the maintainer wrote it or approved it.
-# The maintainer's own pull requests need no approval, so they can merge or enter the
-# merge queue. Anyone else's pull request stays blocked, even when it is green, until the
-# maintainer approves it. The job reads only the GitHub API and checks out no code.
+# The maintainer's own pull requests need no approval. Other authors need the
+# maintainer's approval. The job reads only the GitHub API and checks out no code.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]

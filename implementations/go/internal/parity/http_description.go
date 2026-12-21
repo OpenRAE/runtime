@@ -3,6 +3,8 @@ package parity
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 )
@@ -12,11 +14,14 @@ func httpDescription(ctx context.Context, _ Case) (result json.RawMessage, err e
 	if err != nil {
 		return nil, err
 	}
-	defer func() {
-		if closeErr := handler.Close(); closeErr != nil {
-			err = closeErr
-		}
-	}()
+	return readHTTPDescription(ctx, handler)
+}
+
+func readHTTPDescription(ctx context.Context, handler interface {
+	http.Handler
+	io.Closer
+}) (result json.RawMessage, err error) {
+	defer func() { err = errors.Join(err, handler.Close()) }()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://testserver/openapi.json", nil)
 	if err != nil {
 		return nil, err

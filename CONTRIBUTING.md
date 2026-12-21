@@ -36,9 +36,17 @@ Pull request checks run without the SonarCloud token.
 Store its Actions credential only in the `sonar` environment.
 Allow only the `dev` and `main` branches to use that environment.
 Do not expose that credential as a repository or organization secret to this repository.
-On `dev`, GitHub requires a code-owner review and dismisses stale approvals.
-The existing administrator bypass still applies.
-Only administrators can update the bootstrap `main` branch.
+The branch policies follow `OpenRAE/sdl`.
+Both protected branches require current checks against the latest base.
+The `dev` branch permits merge commits and squash merges.
+The `main` branch permits merge commits and rebase merges.
+There is no merge queue.
+The maintainer check accepts `@Brad-Edwards` as the author without a review.
+Other authors need the maintainer's approval of the current commit.
+The administrator bypass follows SDL's policy.
+CodeQL rejects high-severity security alerts and analysis errors.
+The required checks also include dependency scanning and Python tooling compatibility.
+Published `v*` tags cannot be changed or deleted.
 Use the CI workflow input for mutation diagnostics.
 
 ## Preserve the split

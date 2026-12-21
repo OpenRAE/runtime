@@ -23,6 +23,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  supply-chain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install SDL's admitted OSV scanner
+        run: |
+          curl --fail --location --output "$RUNNER_TEMP/osv-scanner" https://github.com/google/osv-scanner/releases/download/v2.4.0/osv-scanner_linux_amd64
+          echo "15314940c10d26af9c6649f150b8a47c1262e8fc7e17b1d1029b0e479e8ed8a0  $RUNNER_TEMP/osv-scanner" | sha256sum --check --strict
+          chmod 700 "$RUNNER_TEMP/osv-scanner"
+      - name: Scan the Go dependency closure
+        run: '"$RUNNER_TEMP/osv-scanner" scan source --lockfile implementations/go/go.sum --format json > osv-scanner-report.json'
+      - name: Upload the dependency scan report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: osv-scanner-report
+          path: osv-scanner-report.json
+          if-no-files-found: warn
+
+  python-compatibility:
+    name: CPython 3.14 compatibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.7"
+      - name: Test the workflow tooling on the supported interpreter
+        run: python tools/test_workflows.py
+
   runtime-checks:
     strategy:
       fail-fast: false

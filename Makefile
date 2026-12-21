@@ -64,15 +64,13 @@ test-race-control-ci:
 	@test "$$CI" = true || { echo 'Full tests run in CI only.' >&2; exit 2; }
 	$(MAKE) .tools/fixtures
 	mkdir -p .tools
-	$(GO) -C implementations/go test -race -ldflags="-s -w" -p 1 -run '^(TestAssignedTrialPublicRoundTripKeepsTheOriginalAttempt|TestTemporalOperationProcessLoss)$$' ./runtime/control
-	$(GO) -C implementations/go test -race -ldflags="-s -w" -p 1 -timeout 75m ./runtime/control
+	$(GO) -C implementations/go test -race -p 1 -timeout 75m ./runtime/control
 
 test-race-other-ci:
 	@test "$$CI" = true || { echo 'Full tests run in CI only.' >&2; exit 2; }
 	$(MAKE) .tools/fixtures
 	mkdir -p .tools
-	$(GO) -C implementations/go test -race -ldflags="-s -w" -p 1 -run '^TestTemporalSuccessfulWarningIsValueFreeInStatusAndReports$$' ./runtime/conformance
-	$(GO) -C implementations/go test -race -ldflags="-s -w" -p 1 -timeout 55m $$(cd implementations/go && $(GO) list ./... | sed '\|/runtime/control$$|d')
+	$(GO) -C implementations/go test -race -p 1 -timeout 55m $$(cd implementations/go && $(GO) list ./... | sed '\|/runtime/control$$|d')
 
 test-coverage-ci:
 	@test "$$CI" = true || { echo 'Full tests run in CI only.' >&2; exit 2; }
