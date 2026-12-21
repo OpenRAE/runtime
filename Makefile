@@ -1,20 +1,20 @@
 # Reuse the existing RAE checks at an immutable source revision.
 GO ?= go
 VALE ?= vale
-RAE_VERSION := v0.0.0-20261104214245-9b3146bf4d8a
-RAE_TOOLS := github.com/OpenRAE/rae/implementations/tooling/go
 TOOLS_BIN := $(CURDIR)/.tools/bin
+export GOENV := off
 export GOTOOLCHAIN := local
 export GOWORK := off
 export GOFLAGS := -mod=readonly
 
-.PHONY: tools check build lint format architecture wiring policy precommit test test-ci regression mutation design-acceptance docs
+.PHONY: tools check build lint format architecture wiring policy precommit test test-ci test-race-ci test-race-control-ci test-race-other-ci test-coverage-ci regression mutation design-acceptance docs
 
 tools:
-	mkdir -p "$(TOOLS_BIN)"
-	$(GO) mod download -json $(RAE_TOOLS)@$(RAE_VERSION) > .tools/rae-module.json
-	$(GO) -C "$$(jq -er .Dir .tools/rae-module.json)" build -o "$(TOOLS_BIN)/" ./cmd/archcheck ./cmd/raesvet ./cmd/regressiontest github.com/golangci/golangci-lint/v2/cmd/golangci-lint
-	GOBIN="$(TOOLS_BIN)" $(GO) install github.com/zricethezav/gitleaks/v8@v8.30.1
+	bash tools/build-checks.sh
+
+.PHONY: fixtures
+fixtures:
+	bash tools/fixtures.sh
 
 build:
 	$(GO) -C implementations/go build ./...
@@ -37,7 +37,8 @@ policy: architecture
 	jq -r '.files[] | "\(.sha256)  \(.destination_path)"' docs/source-manifest.json | sha256sum --check --strict
 
 docs:
-	$(VALE) README.md AGENTS.md CONTRIBUTING.md THIRD_PARTY_NOTICES.md .gc/plan-rules.md docs/architecture.md
+	$(VALE) README.md AGENTS.md CONTRIBUTING.md THIRD_PARTY_NOTICES.md .gc/plan-rules.md docs/architecture.md docs/extraction.md \
+	  docs/public/guides/*.md docs/public/api/*.md docs/explain/sdl/*.md docs/migration/*.md
 
 check: build lint policy docs
 	$(GO) -C implementations/go mod tidy -diff
@@ -46,19 +47,40 @@ check: build lint policy docs
 precommit: policy
 	"$(TOOLS_BIN)/gitleaks" git --staged --redact --no-banner
 
+.tools/fixtures: tools/fixtures.sh
+	bash tools/fixtures.sh
+
 # Local test runs always name the relevant package and case.
-test:
+test: | .tools/fixtures
 	@test -n "$(PACKAGE)" -a -n "$(TEST)" || { echo 'Set PACKAGE and TEST for a targeted test run.' >&2; exit 2; }
 	$(GO) -C implementations/go test -race -run '$(TEST)' '$(PACKAGE)'
 
 # CI only: preserve race detection and the existing 90% statement floor.
-test-ci:
+test-ci: test-race-ci test-coverage-ci
+
+test-race-ci: test-race-control-ci test-race-other-ci
+
+test-race-control-ci:
 	@test "$$CI" = true || { echo 'Full tests run in CI only.' >&2; exit 2; }
+	$(MAKE) .tools/fixtures
 	mkdir -p .tools
-	$(GO) -C implementations/go test -race -covermode=atomic -coverprofile="$(CURDIR)/.tools/cover.out" ./...
+	$(GO) -C implementations/go test -race -p 1 -timeout 75m ./runtime/control
+
+test-race-other-ci:
+	@test "$$CI" = true || { echo 'Full tests run in CI only.' >&2; exit 2; }
+	$(MAKE) .tools/fixtures
+	mkdir -p .tools
+	$(GO) -C implementations/go test -race -p 1 -timeout 55m $$(cd implementations/go && $(GO) list ./... | sed '\|/runtime/control$$|d')
+
+test-coverage-ci:
+	@test "$$CI" = true || { echo 'Full tests run in CI only.' >&2; exit 2; }
+	$(MAKE) .tools/fixtures
+	mkdir -p .tools/coverage
+	$(GO) -C implementations/go test -ldflags="-s -w" -p 1 -timeout 25m -covermode=atomic -coverpkg=./... ./... -args -test.gocoverdir="$(CURDIR)/.tools/coverage"
+	$(GO) -C implementations/go tool covdata textfmt -i="$(CURDIR)/.tools/coverage" -o="$(CURDIR)/.tools/cover.out"
 	@if test "$$(wc -l < .tools/cover.out)" -gt 1; then \
-	  $(GO) tool cover -func=.tools/cover.out | awk '/^total:/ { sub(/%/, "", $$3); found=1; if ($$3 < 90) exit 1 } END { if (!found) exit 1 }'; \
-	else echo 'No executable statements in the bootstrap package.'; fi
+	  $(GO) -C implementations/go tool cover -func="$(CURDIR)/.tools/cover.out" | awk '/^total:/ { print; sub(/%/, "", $$3); found=1; if ($$3 < 90) exit 1 } END { if (!found) exit 1 }'; \
+	else echo 'Missing runtime coverage.' >&2; exit 1; fi
 
 regression:
 	@test -n "$(BASE)" || { echo 'Set BASE to the comparison commit.' >&2; exit 2; }

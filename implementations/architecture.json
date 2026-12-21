@@ -24,24 +24,586 @@
     {
       "name": "runtime",
       "dir": "implementations/go",
-      "doc": "The runtime responsibility defined by the accepted RAE split; only an empty bootstrap package exists. Runtime consumes public RAE APIs; RAE product modules never import runtime.",
       "uses": [],
-      "external": []
+      "doc": "Execution, stores, control, experiments, observers and Temporal workers.",
+      "external": [
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/conformance/realization",
+          "reason": "Import the public RAE conformance/realization API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/processor/realization",
+          "reason": "Import the public RAE processor/realization API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/contract/diagnostic",
+          "reason": "Import the public RAE contract/diagnostic API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/contract/validation",
+          "reason": "Import the public RAE contract/validation API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/contract/admission",
+          "reason": "Import the public RAE contract/admission API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/processor/planning",
+          "reason": "Import the public RAE processor/planning API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/contract/binding",
+          "reason": "Import the public RAE contract/binding API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/contract/runtime",
+          "reason": "Import the public RAE contract/runtime API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/processor/trial",
+          "reason": "Import the public RAE processor/trial API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/base/canonjson",
+          "reason": "Import the public RAE base/canonjson API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/backend/stub",
+          "reason": "Import the public RAE backend/stub API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/base/address",
+          "reason": "Import the public RAE base/address API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/base/ingress",
+          "reason": "Import the public RAE base/ingress API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/base/digest",
+          "reason": "Import the public RAE base/digest API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/conformance",
+          "reason": "Import the public RAE conformance API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/base/clock",
+          "reason": "Import the public RAE base/clock API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/base/fault",
+          "reason": "Import the public RAE base/fault API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/processor",
+          "reason": "Import the public RAE processor API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/backend",
+          "reason": "Import the public RAE backend API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/sdl",
+          "reason": "Import the public RAE sdl API at the extraction revision."
+        },
+        {
+          "path": "github.com/jackc/pgx/v5/stdlib",
+          "reason": "PostgreSQL transactions on the exclusive owner session via database/sql."
+        },
+        {
+          "path": "github.com/jackc/pgx/v5",
+          "reason": "Typed PostgreSQL connection configuration with bounded TLS and cancellation."
+        },
+        {
+          "path": "golang.org/x/sys/unix",
+          "reason": "Directory-relative no-follow opens, mkdirat and native file locks on Linux and macOS for private verified installations."
+        },
+        {
+          "path": "go.temporal.io/api",
+          "reason": "Temporal protocol status, workflow identity policies, and replay history types."
+        },
+        {
+          "path": "go.temporal.io/sdk",
+          "reason": "Official Temporal client, workers, deterministic workflows, and replay tests."
+        },
+        {
+          "path": "modernc.org/sqlite",
+          "reason": "Pure Go SQLite driver with WAL, cancellation, and consistent database backup."
+        }
+      ]
+    },
+    {
+      "name": "adapter",
+      "dir": "implementations/go/runtime",
+      "uses": [
+        "runtime"
+      ],
+      "doc": "The runtime commands and HTTP transport.",
+      "external": [
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/contract/validation",
+          "reason": "Import the public RAE contract/validation API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/contract/admission",
+          "reason": "Import the public RAE contract/admission API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/command/authoring",
+          "reason": "Import the public RAE command/authoring API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/contract/binding",
+          "reason": "Import the public RAE contract/binding API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/contract/runtime",
+          "reason": "Import the public RAE contract/runtime API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/base/canonjson",
+          "reason": "Import the public RAE base/canonjson API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/base/address",
+          "reason": "Import the public RAE base/address API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/base/ingress",
+          "reason": "Import the public RAE base/ingress API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/base/fault",
+          "reason": "Import the public RAE base/fault API at the extraction revision."
+        }
+      ]
+    },
+    {
+      "name": "command",
+      "dir": "implementations/go/cmd",
+      "uses": [
+        "adapter"
+      ],
+      "doc": "The combined raes executable.",
+      "external": [
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/command/authoring",
+          "reason": "Import the public RAE command/authoring API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/sdl",
+          "reason": "Import the public RAE sdl API at the extraction revision."
+        },
+        {
+          "path": "github.com/google/go-cmp/cmp",
+          "reason": "Comparison of full structures in tests, as the Google Go style decisions recommend."
+        },
+        {
+          "path": "go.yaml.in/yaml/v3",
+          "reason": "Maintained YAML parser for existing policy and workflow syntax; surface adapters retain reference scalar and alias rules."
+        }
+      ]
+    },
+    {
+      "name": "parity",
+      "dir": "implementations/go/internal/parity",
+      "uses": [
+        "runtime",
+        "adapter"
+      ],
+      "doc": "Migration checks against immutable execution and command recordings.",
+      "external": [
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/contract/admission",
+          "reason": "Import the public RAE contract/admission API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/processor/planning",
+          "reason": "Import the public RAE processor/planning API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/command/authoring",
+          "reason": "Import the public RAE command/authoring API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/contract/binding",
+          "reason": "Import the public RAE contract/binding API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/contract/runtime",
+          "reason": "Import the public RAE contract/runtime API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/backend/stub",
+          "reason": "Import the public RAE backend/stub API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/base/fault",
+          "reason": "Import the public RAE base/fault API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/processor",
+          "reason": "Import the public RAE processor API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/backend",
+          "reason": "Import the public RAE backend API at the extraction revision."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/sdl",
+          "reason": "Import the public RAE sdl API at the extraction revision."
+        },
+        {
+          "path": "github.com/google/go-cmp/cmp",
+          "reason": "Comparison of full structures in tests, as the Google Go style decisions recommend."
+        }
+      ]
     }
   ],
   "packages": [
     {
+      "dir": "implementations/go/internal/parity",
+      "layer": "parity",
+      "public": false,
+      "doc": "The golden corpus loader, the runner registry, and the corpus test.",
+      "imports": [
+        "implementations/go/runtime/command",
+        "implementations/go/runtime/control",
+        "implementations/go/runtime/httpapi",
+        "implementations/go/runtime/provider",
+        "implementations/go/runtime/store"
+      ],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/parity.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/experiment",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Runtime-owned experiment coordination, immutable records and archive publication over supplied shared runtime ports.",
+      "imports": [],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime/experiment-00.json",
+          "implementations/architecture-api/runtime/experiment-01.json",
+          "implementations/architecture-api/runtime/experiment-02.json",
+          "implementations/architecture-api/runtime/experiment-03.json",
+          "implementations/architecture-api/runtime/experiment-04.json",
+          "implementations/architecture-api/runtime/experiment-05.json",
+          "implementations/architecture-api/runtime/experiment-06.json",
+          "implementations/architecture-api/runtime/experiment-07.json",
+          "implementations/architecture-api/runtime/experiment-08.json",
+          "implementations/architecture-api/runtime/experiment-09.json",
+          "implementations/architecture-api/runtime/experiment-10.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/profile",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Closed runtime profile declarations and immutable store capability facts.",
+      "imports": [],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime/profile-00.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/execution",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Bounded local callbacks and portable worker authority interfaces.",
+      "imports": [],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime/execution-00.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/provider",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Portable scoped store, lease and atomic operation-record interfaces.",
+      "imports": [
+        "implementations/go/runtime/execution",
+        "implementations/go/runtime/experiment",
+        "implementations/go/internal/runtime/delivery",
+        "implementations/go/runtime/profile"
+      ],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime/provider-00.json",
+          "implementations/architecture-api/runtime/provider-01.json",
+          "implementations/architecture-api/runtime/provider-02.json",
+          "implementations/architecture-api/runtime/provider-03.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/result",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Admission of backend results against the trusted runtime state.",
+      "imports": [],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime/result-00.json",
+          "implementations/architecture-api/runtime/result-01.json",
+          "implementations/architecture-api/runtime/result-02.json",
+          "implementations/architecture-api/runtime/result-03.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/control",
+      "layer": "runtime",
+      "public": true,
+      "doc": "One runtime authority for target admission, operation execution and publication.",
+      "imports": [
+        "implementations/go/internal/runtime/delivery",
+        "implementations/go/runtime/execution",
+        "implementations/go/runtime/experiment",
+        "implementations/go/runtime/profile",
+        "implementations/go/runtime/provider",
+        "implementations/go/runtime/result",
+        "implementations/go/runtime/store"
+      ],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime/control-00.json",
+          "implementations/architecture-api/runtime/control-01.json",
+          "implementations/architecture-api/runtime/control-02.json",
+          "implementations/architecture-api/runtime/control-03.json",
+          "implementations/architecture-api/runtime/control-04.json",
+          "implementations/architecture-api/runtime/control-05.json",
+          "implementations/architecture-api/runtime/control-06.json",
+          "implementations/architecture-api/runtime/control-07.json",
+          "implementations/architecture-api/runtime/control-08.json",
+          "implementations/architecture-api/runtime/control-09.json",
+          "implementations/architecture-api/runtime/control-10.json",
+          "implementations/architecture-api/runtime/control-11.json",
+          "implementations/architecture-api/runtime/control-12.json",
+          "implementations/architecture-api/runtime/control-13.json",
+          "implementations/architecture-api/runtime/control-14.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/store",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Memory, SQLite and PostgreSQL ledgers and offline SQLite maintenance.",
+      "imports": [
+        "implementations/go/runtime/profile",
+        "implementations/go/runtime/provider"
+      ],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime/store-00.json",
+          "implementations/architecture-api/runtime/store-01.json",
+          "implementations/architecture-api/runtime/store-02.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/provider/providertest",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Shared behavioral contract for atomic runtime stores.",
+      "imports": [
+        "implementations/go/runtime/profile",
+        "implementations/go/runtime/provider"
+      ],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime/provider/providertest-00.json",
+          "implementations/architecture-api/runtime/provider/providertest-01.json",
+          "implementations/architecture-api/runtime/provider/providertest-02.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/internal/runtime/delivery",
+      "layer": "runtime",
+      "public": false,
+      "doc": "Shared private request projection and sequence wire codec.",
+      "imports": [
+        "implementations/go/runtime/execution"
+      ],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/internal/runtime/delivery-00.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/temporal",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Reference-only Temporal delivery, workflows, and bounded workers.",
+      "imports": [
+        "implementations/go/internal/runtime/delivery",
+        "implementations/go/runtime/execution"
+      ],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime/temporal-00.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/conformance",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Live backend conformance probes with runner-owned execution, observations, and verdicts. Runtime repository owner at extraction.",
+      "imports": [
+        "implementations/go/runtime/archive",
+        "implementations/go/runtime/control",
+        "implementations/go/runtime/provider",
+        "implementations/go/runtime/store"
+      ],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime/conformance-00.json",
+          "implementations/architecture-api/runtime/conformance-01.json",
+          "implementations/architecture-api/runtime/conformance-02.json",
+          "implementations/architecture-api/runtime/conformance-03.json",
+          "implementations/architecture-api/runtime/conformance-04.json",
+          "implementations/architecture-api/runtime/conformance-05.json",
+          "implementations/architecture-api/runtime/conformance-06.json",
+          "implementations/architecture-api/runtime/conformance-07.json",
+          "implementations/architecture-api/runtime/conformance-08.json",
+          "implementations/architecture-api/runtime/conformance-09.json",
+          "implementations/architecture-api/runtime/conformance-10.json",
+          "implementations/architecture-api/runtime/conformance-11.json",
+          "implementations/architecture-api/runtime/conformance-12.json",
+          "implementations/architecture-api/runtime/conformance-13.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/httpapi",
+      "layer": "adapter",
+      "public": true,
+      "doc": "Runtime-owned runtime/httpapi for issue 1797.",
+      "imports": [
+        "implementations/go/runtime/control",
+        "implementations/go/runtime/execution",
+        "implementations/go/runtime/profile",
+        "implementations/go/runtime/release"
+      ],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime/httpapi-00.json",
+          "implementations/architecture-api/runtime/httpapi-01.json",
+          "implementations/architecture-api/runtime/httpapi-02.json",
+          "implementations/architecture-api/runtime/httpapi-03.json",
+          "implementations/architecture-api/runtime/httpapi-04.json",
+          "implementations/architecture-api/runtime/httpapi-05.json",
+          "implementations/architecture-api/runtime/httpapi-06.json",
+          "implementations/architecture-api/runtime/httpapi-07.json",
+          "implementations/architecture-api/runtime/httpapi-08.json",
+          "implementations/architecture-api/runtime/httpapi-09.json",
+          "implementations/architecture-api/runtime/httpapi-10.json",
+          "implementations/architecture-api/runtime/httpapi-11.json",
+          "implementations/architecture-api/runtime/httpapi-12.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/archive",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Runtime-owned runtime/archive for issue 1797.",
+      "imports": [],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime/archive-00.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/command",
+      "layer": "adapter",
+      "public": true,
+      "doc": "Runtime-owned runtime/command for issue 1797.",
+      "imports": [
+        "implementations/go/runtime/store"
+      ],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime/command-00.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/release",
+      "layer": "adapter",
+      "public": true,
+      "doc": "Runtime-owned runtime/release for issue 1797.",
+      "imports": [],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime/release-00.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/cmd/raes",
+      "layer": "command",
+      "public": false,
+      "doc": "Runtime-owned cmd/raes for issue 1797.",
+      "imports": [
+        "implementations/go/runtime/command",
+        "implementations/go/runtime/release"
+      ],
+      "design": "docs/architecture.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/cmd/raes-00.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/internal/runtime/crossingobserve",
+      "layer": "runtime",
+      "public": false,
+      "doc": "Private runtime-bound crossing observations and preservation checks.",
+      "imports": [
+        "implementations/go/runtime/control",
+        "implementations/go/runtime/provider",
+        "implementations/go/runtime/store",
+        "implementations/go/runtime/profile"
+      ],
       "design": "docs/architecture.md",
       "api": {
         "linux-amd64": [
-          "package raesruntime"
+          "package main"
         ]
-      },
-      "dir": "implementations/go",
-      "layer": "runtime",
-      "public": false,
-      "doc": "Empty bootstrap package; no runtime implementation or exported API.",
-      "imports": []
+      }
     }
   ]
 }

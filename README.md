@@ -1,14 +1,23 @@
 # Runtime
 
-Conformant reference runtime for controlling OpenRÆ scenarios and backends.
+This repository contains the Go reference runtime for OpenRÆ scenarios and backends.
+It owns the control plane, HTTP adapter, execution, stores, workers and combined `raes` command.
+[OpenRAE/rae](https://github.com/OpenRAE/rae) owns SDL, the processor, shared contracts, portable backends and `raes-mcp`.
 
-This repository will receive the existing Go runtime.
-It will own execution, the control plane and HTTP API, stores, workers, and the combined `raes` executable.
-SDL, processor, contract and portable backend APIs stay in [OpenRAE/rae](https://github.com/OpenRAE/rae).
-The split keeps the same behavior.
+## Build the command
 
-See [the architecture reference](docs/architecture.md), [contribution guide](CONTRIBUTING.md),
-and [bootstrap issue](https://github.com/OpenRAE/rae/issues/1893).
-The Go module is `github.com/OpenRAE/runtime/implementations/go`.
-No runtime implementation is imported yet.
-Releases stay off until the [coordinated Go launch](https://github.com/OpenRAE/rae/issues/1804).
+Use Go 1.27.5.
+Run these commands from the repository root.
+
+```sh
+export GOWORK=off GOENV=off GOTOOLCHAIN=local
+go -C implementations/go build -mod=readonly -o ../../.tools/bin/raes ./cmd/raes
+.tools/bin/raes --help
+```
+
+The module is `github.com/OpenRAE/runtime/implementations/go`.
+See [the control plane guide](docs/public/guides/control-plane.md) and [the architecture reference](docs/architecture.md).
+For local checks, see [Contribute](CONTRIBUTING.md).
+
+The [extraction record](docs/extraction.md) identifies the source and test inputs.
+Publication stays disabled until [the coordinated Go launch](https://github.com/OpenRAE/rae/issues/1804).

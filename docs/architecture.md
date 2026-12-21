@@ -1,58 +1,120 @@
 # Runtime architecture reference
 
-The existing [runtime split decision](decisions/issue-1891-runtime-repository-boundary.md)
-is the design authority for this repository.
-The working name was `OpenRAE/rae-runtime`.
-The existing public repository is `OpenRAE/runtime`.
-The imported decision and ADRs are unchanged snapshots from RAE commit `9b3146bf4d8a478db3c6b273b1ed90952a239752`.
-Their relative links refer to RAE.
-Read linked files at that commit in OpenRAE/rae.
-SDL and contract authority stay in RAE.
+The [repository boundary](decisions/issue-1891-runtime-repository-boundary.md) defines ownership.
+The approved public repository is [OpenRAE/runtime](https://github.com/OpenRAE/runtime).
+The [source design](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/explain/sdl/runtime-architecture.md) describes the execution lifecycle.
+The [public API map](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/decisions/issue-1825-public-go-api.md) specifies the shared interfaces.
+The [bootstrap manifest](source-manifest.json) identifies the original decisions and their source revision.
+Resolve relative links in those decisions at that revision.
 
-The bootstrap declares only the Go module and an empty package.
-It adds no runtime feature or public API.
-Schema, storage and security behavior stay the same.
-Runtime may consume the released public SDL, processor, contract and portable backend APIs.
-RAE product modules must not depend on runtime.
-The [public API issue](https://github.com/OpenRAE/rae/issues/1825) owns the exact import and composition interfaces.
-The existing checker checks `implementations/architecture.json` against the code and these docs.
-Build and test jobs can only read the repository.
-They have no publishing credentials.
+## Execution and trust boundaries
 
-The [bootstrap source manifest](source-manifest.json) pins reused setup artifacts.
-[Issue #1894](https://github.com/OpenRAE/rae/issues/1894) owns the completed runtime import and its source manifest.
-Before the move, freeze the completed Go commit.
-List each source path and blob in a new manifest.
-Use the accepted split decision's local rehearsal and transfer procedure.
-Keep the original extraction inventory and published evidence immutable in RAE.
-Import the original bytes first.
-Record module and import edits in a separate commit.
-Keep the licence, notices and author records.
-Never rewrite the source history.
-Normal publication stays disabled until OpenRAE/rae#1804.
+`github.com/OpenRAE/runtime/implementations/go` owns the combined `raes` command.
+It imports `command/authoring` from the pinned RAE module.
+RAE owns `raes-mcp`, the language, processor, contracts, portable backends and canonical fixtures.
+Only the runtime module imports the live adapters.
 
-<!-- go-api implementations/go a236139039bc9e8534511663c21517cf76d3d13a00b1843ad5e92aa072688666 -->
+```mermaid
+flowchart LR
+    Client[HTTP caller] -->|bounded request and credentials| HTTP
+    User[Local operator] -->|arguments and input| CLI
+    subgraph Runtime process
+        HTTP[runtime/httpapi] -->|principal and admitted request| Plane[runtime/control]
+        CLI[runtime/command] -->|authoring commands| SDL[RAE public APIs]
+        Plane -->|admission and compilation| SDL
+        Plane -->|scoped operations| Engine[Local or Temporal adapter]
+    end
+    Plane -->|claims, audit and snapshots| Store[(Provider store)]
+    CLI -->|offline maintenance| Store
+    Engine -->|workflow and activity records| Worker[Temporal worker]
+    Engine -->|authorized invocation| Backend[Injected backend]
+    Backend -->|results and evidence| Plane
+    Plane -->|redacted response| HTTP
+```
 
+The HTTP adapter checks identity, request limits and access before execution.
+The control plane enforces target and run scope.
+Store transactions and leases protect ownership during recovery.
+The existing Temporal identities bind retries to the recorded execution.
+Uncertain external effects still require resolution.
+The HTTP, store, replay and lifecycle tests check these boundaries.
+The split adds no credential, endpoint or execution capability.
+
+## Package dependencies
+
+The model binds each package to its public declarations and permitted imports.
+The migration tests read versioned reference inputs.
+They supply no product code.
+The extracted implementation remains unpublished until [the common launch](https://github.com/OpenRAE/rae/issues/1804).
+
+<!-- go-api implementations/go/internal/parity 19e720924f83880b45d8a7b088a32e72051c8a6347b1d2db748ec4990fbb023f -->
+<!-- go-api implementations/go/runtime/experiment f703d6ac5ae6916b2fa5bdea8fb230e901074a19d97ea1ae791e3af2dd5c8992 -->
+<!-- go-api implementations/go/runtime/profile 78c674a6abb180d35055d402e38beed3941caef26e521c76f52c3c7471b99e75 -->
+<!-- go-api implementations/go/runtime/execution 35b293422eb24eae0a040aece46f21b3c4180e199bb53370a533765a14175bec -->
+<!-- go-api implementations/go/runtime/provider 89df3e75d42b2977c80a26934ed202c99e1a4e78f20879eb5e0491756f0ff599 -->
+<!-- go-api implementations/go/runtime/result 4b5ab08ad0bbe60c10c8145ff6400cfad06083af7305875102c98e02761d749b -->
+<!-- go-api implementations/go/runtime/control f5571175b9a29143796572013b3e6c05d2f4382fcc78e9bbe96007ca9422f954 -->
+<!-- go-api implementations/go/runtime/store 12e78a0fa9c078b4ee24056fd8dcc7d781da077ad9dc44251a23f6eb565da5f1 -->
+<!-- go-api implementations/go/runtime/provider/providertest 2aa48cda3452ad6997bfdbee8d64e66c4f8f9e6cee4254673abf7a842c798e62 -->
+<!-- go-api implementations/go/internal/runtime/delivery 23cdf9f945a537d4823da3a59a7b5358118d9b5136f077f2f032cbd2bf8b622c -->
+<!-- go-api implementations/go/runtime/temporal e085c34b8692b5d1590cd80e46c6f8a7098c0f5c7fb2909a78ad20e48f21e1ed -->
+<!-- go-api implementations/go/runtime/conformance 90be7cc54bb4ff6fe70c2e2fabe0bee56fb5ecf3b172ce1f56e94f20e9b96e94 -->
+<!-- go-api implementations/go/runtime/httpapi 0b9805e29f099b1a7ed36347535d33cc44fef822e0bbd0151cce9d6bc0d031af -->
+<!-- go-api implementations/go/runtime/archive 388b6b8edceb8fc35db2d0187d99f3e3624a1ce0ded37a105ced93664b8b9387 -->
+<!-- go-api implementations/go/runtime/command 81484eb661506211d84ee1c9b2e6857f194b37234e0b7bc54099a060701538d1 -->
+<!-- go-api implementations/go/runtime/release d12cc4cae18475164a4ed8b30c9a5362186adf107958fbd083e16fd6405f9595 -->
+<!-- go-api implementations/go/cmd/raes dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->
+<!-- go-api implementations/go/internal/runtime/crossingobserve dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->
 <!-- go-view -->
 
 | Layer | Status | Allowed dependencies |
 | --- | --- | --- |
 | `runtime` | implemented packages |  |
+| `adapter` | implemented packages | runtime |
+| `command` | implemented packages | adapter |
+| `parity` | implemented packages | runtime, adapter |
 
 ```mermaid
 flowchart BT
     L0["runtime"]
+    L1["adapter"]
+    L1 --> L0
+    L2["command"]
+    L2 --> L1
+    L3["parity"]
+    L3 --> L0
+    L3 --> L1
 ```
 
 | Package owner | Layer | Cross-layer visibility | Consumer importable | Actual dependencies |
 | --- | --- | --- | --- | --- |
-| `implementations/go` | runtime | false | true |  |
+| `implementations/go/internal/parity` | parity | false | false | implementations/go/runtime/command, implementations/go/runtime/control, implementations/go/runtime/httpapi, implementations/go/runtime/provider, implementations/go/runtime/store |
+| `implementations/go/runtime/experiment` | runtime | true | true |  |
+| `implementations/go/runtime/profile` | runtime | true | true |  |
+| `implementations/go/runtime/execution` | runtime | true | true |  |
+| `implementations/go/runtime/provider` | runtime | true | true | implementations/go/runtime/execution, implementations/go/runtime/experiment, implementations/go/internal/runtime/delivery, implementations/go/runtime/profile |
+| `implementations/go/runtime/result` | runtime | true | true |  |
+| `implementations/go/runtime/control` | runtime | true | true | implementations/go/internal/runtime/delivery, implementations/go/runtime/execution, implementations/go/runtime/experiment, implementations/go/runtime/profile, implementations/go/runtime/provider, implementations/go/runtime/result, implementations/go/runtime/store |
+| `implementations/go/runtime/store` | runtime | true | true | implementations/go/runtime/profile, implementations/go/runtime/provider |
+| `implementations/go/runtime/provider/providertest` | runtime | true | true | implementations/go/runtime/profile, implementations/go/runtime/provider |
+| `implementations/go/internal/runtime/delivery` | runtime | false | false | implementations/go/runtime/execution |
+| `implementations/go/runtime/temporal` | runtime | true | true | implementations/go/internal/runtime/delivery, implementations/go/runtime/execution |
+| `implementations/go/runtime/conformance` | runtime | true | true | implementations/go/runtime/archive, implementations/go/runtime/control, implementations/go/runtime/provider, implementations/go/runtime/store |
+| `implementations/go/runtime/httpapi` | adapter | true | true | implementations/go/runtime/control, implementations/go/runtime/execution, implementations/go/runtime/profile, implementations/go/runtime/release |
+| `implementations/go/runtime/archive` | runtime | true | true |  |
+| `implementations/go/runtime/command` | adapter | true | true | implementations/go/runtime/store |
+| `implementations/go/runtime/release` | adapter | true | true |  |
+| `implementations/go/cmd/raes` | command | false | false | implementations/go/runtime/command, implementations/go/runtime/release |
+| `implementations/go/internal/runtime/crossingobserve` | runtime | false | false | implementations/go/runtime/control, implementations/go/runtime/provider, implementations/go/runtime/store, implementations/go/runtime/profile |
 
 | Trust-view evidence | SHA-256 |
 | --- | --- |
 | `docs/decisions/adrs/adr-121-go-engineering-standards.md` | `49217f20d43a33c553797580f6cbc16fb4784e4f0ad207507c7f5dafafcaaae1` |
 | `docs/decisions/adrs/adr-122-go-architecture-model.md` | `bb34edd9eb80bb56645ef57f4f48eb3113ac02e95b7af696f32de3bdb8d11fa6` |
 | `docs/decisions/issue-1891-runtime-repository-boundary.md` | `e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406` |
-<!-- go-component runtime 3573009f51627c9651e859af77206fbcbaff12ce92a6dd4be61dcfc98b3645d3 -->
+<!-- go-component runtime 7f427f30734151c77568526ebd390e7e8e36a9ee2d8de4ba71127585f2abde7a -->
+<!-- go-component adapter 28f9aa30f5cf4164dcdfe427cb5d7c5ada60581ff8b3f50b4ecce69a4ac2f302 -->
+<!-- go-component command 66b6d2883ba4425610ffbb4c84b3b0a6ef369b27cf74e3dc08a531fbdc180692 -->
+<!-- go-component parity eae661682be6f23dfcd90df9b7f9b8878c9c7fdd1576123a883ba651dfea5532 -->
 
 <!-- /go-view -->

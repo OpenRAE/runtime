@@ -1,4 +1,4 @@
-schema_version: 2
+schema_version: 1
 project: runtime
 github_repo: OpenRAE/runtime
 workflow:
@@ -11,11 +11,29 @@ workflow:
   precommit_command: make precommit
   codex_review:
     pre_push_cap: 1
-  design:
-    compile_command: make build
-    structural_command: make architecture
-    wiring_command: make wiring
-    acceptance_command: bash tools/design-acceptance.sh
+    parallel: 2
+  # The Makefile retains build, architecture, wiring and design-acceptance.
+sonarcloud:
+  project_key: OpenRAE_runtime
+  organization: raesystem
+routing:
+  stages:
+    architecture_preflight: {provider: codex, model: gpt-6.3-astra, effort: medium, access_program: standard}
+    codebase_assessment: {provider: codex, model: gpt-6.3-astra, effort: medium, access_program: standard}
+    design_architecture: {provider: codex, model: gpt-6.3-astra, effort: medium, access_program: standard}
+    planning: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
+    implementation: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
+    clause_mapping: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
+    quality_assurance: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
+    transition_reconcile: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
+    core_review: {provider: codex, model: gpt-6.3-astra, effort: medium, access_program: standard}
+    security_review: {provider: codex, model: gpt-6-sol, effort: xhigh, access_program: daybreak_blue}
+    review_fix_application: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
+    publish_repair: {provider: codex, model: gpt-6.1-sol, effort: medium, access_program: standard}
+    pr_body: {provider: codex, model: gpt-6.1-sol, effort: medium, access_program: standard}
+    ci_repair: {provider: codex, model: gpt-6.1-sol, effort: medium, access_program: standard}
+    finding_verification: {provider: codex, model: gpt-6.1-sol, effort: medium, access_program: standard}
+    knowledge_ingest: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
 rules:
   plan_rules: .gc/plan-rules.md
 docs:
@@ -26,19 +44,3 @@ docs:
 example_paths:
   source: implementations/go
   test: implementations/go
-architecture:
-  modules:
-    - path: .
-      implementations:
-        - Makefile
-        - implementations/architecture.json
-      adrs:
-        - docs/decisions/adrs/adr-121-go-engineering-standards.md
-        - docs/decisions/adrs/adr-122-go-architecture-model.md
-    - path: implementations/go
-      implementations:
-        - implementations/go/doc.go
-        - implementations/go/go.mod
-      adrs:
-        - docs/decisions/adrs/adr-121-go-engineering-standards.md
-        - docs/decisions/adrs/adr-122-go-architecture-model.md

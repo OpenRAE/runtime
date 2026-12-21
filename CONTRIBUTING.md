@@ -1,27 +1,65 @@
 # Contribute
 
-Use Go 1.27.3, the toolchain admitted by OpenRAE/rae.
-Pull requests target the protected `dev` integration branch.
-Link each pull request to its issue and the applicable canonical RAE requirements.
-Use a Conventional Commit title and explain the change and verification.
+Target the protected `dev` branch.
+Link the issue and the applicable canonical RAE requirements.
+Use a Conventional Commit title.
+Explain the change and its verification.
 `@Brad-Edwards` owns repository and security decisions.
 
-Install Vale 3.15.2 for the existing prose rules.
-Run `make tools` once to build the pinned checks.
-Run `make check` for compilation, lint, architecture and module checks.
-Run selected tests with `make test PACKAGE=./path/to/package TEST=TestName`.
-The bootstrap has no runtime implementation or behavior tests yet.
-CI owns the full race, coverage, regression, fuzz and mutation runs.
-The 90% statement coverage floor applies when executable statements exist.
+## Check a change
 
-Follow the unchanged [Go standards](docs/decisions/adrs/adr-121-go-engineering-standards.md)
-and [architecture rules](docs/decisions/adrs/adr-122-go-architecture-model.md).
-Runtime consumes public RAE APIs; it does not copy their semantic implementation.
-The existing split is described in [the architecture reference](docs/architecture.md).
+Install Go 1.27.5, Git, jq, Bash and Vale 3.15.2.
+Run these commands from the repository root.
 
-Run `grndctl doctor` from this checkout to check Ground Control setup.
-`.mcp.json` starts the installed `grndctl mcp` here.
-Credentials stay in ignored `.env`; the bootstrap needs no publishing credentials.
-SonarCloud must use a runtime-specific project before runtime source is imported.
-No SDL project or token is copied by this bootstrap.
-Normal publication remains disabled until OpenRAE/rae#1804.
+```sh
+make tools
+make fixtures
+make test PACKAGE=./runtime/httpapi TEST='^TestSecurityCopiesAuthorityAndNeverFallsBackFromBadBearer$'
+```
+
+The first two commands obtain pinned tools and test data.
+`make fixtures` refreshes the ignored test inputs under `.tools/fixtures`.
+Use explicit test cases locally.
+Use `make build`, `make lint`, `make architecture` and `make docs` for the relevant checks.
+Run `make wiring` to see the dependency graph.
+The command `make design-acceptance` accepts a JSON test selection on standard input.
+
+CI checks compilation, dependencies, API declarations, licences, style and regression tests.
+Feature pull requests to `dev` run the normal tests and coverage checks.
+These checks retain the PostgreSQL and Temporal fixtures and the 90% statement coverage floor.
+Only a pull request from this repository's `dev` branch to `main` adds race detection,
+bounded fuzz tests and mutation tests.
+Race detection runs in separate control-plane and other-package jobs.
+Protected-branch pushes and manual runs do not run those additional tests.
+Title and body checks validate pull requests.
+Regression checks compare the change with its base revision.
+SonarCloud analysis runs on protected-branch pushes after merge.
+Pull request checks run without the SonarCloud token.
+Store its Actions credential only in the `sonar` environment.
+Allow only the `dev` and `main` branches to use that environment.
+Do not expose that credential as a repository or organization secret to this repository.
+The branch policies follow `OpenRAE/sdl`.
+Both protected branches require current checks against the latest base.
+The `dev` branch permits merge commits and squash merges.
+The `main` branch permits merge commits and rebase merges.
+There is no merge queue.
+The maintainer check accepts `@Brad-Edwards` as the author without a review.
+Other authors need the maintainer's approval of the current commit.
+The administrator bypass follows SDL's policy.
+CodeQL rejects high-severity security alerts and analysis errors.
+The required checks also include dependency scanning and Python tooling compatibility.
+Published `v*` tags cannot be changed or deleted.
+The `main` branch requires the race and mutation jobs as well as the normal checks.
+
+## Preserve the split
+
+Follow the [Go standards](docs/decisions/adrs/adr-121-go-engineering-standards.md) and [architecture rules](docs/decisions/adrs/adr-122-go-architecture-model.md).
+Read the [extraction record](docs/extraction.md) before updating the RAE dependency.
+Keep canonical fixtures and schemas in RAE.
+Preserve the [dependency direction](docs/architecture.md).
+
+Run `grndctl doctor` from this checkout.
+The project uses its own Ground Control and SonarCloud identities.
+Keep credentials outside the repository.
+Build and test jobs have read access only.
+Publication stays disabled until [the common launch](https://github.com/OpenRAE/rae/issues/1804).
