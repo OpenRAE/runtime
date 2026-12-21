@@ -114,7 +114,7 @@ func TestMixedEdgesRequireOneActiveMatchingRoute(t *testing.T) {
 	if _, err := installed.actionEdge(nil, map[string]any{"provider_component_id": "source"}, map[string]any{"provider_component_id": "destination"}); err == nil {
 		t.Fatal("missing route granted a cross-component action")
 	}
-	if value := withoutNullMembers("literal"); value != "literal" {
+	if withoutNullMembers("literal") != "literal" {
 		t.Fatal("normalization changed a non-object fragment")
 	}
 	fixture := newMixedDispatchCase(t, mixedDispatchFixture, nil, false)
