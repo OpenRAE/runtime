@@ -47,13 +47,14 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build_mode }}
       - name: Build Go
+        working-directory: implementations/go
         if: matrix.language == 'go'
         env:
           GOENV: "off"
           GOWORK: "off"
           GOTOOLCHAIN: local
           GOFLAGS: -mod=readonly
-        run: go -C implementations/go build ./...
+        run: go build ./...
       - name: Analyze
         uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
         with:
