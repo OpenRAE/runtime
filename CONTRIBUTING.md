@@ -25,12 +25,14 @@ Run `make wiring` to see the dependency graph.
 The command `make design-acceptance` accepts a JSON test selection on standard input.
 
 CI checks compilation, dependencies, API declarations, licences, style and regression tests.
-It runs race detection, PostgreSQL and Temporal integration tests, coverage and bounded fuzz tests.
+Feature pull requests to `dev` run the normal tests and coverage checks.
+These checks retain the PostgreSQL and Temporal fixtures and the 90% statement coverage floor.
+Only a pull request from this repository's `dev` branch to `main` adds race detection,
+bounded fuzz tests and mutation tests.
 Race detection runs in separate control-plane and other-package jobs.
-Coverage runs in one job.
-The statement coverage floor is 90%.
-Title and body checks validate the pull request on both pull request and merge-group events.
-Regression checks use the merge group's base revision when available.
+Protected-branch pushes and manual runs do not run those additional tests.
+Title and body checks validate pull requests.
+Regression checks compare the change with its base revision.
 SonarCloud analysis runs on protected-branch pushes after merge.
 Pull request checks run without the SonarCloud token.
 Store its Actions credential only in the `sonar` environment.
@@ -47,7 +49,7 @@ The administrator bypass follows SDL's policy.
 CodeQL rejects high-severity security alerts and analysis errors.
 The required checks also include dependency scanning and Python tooling compatibility.
 Published `v*` tags cannot be changed or deleted.
-Use the CI workflow input for mutation diagnostics.
+The `main` branch requires the race and mutation jobs as well as the normal checks.
 
 ## Preserve the split
 

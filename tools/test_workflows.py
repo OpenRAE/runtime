@@ -18,6 +18,67 @@ def review(state="APPROVED", commit=HEAD, user="Brad-Edwards"):
 
 
 class WorkflowSecurityTests(unittest.TestCase):
+    def test_expensive_tests_require_a_same_repository_promotion_pr(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        plan = workflow.split("\n  test-plan:\n", 1)[1].split("\n  supply-chain:\n", 1)[0]
+        script = textwrap.dedent(plan.split("        run: |\n", 1)[1])
+        routes = [
+            ("pull_request", "feature", "dev", "OpenRAE/runtime", False),
+            ("pull_request", "dev", "main", "OpenRAE/runtime", True),
+            ("pull_request", "feature", "main", "OpenRAE/runtime", False),
+            ("pull_request", "dev", "dev", "OpenRAE/runtime", False),
+            ("pull_request", "dev", "main", "contributor/runtime", False),
+            ("push", "dev", "main", "OpenRAE/runtime", False),
+            ("push", "", "", "", False),
+            ("workflow_dispatch", "dev", "main", "OpenRAE/runtime", False),
+            ("merge_group", "dev", "main", "OpenRAE/runtime", False),
+        ]
+        for event, head, base, repository, promotion in routes:
+            with self.subTest(event=event, head=head, base=base, repository=repository):
+                with tempfile.TemporaryDirectory() as directory:
+                    output = Path(directory) / "output"
+                    subprocess.run(
+                        ["bash", "-c", script],
+                        env={
+                            "PATH": os.defpath,
+                            "EVENT_NAME": event,
+                            "HEAD_REF": head,
+                            "BASE_REF": base,
+                            "HEAD_REPOSITORY": repository,
+                            "GITHUB_REPOSITORY": "OpenRAE/runtime",
+                            "GITHUB_OUTPUT": str(output),
+                        },
+                        check=True,
+                        capture_output=True,
+                    )
+                    modes = json.loads(output.read_text().removeprefix("modes="))
+                expected = ["coverage"]
+                if promotion:
+                    expected += ["race-control", "race-other", "mutation"]
+                self.assertEqual(modes, expected)
+
+    def test_verify_refuses_failed_or_missing_test_results(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        gate = workflow.split("\n  verify:\n", 1)[1].split("\n  title-guard:\n", 1)[0]
+        script = textwrap.dedent(gate.split("        run: |\n", 1)[1])
+        for plan, checks, sonar, passes in [
+            ("success", "success", "skipped", True),
+            ("success", "success", "success", True),
+            ("failure", "success", "skipped", False),
+            ("success", "failure", "skipped", False),
+            ("success", "skipped", "skipped", False),
+            ("success", "cancelled", "skipped", False),
+            ("success", "success", "failure", False),
+        ]:
+            with self.subTest(plan=plan, checks=checks, sonar=sonar):
+                result = subprocess.run(
+                    ["bash", "-e", "-c", script],
+                    env={"PLAN": plan, "CHECKS": checks, "SONAR": sonar},
+                    capture_output=True,
+                    check=False,
+                )
+                self.assertEqual(result.returncode == 0, passes)
+
     def run_gate(self, reviews, *, queue=False, author="contributor"):
         workflow = (ROOT / ".github/workflows/maintainer-gate.yml").read_text()
         script = textwrap.dedent(workflow.split("        run: |\n", 1)[1])

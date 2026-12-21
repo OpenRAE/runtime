@@ -37,7 +37,7 @@ The registry retains the 53 runtime and command keys from the source inventory.
 The three unmatched HTTP keys have no registered runner in the source.
 The original migration corpus and the other runners remain in RAE.
 
-CI test executables omit debug metadata to reduce SDK startup reads.
+Coverage test executables omit debug metadata to reduce SDK startup reads.
 The SDK still computes its checksum over the complete executable.
 The process-loss child has a two-minute startup watchdog.
 Its 25-second crash-phase timer and ten-second RPC budget stay unchanged.

@@ -1,19 +1,12 @@
 name: CI
 
 on:
-  merge_group:
-    types: [checks_requested]
   pull_request:
     branches: [dev, main]
     types: [opened, synchronize, reopened, edited]
   push:
     branches: [dev, main]
   workflow_dispatch:
-    inputs:
-      mutations:
-        description: Run the existing mutation diagnostics
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -23,6 +16,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  test-plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      modes: ${{ steps.select.outputs.modes }}
+    steps:
+      - name: Select tests for the event
+        id: select
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          modes='["coverage"]'
+          if [ "$EVENT_NAME" = pull_request ] && [ "$HEAD_REF" = dev ] && [ "$BASE_REF" = main ] && [ "$HEAD_REPOSITORY" = "$GITHUB_REPOSITORY" ]; then
+            modes='["coverage","race-control","race-other","mutation"]'
+          fi
+          echo "modes=$modes" >> "$GITHUB_OUTPUT"
+
   supply-chain:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -60,10 +73,11 @@ jobs:
         run: python tools/test_workflows.py
 
   runtime-checks:
+    needs: test-plan
     strategy:
       fail-fast: false
       matrix:
-        test_mode: [race-control, race-other, coverage]
+        test_mode: ${{ fromJSON(needs.test-plan.outputs.modes) }}
     env:
       GOENV: "off"
       GOWORK: "off"
@@ -106,8 +120,22 @@ jobs:
         run: .tools/bin/gitleaks git --redact --no-banner
       - name: Prepare the pinned reference inputs
         run: make fixtures
+      - name: Resolve the comparison base
+        if: matrix.test_mode == 'coverage' || matrix.test_mode == 'mutation'
+        id: base
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BASE: ${{ github.event.before }}
+        run: |
+          base="${PR_BASE:-$PUSH_BASE}"
+          if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            base=$(git rev-parse HEAD^)
+          fi
+          echo "sha=$(git merge-base "$base" HEAD)" >> "$GITHUB_OUTPUT"
       - name: Run ${{ matrix.test_mode }} checks with the source integration fixtures
         env:
+          BASE: ${{ steps.base.outputs.sha }}
+          TEST_MODE: ${{ matrix.test_mode }}
           RAES_TEST_PG_HOST: 127.0.0.1
           RAES_GO_TEMPORAL_INTEGRATION: "1"
           RAES_TEST_TEMPORAL_ADDRESS: 127.0.0.1:7233
@@ -122,7 +150,11 @@ jobs:
           trap 'kill "$pid" || true' EXIT
           for _ in {1..60}; do
             if "$RUNNER_TEMP/temporal" --address "$RAES_TEST_TEMPORAL_ADDRESS" operator cluster health; then
-              make test-${{ matrix.test_mode }}-ci
+              if [ "$TEST_MODE" = mutation ]; then
+                make mutation
+              else
+                make "test-$TEST_MODE-ci"
+              fi
               exit 0
             fi
             kill -0 "$pid"
@@ -137,20 +169,8 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
-      - name: Resolve the comparison base
-        if: matrix.test_mode == 'race-other'
-        id: base
-        env:
-          PR_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
-          PUSH_BASE: ${{ github.event.before }}
-        run: |
-          base="${PR_BASE:-$PUSH_BASE}"
-          if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
-            base=$(git rev-parse HEAD^)
-          fi
-          echo "sha=$(git merge-base "$base" HEAD)" >> "$GITHUB_OUTPUT"
       - name: Check new regression tests against the base
-        if: matrix.test_mode == 'race-other'
+        if: matrix.test_mode == 'coverage'
         env:
           BASE: ${{ steps.base.outputs.sha }}
         run: make regression
@@ -164,11 +184,6 @@ jobs:
             while read -r package target; do
               go test -run '^$' -fuzz "^${target}\$" -fuzztime 20s "$package"
             done
-      - name: Run mutation diagnostics
-        if: ${{ matrix.test_mode == 'race-other' && github.event_name == 'workflow_dispatch' && inputs.mutations }}
-        env:
-          BASE: ${{ steps.base.outputs.sha }}
-        run: make mutation
 
   sonar:
     needs: runtime-checks
@@ -191,15 +206,17 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   verify:
-    needs: [runtime-checks, sonar]
+    needs: [test-plan, runtime-checks, sonar]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - name: Require the runtime checks and any applicable analysis
         env:
+          PLAN: ${{ needs.test-plan.result }}
           CHECKS: ${{ needs.runtime-checks.result }}
           SONAR: ${{ needs.sonar.result }}
         run: |
+          test "$PLAN" = success
           test "$CHECKS" = success
           test "$SONAR" = success || test "$SONAR" = skipped
 
