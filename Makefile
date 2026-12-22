@@ -1,4 +1,7 @@
 # Reuse the existing RAE checks at an immutable source revision.
+.DEFAULT_GOAL := tools
+SHELL := /bin/bash
+.SHELLFLAGS := -e -o pipefail -c
 GO ?= go
 VALE ?= vale
 TOOLS_BIN := $(CURDIR)/.tools/bin
@@ -6,6 +9,17 @@ export GOENV := off
 export GOTOOLCHAIN := local
 export GOWORK := off
 export GOFLAGS := -mod=readonly
+MODULE_DIRS = $(shell jq -er '.[].dir' .tools/verification-modules.json)
+# Tooling packages can use PACKAGE=./implementations/tooling/go/cmd/releaseevidence.
+TEST_MODULE = $(if $(filter ./implementations/tooling/go/% implementations/tooling/go/%,$(PACKAGE)),implementations/tooling/go,implementations/go)
+TEST_PACKAGE = $(if $(filter implementations/tooling/go,$(TEST_MODULE)),./$(patsubst implementations/tooling/go/%,%,$(patsubst ./%,%,$(PACKAGE))),$(PACKAGE))
+
+.PHONY: module-inventory fuzz-ci
+module-inventory:
+	mkdir -p .tools
+	jq '.modules' implementations/architecture.json > .tools/verification-modules.json
+	jq '.modules' implementations/architecture.json > .tools/osv-modules.json
+	bash tools/check-module-inventory.sh "$(CURDIR)" .tools/verification-modules.json .tools/osv-modules.json > .tools/modules.json
 
 .PHONY: tools check build lint format architecture wiring policy precommit test test-ci test-race-ci test-race-control-ci test-race-other-ci test-coverage-ci regression mutation design-acceptance docs
 
@@ -16,15 +30,20 @@ tools:
 fixtures:
 	bash tools/fixtures.sh
 
-build:
-	$(GO) -C implementations/go build ./...
+build: module-inventory
+	@for module in $(MODULE_DIRS); do mkdir -p ".tools/reports/$$module"; $(GO) -C "$$module" build ./... 2>&1 | tee ".tools/reports/$$module/build.txt"; done
 
-lint:
-	cd implementations/go && "$(TOOLS_BIN)/golangci-lint" run ./...
-	$(GO) -C implementations/go vet -vettool="$(TOOLS_BIN)/raesvet" ./...
+lint: module-inventory
+	@for module in $(MODULE_DIRS); do \
+	  mkdir -p ".tools/reports/$$module"; \
+	  $(GO) -C "$$module" mod tidy -diff 2>&1 | tee ".tools/reports/$$module/tidy.txt"; \
+	  (cd "$$module" && "$(TOOLS_BIN)/golangci-lint" fmt --diff && "$(TOOLS_BIN)/golangci-lint" run ./...) 2>&1 | tee ".tools/reports/$$module/lint.txt"; \
+	  $(GO) -C "$$module" vet ./... 2>&1 | tee ".tools/reports/$$module/vet.txt"; \
+	  $(GO) -C "$$module" vet -vettool="$(TOOLS_BIN)/raesvet" ./... 2>&1 | tee ".tools/reports/$$module/raesvet.txt"; \
+	done
 
-format:
-	cd implementations/go && "$(TOOLS_BIN)/golangci-lint" fmt ./...
+format: module-inventory
+	@for module in $(MODULE_DIRS); do (cd "$$module" && "$(TOOLS_BIN)/golangci-lint" fmt ./...); done
 
 architecture:
 	"$(TOOLS_BIN)/archcheck"
@@ -38,11 +57,11 @@ policy: architecture
 
 docs:
 	$(VALE) README.md AGENTS.md CONTRIBUTING.md THIRD_PARTY_NOTICES.md .gc/plan-rules.md docs/architecture.md docs/extraction.md \
-	  docs/public/guides/*.md docs/public/api/*.md docs/explain/sdl/*.md docs/migration/*.md
+	  docs/public/guides/*.md docs/public/api/*.md docs/explain/sdl/*.md docs/migration/*.md \
+	  docs/explain/reference/go-release.md implementations/tooling/release/README.md docs/decisions/issue-14-*.md
 
-check: build lint policy docs
-	$(GO) -C implementations/go mod tidy -diff
-	$(GO) -C implementations/go mod verify
+check: module-inventory build lint policy docs
+	@for module in $(MODULE_DIRS); do mkdir -p ".tools/reports/$$module"; $(GO) -C "$$module" mod verify 2>&1 | tee ".tools/reports/$$module/verify.txt"; done
 
 precommit: policy
 	"$(TOOLS_BIN)/gitleaks" git --staged --redact --no-banner
@@ -53,44 +72,66 @@ precommit: policy
 # Local test runs always name the relevant package and case.
 test: | .tools/fixtures
 	@test -n "$(PACKAGE)" -a -n "$(TEST)" || { echo 'Set PACKAGE and TEST for a targeted test run.' >&2; exit 2; }
-	$(GO) -C implementations/go test -race -run '$(TEST)' '$(PACKAGE)'
+	$(GO) -C '$(TEST_MODULE)' test -race -run '$(TEST)' '$(TEST_PACKAGE)'
 
 # CI only: preserve race detection and the existing 90% statement floor.
 test-ci: test-race-ci test-coverage-ci
 
 test-race-ci: test-race-control-ci test-race-other-ci
 
-test-race-control-ci:
+test-race-control-ci: module-inventory
 	@test "$$CI" = true || { echo 'Full tests run in CI only.' >&2; exit 2; }
 	$(MAKE) .tools/fixtures
 	mkdir -p .tools
-	$(GO) -C implementations/go test -race -p 1 -timeout 75m ./runtime/control
+	mkdir -p .tools/reports/implementations/go
+	$(GO) -C implementations/go test -race -p 1 -timeout 75m ./runtime/control 2>&1 | tee .tools/reports/implementations/go/race-control.txt
 
-test-race-other-ci:
+test-race-other-ci: module-inventory
 	@test "$$CI" = true || { echo 'Full tests run in CI only.' >&2; exit 2; }
 	$(MAKE) .tools/fixtures
 	mkdir -p .tools
-	$(GO) -C implementations/go test -race -p 1 -timeout 55m $$(cd implementations/go && $(GO) list ./... | sed '\|/runtime/control$$|d')
+	@for module in $(MODULE_DIRS); do \
+	  packages=$$($(GO) -C "$$module" list ./... | sed '\|^github.com/OpenRAE/runtime/implementations/go/runtime/control$$|d'); \
+	  mkdir -p ".tools/reports/$$module"; \
+	  $(GO) -C "$$module" test -race -p 1 -timeout 55m $$packages 2>&1 | tee ".tools/reports/$$module/race-other.txt"; \
+	done
 
-test-coverage-ci:
+test-coverage-ci: module-inventory
 	@test "$$CI" = true || { echo 'Full tests run in CI only.' >&2; exit 2; }
 	$(MAKE) .tools/fixtures
-	mkdir -p .tools/coverage
-	$(GO) -C implementations/go test -ldflags="-s -w" -p 1 -timeout 25m -covermode=atomic -coverpkg=./... ./... -args -test.gocoverdir="$(CURDIR)/.tools/coverage"
-	$(GO) -C implementations/go tool covdata textfmt -i="$(CURDIR)/.tools/coverage" -o="$(CURDIR)/.tools/cover.out"
-	@if test "$$(wc -l < .tools/cover.out)" -gt 1; then \
-	  $(GO) -C implementations/go tool cover -func="$(CURDIR)/.tools/cover.out" | awk '/^total:/ { print; sub(/%/, "", $$3); found=1; if ($$3 < 90) exit 1 } END { if (!found) exit 1 }'; \
-	else echo 'Missing runtime coverage.' >&2; exit 1; fi
+	@for module in $(MODULE_DIRS); do \
+	  coverage="$(CURDIR)/.tools/coverage/$$module"; \
+	  report="$(CURDIR)/.tools/cover.out"; \
+	  if test "$$module" != implementations/go; then report="$(CURDIR)/.tools/tooling-cover.out"; fi; \
+	  mkdir -p "$$coverage"; \
+	  $(GO) -C "$$module" test -json -ldflags="-s -w" -p 1 -timeout 25m -covermode=atomic -coverpkg=./... ./... -args -test.gocoverdir="$$coverage" | tee "$$coverage/tests.json"; \
+	  if test "$$module" = implementations/go; then bash tools/check-runtime-test-results.sh "$$coverage/tests.json"; fi; \
+	  $(GO) -C "$$module" tool covdata textfmt -i="$$coverage" -o="$$report"; \
+	  test "$$(wc -l < "$$report")" -gt 1; \
+	  $(GO) -C "$$module" tool cover -func="$$report" | awk '/^total:/ { print; sub(/%/, "", $$3); found=1; if ($$3 < 90) exit 1 } END { if (!found) exit 1 }'; \
+	done
 
-regression:
+regression: module-inventory
 	@test -n "$(BASE)" || { echo 'Set BASE to the comparison commit.' >&2; exit 2; }
-	cd implementations/go && "$(TOOLS_BIN)/regressiontest" -base "$(BASE)"
+	@for module in $(MODULE_DIRS); do mkdir -p ".tools/reports/$$module"; (cd "$$module" && "$(TOOLS_BIN)/regressiontest" -base "$(BASE)") 2>&1 | tee ".tools/reports/$$module/regression.txt"; done
 
-mutation:
+mutation: module-inventory
 	@test "$$CI" = true || { echo 'Mutation runs are CI only.' >&2; exit 2; }
 	@test -n "$(BASE)" || { echo 'Set BASE to the comparison commit.' >&2; exit 2; }
 	$(GO) -C "$$(jq -er .Dir .tools/rae-module.json)" build -o "$(TOOLS_BIN)/gremlins" github.com/go-gremlins/gremlins/cmd/gremlins
-	cd implementations/go && "$(TOOLS_BIN)/gremlins" unleash --workers 2 --config ../.gremlins.yaml --diff "$(BASE)"
+	@for module in $(MODULE_DIRS); do mkdir -p ".tools/reports/$$module"; (cd "$$module" && "$(TOOLS_BIN)/gremlins" unleash --workers 2 --config "$(CURDIR)/implementations/.gremlins.yaml" --diff "$(BASE)") 2>&1 | tee ".tools/reports/$$module/mutation.txt"; done
 
 design-acceptance:
 	@bash tools/design-acceptance.sh
+
+# CI only: list each module and run its declared fuzz targets.
+fuzz-ci: module-inventory
+	@test "$$CI" = true || { echo 'Fuzz runs are CI only.' >&2; exit 2; }
+	@for module in $(MODULE_DIRS); do \
+	  mkdir -p ".tools/fuzz/$$module"; \
+	  $(GO) -C "$$module" test -list '^Fuzz' ./... | tee ".tools/fuzz/$$module/targets.txt" | \
+	    awk '/^Fuzz/ { targets[++n] = $$1 } /^ok/ { for (i = 1; i <= n; i++) print $$2, targets[i]; n = 0 }' | \
+	    while read -r package target; do \
+	      $(GO) -C "$$module" test -run '^$$' -fuzz "^$${target}\$$" -fuzztime 20s "$$package"; \
+	    done; \
+	done

@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import textwrap
@@ -58,26 +59,468 @@ class WorkflowSecurityTests(unittest.TestCase):
                 self.assertEqual(modes, expected)
 
     def test_verify_refuses_failed_or_missing_test_results(self):
-        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
-        gate = workflow.split("\n  verify:\n", 1)[1].split("\n  title-guard:\n", 1)[0]
+        gate = self.release_job("ci.yml", "verify")
         script = textwrap.dedent(gate.split("        run: |\n", 1)[1])
         for plan, checks, sonar, passes in [
-            ("success", "success", "skipped", True),
+            ("success", "success", "skipped", False),
             ("success", "success", "success", True),
             ("failure", "success", "skipped", False),
             ("success", "failure", "skipped", False),
             ("success", "skipped", "skipped", False),
             ("success", "cancelled", "skipped", False),
             ("success", "success", "failure", False),
+            ("success", "success", "cancelled", False),
+            ("success", "success", "", False),
         ]:
             with self.subTest(plan=plan, checks=checks, sonar=sonar):
                 result = subprocess.run(
                     ["bash", "-e", "-c", script],
-                    env={"PLAN": plan, "CHECKS": checks, "SONAR": sonar},
+                    env={"PLAN": plan, "CHECKS": checks, "SONAR": sonar, "FUZZ": "success",
+                         "EVENT_NAME": "pull_request", "RELEASE_BUILD": "success", "RELEASE_ADMIT": "skipped"},
                     capture_output=True,
                     check=False,
                 )
                 self.assertEqual(result.returncode == 0, passes)
+
+    def test_verify_requires_applicable_release_results(self):
+        gate = self.release_job("ci.yml", "verify")
+        script = textwrap.dedent(gate.split("        run: |\n", 1)[1])
+        for event in ["pull_request", "push", "workflow_dispatch"]:
+            for build, admit in [("success", "success"), ("failure", "success"),
+                                 ("skipped", "success"), ("cancelled", "success"),
+                                 ("", "success"), ("success", "failure"),
+                                 ("success", "skipped"), ("success", "cancelled"), ("success", "")]:
+                env = {"PLAN": "success", "CHECKS": "success", "SONAR": "success", "FUZZ": "success",
+                       "EVENT_NAME": event, "RELEASE_BUILD": build, "RELEASE_ADMIT": admit}
+                result = subprocess.run(["bash", "-e", "-c", script], env=env,
+                                        capture_output=True, check=False)
+                expected = event == "workflow_dispatch" or (build == "success" and
+                           (event == "pull_request" or admit == "success"))
+                self.assertEqual(result.returncode == 0, expected, (event, build, admit))
+
+    def test_verify_requires_fuzz_success_on_every_event(self):
+        job = self.release_job("ci.yml", "verify")
+        self.assertIn("fuzz", re.search(r"needs: \[(.*?)\]", job)[1])
+        self.assertIn("if: always()", job)
+        self.assertIn("FUZZ: ${{ needs.fuzz.result }}", job)
+        script = textwrap.dedent(job.split("        run: |\n", 1)[1])
+        for event in ["pull_request", "push", "workflow_dispatch"]:
+            for status in ["success", "failure", "skipped", "cancelled", ""]:
+                with self.subTest(event=event, fuzz=status):
+                    result = subprocess.run(["bash", "-e", "-c", script],
+                                            env={"PLAN": "success", "CHECKS": "success",
+                                                 "SONAR": "success", "FUZZ": status,
+                                                 "EVENT_NAME": event, "RELEASE_BUILD": "success",
+                                                 "RELEASE_ADMIT": "success"},
+                                            capture_output=True, check=False)
+                    self.assertEqual(result.returncode == 0, status == "success")
+
+    def test_fuzz_blocks_release_on_every_event(self):
+        for name in ["release-build", "release-admit"]:
+            job = self.release_job("ci.yml", name)
+            self.assertIn("fuzz", re.search(r"needs: \[(.*?)\]", job)[1])
+            for event in ["pull_request", "push", "workflow_dispatch"]:
+                for status in ["success", "failure", "skipped", "cancelled", ""]:
+                    with self.subTest(job=name, event=event, fuzz=status):
+                        values = {"needs." + producer + ".result": "success" for producer in
+                                  ["test-plan", "supply-chain", "python-compatibility",
+                                   "runtime-checks", "sonar", "release-build"]}
+                        values.update({"needs.fuzz.result": status, "github.event_name": event,
+                                       "github.repository": "OpenRAE/runtime", "github.ref_protected": True,
+                                       "github.ref": "refs/heads/dev", "github.sha": HEAD,
+                                       "github.workflow_sha": HEAD})
+                        applies = event == "push" or (name == "release-build" and event == "pull_request")
+                        self.assertEqual(self.condition_passes(job, values), applies and status == "success")
+
+    def test_all_module_lanes_use_checked_selection(self):
+        make = (ROOT / "Makefile").read_text()
+        self.assertIn("module-inventory:", make)
+        self.assertIn("check-module-inventory.sh", make)
+        self.assertIn(".tools/verification-modules.json", make)
+        self.assertIn(".tools/osv-modules.json", make)
+        for target in ["build", "lint", "format", "check", "regression",
+                       "test-race-other-ci", "test-coverage-ci", "mutation", "fuzz-ci"]:
+            with self.subTest(target=target):
+                body = make.split("\n" + target + ":", 1)[1].split("\n\n", 1)[0]
+                self.assertIn("module-inventory", body)
+                self.assertIn("MODULE_DIRS", body)
+        self.assertIn('--config "$(CURDIR)/implementations/.gremlins.yaml"', make)
+        self.assertIn("tooling-cover.out", make)
+        self.assertIn("check-runtime-test-results.sh", make)
+
+    def test_ci_requires_inventory_reports_and_sandbox(self):
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        self.assertIn("make module-inventory", ci)
+        self.assertIn(".tools/osv-modules.json", ci)
+        self.assertIn('"$module/go.mod"', ci)
+        self.assertIn("RAES_REQUIRE_SANDBOX: \"1\"", ci)
+        self.assertIn("apparmor_parser --replace /usr/share/apparmor/extra-profiles/bwrap-userns-restrict", ci)
+        self.assertIn("bash tools/check-crossing-evidence.sh", ci)
+        self.assertIn("for script in tools/test-*.sh", ci)
+        self.assertIn("crossing-evidence", ci)
+        self.assertIn(".tools/tooling-cover.out", ci)
+        self.assertIn("make fuzz-ci", ci)
+        self.assertNotIn("if-no-files-found: warn", ci)
+
+    def test_every_go_install_checks_the_locked_archive(self):
+        for name in ["ci.yml", "codeql.yml"]:
+            with self.subTest(workflow=name):
+                workflow = (ROOT / ".github/workflows" / name).read_text()
+                self.assertEqual(workflow.count('tar -xzf "$RUNNER_TEMP/go.tar.gz"'),
+                                 workflow.count('bash tools/build-checks.sh --verify-go-archive "$RUNNER_TEMP/go.tar.gz"'))
+                self.assertNotIn("174b28eaedab04ef", workflow)
+
+    def test_analysis_covers_both_modules(self):
+        codeql = (ROOT / ".github/workflows/codeql.yml").read_text()
+        self.assertIn("make module-inventory", codeql)
+        self.assertIn(".tools/verification-modules.json", codeql)
+        sonar = (ROOT / "sonar-project.properties").read_text()
+        for key in ["sonar.sources", "sonar.tests"]:
+            self.assertIn(key + "=implementations/go,implementations/tooling/go,tools\n", sonar)
+        for key in ["sonar.exclusions", "sonar.test.inclusions"]:
+            patterns = next(line.split("=", 1)[1].split(",") for line in sonar.splitlines()
+                            if line.startswith(key + "="))
+            for pattern in ["tools/test_*.py", "tools/test-*.sh"]:
+                self.assertIn(pattern, patterns)
+        self.assertIn(".tools/tooling-cover.out", sonar)
+
+    def test_codeql_build_uses_each_module_and_stops_on_failure(self):
+        workflow = (ROOT / ".github/workflows/codeql.yml").read_text()
+        step = workflow.split("      - name: Build Go\n", 1)[1].split("      - name:", 1)[0]
+        script = textwrap.dedent(step.split("        run: |\n", 1)[1])
+        modules = ["implementations/go", "implementations/tooling/go"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".tools").mkdir()
+            (root / ".tools/verification-modules.json").write_text(
+                json.dumps([{"dir": module} for module in modules]))
+            for module in modules:
+                (root / module).mkdir(parents=True)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            make = bin_dir / "make"
+            make.write_text('#!/bin/bash\nprintf \'%s\\n\' "$*" > "$MAKE_LOG"\n'
+                            '[[ "$*" == module-inventory ]]\n')
+            make.chmod(0o755)
+            go = bin_dir / "go"
+            go.write_text('#!/bin/bash\nprintf \'%s\\t%s\\n\' "$PWD" "$*" >> "$BUILD_LOG"\n'
+                          'if [[ "$PWD" == "$FAIL_MODULE" ]]; then exit 23; fi\n')
+            go.chmod(0o755)
+            build_log = root / "build.log"
+            make_log = root / "make.log"
+            for failure in [None, *modules]:
+                with self.subTest(failing_module=failure):
+                    build_log.write_text("")
+                    make_log.write_text("")
+                    result = subprocess.run(
+                        ["bash", "-c", script], cwd=root,
+                        env={"PATH": str(bin_dir) + os.pathsep + os.defpath,
+                             "BUILD_LOG": str(build_log), "MAKE_LOG": str(make_log),
+                             "FAIL_MODULE": str(root / failure) if failure else ""},
+                        capture_output=True, text=True, check=False)
+                    self.assertEqual(result.returncode, 23 if failure else 0, result.stderr)
+                    self.assertEqual(make_log.read_text(), "module-inventory\n")
+                    built = modules[:modules.index(failure) + 1] if failure else modules
+                    self.assertEqual(build_log.read_text().splitlines(),
+                                     [str(root / module) + "\tbuild ./..." for module in built])
+
+    def test_local_test_and_design_acceptance_select_both_modules(self):
+        make = (ROOT / "Makefile").read_text()
+        self.assertIn("TEST_MODULE", make)
+        adapter = (ROOT / "tools/design-acceptance.sh").read_text()
+        self.assertIn("implementations/architecture.json", adapter)
+        self.assertNotIn('"$file" != implementations/go/*_test.go', adapter)
+
+    def test_build_and_lint_use_each_checked_module_and_retain_reports(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "tools").mkdir()
+            shutil.copy(ROOT / "Makefile", root)
+            shutil.copy(ROOT / "tools/check-module-inventory.sh", root / "tools")
+            modules = [{"dir": "implementations/go", "path": "example.org/product"},
+                       {"dir": "implementations/tooling/go", "path": "example.org/tools"}]
+            for module in modules:
+                folder = root / module["dir"]
+                folder.mkdir(parents=True)
+                (folder / "go.mod").write_text("module " + module["path"] + "\n")
+            (root / "implementations/architecture.json").write_text(json.dumps({"modules": modules}))
+            subprocess.run(["git", "init", "-q", directory], check=True)
+            subprocess.run(["git", "-C", directory, "add", "implementations"], check=True)
+            fake = root / "fake-go"
+            fake.write_text('#!/bin/bash\nprintf \'%s\\n\' "$*"\n'
+                            'if [[ $2 == "${UNTIDY_MODULE:-}" && $3 == mod && $4 == tidy ]]; then exit 1; fi\n')
+            fake.chmod(0o755)
+            result = subprocess.run(["make", "build", "GO=" + str(fake)], cwd=root,
+                                    capture_output=True, text=True, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for module in modules:
+                report = root / ".tools/reports" / module["dir"] / "build.txt"
+                self.assertTrue(report.is_file(), str(report))
+                self.assertIn("-C " + module["dir"] + " build ./...", report.read_text())
+            (root / ".tools/bin").mkdir()
+            shutil.copy(fake, root / ".tools/bin/golangci-lint")
+            result = subprocess.run(["make", "lint", "GO=" + str(fake)], cwd=root,
+                                    capture_output=True, text=True, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for module in modules:
+                with self.subTest(module=module["dir"]):
+                    report = root / ".tools/reports" / module["dir"] / "tidy.txt"
+                    self.assertTrue(report.is_file(), str(report))
+                    self.assertIn("-C " + module["dir"] + " mod tidy -diff", report.read_text())
+                    result = subprocess.run(["make", "lint", "GO=" + str(fake)], cwd=root,
+                                            env={**os.environ, "UNTIDY_MODULE": module["dir"]},
+                                            capture_output=True, text=True, check=False)
+                    self.assertNotEqual(result.returncode, 0, module["dir"])
+            # A hidden module must stop execution before any build.
+            hidden = root / "hidden"
+            hidden.mkdir()
+            (hidden / "go.mod").write_text("module example.org/hidden\n")
+            subprocess.run(["git", "-C", directory, "add", "hidden"], check=True)
+            result = subprocess.run(["make", "build", "GO=" + str(fake)], cwd=root,
+                                    capture_output=True, text=True, check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Module inventory differs", result.stderr)
+
+    def test_crossing_upload_selects_the_real_evidence_directory(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        self.assertIn("path: .tools/crossing-evidence.*", workflow)
+
+    def test_design_acceptance_checks_module_and_file_boundaries(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "implementations").mkdir()
+            modules = ["implementations/go", "implementations/tooling/go"]
+            (root / "implementations/architecture.json").write_text(json.dumps({
+                "modules": [{"dir": module} for module in modules]}))
+            fake = root / "go"
+            fake.write_text("#!/bin/bash\nprintf '%s\\n' '{\"Test\":\"TestSelected\",\"Action\":\"pass\"}'\n")
+            fake.chmod(0o755)
+            for module in modules:
+                folder = root / module
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / "case_test.go").touch()
+                result = subprocess.run(["bash", str(ROOT / "tools/design-acceptance.sh")],
+                                        cwd=root, env={"PATH": directory + os.pathsep + os.defpath},
+                                        input=json.dumps({"test_file": module + "/case_test.go",
+                                                          "test_name": "TestSelected"}),
+                                        capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout)["status"], "passed")
+            outside = root / "outside_test.go"
+            outside.touch()
+            link = root / modules[1] / "link_test.go"
+            link.symlink_to(outside)
+            for file, name in [(modules[1] + "/link_test.go", "TestSelected"),
+                               ("outside_test.go", "TestSelected"),
+                               (modules[1] + "/case_test.go", "TestSelected;false")]:
+                result = subprocess.run(["bash", str(ROOT / "tools/design-acceptance.sh")],
+                                        cwd=root, env={"PATH": directory + os.pathsep + os.defpath},
+                                        input=json.dumps({"test_file": file, "test_name": name}),
+                                        capture_output=True, text=True, check=False)
+                self.assertNotEqual(result.returncode, 0)
+
+    def test_osv_requires_a_report_for_each_actual_target(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        step = workflow.split("      - name: Scan the Go dependency closure\n", 1)[1]
+        script = textwrap.dedent(step.split("        run: |\n", 1)[1].split("      - name:", 1)[0])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".tools").mkdir()
+            modules = ["implementations/go", "implementations/tooling/go"]
+            (root / ".tools/osv-modules.json").write_text(json.dumps([
+                {"dir": module, "path": "example.org/" + str(index)}
+                for index, module in enumerate(modules)]))
+            scanner = root / "osv-scanner"
+            scanner.write_text("#!/bin/bash\nif [[ $* == *tooling* ]]; then\n"
+                               "  case $MODE in missing) exit 0;; failed) exit 1;; esac\n"
+                               "fi\nprintf '%s\\n' '{}'\n")
+            scanner.chmod(0o755)
+            for mode, passes in [("valid", True), ("missing", False), ("failed", False)]:
+                result = subprocess.run(["bash", "-c", script], cwd=root,
+                                        env={"PATH": os.defpath, "RUNNER_TEMP": directory, "MODE": mode},
+                                        capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode == 0, passes, result.stderr)
+                if passes:
+                    for module in modules:
+                        self.assertTrue((root / ".tools/osv" / module / "report.json").is_file())
+
+    def release_job(self, workflow, job):
+        text = (ROOT / ".github/workflows" / workflow).read_text()
+        return re.split(r"\n  [a-z][a-z-]*:\n", text.split("\n  " + job + ":\n", 1)[1])[0]
+
+    def condition_passes(self, job, values):
+        expression = re.search(r"(?ms)^    if: >-\n(.*?)(?=^    \S)", job).group(1)
+        return self.expression_passes(expression, values)
+
+    def expression_passes(self, expression, values):
+        expression = re.sub(r"(?:needs|github)\.[A-Za-z0-9_.-]+",
+                            lambda match: repr(values.get(match[0], "")), expression)
+        expression = expression.replace("&&", " and ").replace("||", " or ")
+        expression = expression.replace("always()", "True")
+        return eval(" ".join(expression.split()), {"__builtins__": {}}, {})
+
+    def test_release_requires_exact_candidate_and_all_producers(self):
+        producers = ["test-plan", "supply-chain", "python-compatibility", "runtime-checks", "fuzz"]
+        for name in ["release-build", "release-admit"]:
+            job = self.release_job("ci.yml", name)
+            required = producers + (["release-build"] if name == "release-admit" else [])
+            for producer in required + ["sonar"]:
+                self.assertIn(producer, re.search(r"needs: \[(.*?)\]", job)[1])
+                self.assertIn("needs." + producer + ".result == 'success'", job)
+            self.assertNotIn("title-guard", job)
+            self.assertNotIn("body-guard", job)
+            if name == "release-admit":
+                self.assertIn("source-sha: ${{ github.sha }}", job)
+            else:
+                self.assertNotIn("source-sha:", job)
+            for event in ["push", "pull_request"]:
+                values = {"needs." + producer + ".result": "success"
+                          for producer in required + ["sonar"]}
+                values.update({"github.event_name": event, "github.repository": "OpenRAE/runtime",
+                               "github.ref": "refs/heads/dev", "github.ref_protected": True,
+                               "github.sha": HEAD, "github.workflow_sha": HEAD})
+                applies = name == "release-build" or event == "push"
+                self.assertEqual(self.condition_passes(job, values), applies)
+                if applies:
+                    for producer in required + ["sonar"]:
+                        for status in ["failure", "skipped", "cancelled", ""]:
+                            with self.subTest(job=name, event=event, producer=producer, status=status):
+                                self.assertFalse(self.condition_passes(job, values | {
+                                    "needs." + producer + ".result": status}))
+        build_workflow = (ROOT / ".github/workflows/release-build.yml").read_text()
+        self.assertNotIn("inputs:", build_workflow)
+        self.assertNotIn("inputs.source-sha", build_workflow)
+        self.assertNotIn("EVENT_SHA", build_workflow)
+        for job_name in ["build", "check"]:
+            job = self.release_job("release-build.yml", job_name)
+            self.assertIn("ref: ${{ github.sha }}", job)
+            self.assertIn("SOURCE_SHA: ${{ github.sha }}", job)
+        check = self.release_job("release-build.yml", "check")
+        self.assertIn("needs.build.result == 'success'", check)
+        for workflow in ["release-build.yml", "go-release.yml"]:
+            text = (ROOT / ".github/workflows" / workflow).read_text()
+            self.assertNotIn("pattern:", text)
+            self.assertNotIn("merge-multiple:", text)
+            self.assertIn("artifact-ids:", text)
+
+    def test_release_signing_requires_protected_push(self):
+        for name in ["attest", "admit"]:
+            job = self.release_job("go-release.yml", name)
+            script = job.split("      - name: Require a protected runtime push\n", 1)[1]
+            script = textwrap.dedent(script.split("        run: |\n", 1)[1].split("      - ", 1)[0])
+            valid = {"PATH": os.defpath, "GITHUB_REPOSITORY": "OpenRAE/runtime",
+                     "GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/dev",
+                     "REF_PROTECTED": "true", "SOURCE_SHA": HEAD, "WORKFLOW_SHA": HEAD,
+                     "GITHUB_SHA": HEAD}
+            for key, bad in [(None, None), ("GITHUB_EVENT_NAME", "pull_request"),
+                             ("GITHUB_REPOSITORY", "foreign/runtime"), ("REF_PROTECTED", "false"),
+                             ("GITHUB_REF", "refs/heads/feature"), ("SOURCE_SHA", "b" * 40),
+                             ("WORKFLOW_SHA", "b" * 40), ("GITHUB_SHA", "b" * 40)]:
+                result = subprocess.run(["bash", "-c", script], env=valid | ({key: bad} if key else {}),
+                                        capture_output=True, check=False)
+                self.assertEqual(result.returncode == 0, key is None, result.stderr)
+            condition_values = {"github.repository": "OpenRAE/runtime", "github.event_name": "push",
+                                "github.ref_protected": True, "github.ref": "refs/heads/dev",
+                                "github.sha": HEAD, "github.workflow_sha": HEAD,
+                                "needs.attest.result": "success"}
+            self.assertTrue(self.condition_passes(job, condition_values))
+            for key, value in [("github.repository", "foreign/runtime"),
+                               ("github.event_name", "pull_request"), ("github.ref_protected", False),
+                               ("github.ref", "refs/heads/feature"), ("github.workflow_sha", "b" * 40)]:
+                self.assertFalse(self.condition_passes(job, condition_values | {key: value}))
+            if name == "admit":
+                for status in ["failure", "skipped", "cancelled", ""]:
+                    self.assertFalse(self.condition_passes(job, condition_values | {"needs.attest.result": status}))
+            self.assertIn("github.ref_protected", job)
+            self.assertIn("github.sha == github.workflow_sha", job)
+        build = (ROOT / ".github/workflows/release-build.yml").read_text()
+        self.assertNotIn(": write", build)
+        self.assertNotIn("secrets", build)
+        attest = self.release_job("go-release.yml", "attest")
+        self.assertIn("id-token: write", attest)
+        self.assertIn("attestations: write", attest)
+        self.assertIn("build-release.sh predicate", attest)
+        self.assertNotRegex(attest, r"build-release.sh (build|check)")
+        self.assertNotIn(": write", self.release_job("go-release.yml", "admit"))
+
+    def test_release_candidate_guard_checks_the_actual_checkout(self):
+        job = self.release_job("release-build.yml", "build")
+        script = textwrap.dedent(job.split("      - name: Build the exact event candidate\n", 1)[1]
+                                .split("        run: |\n", 1)[1].split("      - uses:", 1)[0])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "tools").mkdir()
+            (root / "tools/build-release.sh").write_text('printf "%s\\n" "$@" > "$RUNNER_TEMP/called"\n')
+            (root / "candidate").symlink_to(ROOT, target_is_directory=True)
+            sha = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
+            valid = {"PATH": os.defpath, "GITHUB_WORKSPACE": directory, "RUNNER_TEMP": directory,
+                     "SOURCE_SHA": sha, "RELEASE_TAG": "implementations/go/v0.0.0"}
+            for changed in [{}, {"SOURCE_SHA": HEAD}, {"SOURCE_SHA": "--help"},
+                            {"SOURCE_SHA": "a" * 39}, {"SOURCE_SHA": "A" * 40}]:
+                called = root / "called"
+                called.unlink(missing_ok=True)
+                result = subprocess.run(["bash", "-c", script], cwd=root, env=valid | changed,
+                                        capture_output=True, check=False)
+                self.assertEqual(result.returncode == 0, not changed)
+                self.assertEqual(called.exists(), not changed)
+            # Controlled removal must expose the missing checkout protection.
+            unguarded = script.replace('test "$(git -C candidate rev-parse HEAD)" = "$SOURCE_SHA"', "true")
+            result = subprocess.run(["bash", "-c", unguarded], cwd=root,
+                                    env=valid | {"SOURCE_SHA": HEAD},
+                                    capture_output=True, check=False)
+            self.assertEqual(result.returncode, 0)
+
+    def test_release_without_python_or_monorepo(self):
+        for path in [".github/workflows/release-build.yml", ".github/workflows/go-release.yml"]:
+            text = (ROOT / path).read_text()
+            self.assertNotRegex(text, r"(?i)python|setup-uv|\buv\b|OpenRAE/rae|sibling")
+        setup = self.release_job("release-build.yml", "build")
+        self.assertIn("--verify-go-archive", setup)
+        self.assertIn("bwrap --unshare-all", setup)
+        self.assertIn("GOMODCACHE=", setup)
+        self.assertIn("mktemp -d", setup)
+
+    def test_publication_remains_dormant(self):
+        prepared = ROOT / "implementations/tooling/release"
+        for name in ["go-release.yml", "go-publish.yml", "release-please.yml"]:
+            self.assertTrue((prepared / name).is_file(), name)
+        production = (prepared / "go-release.yml").read_text()
+        for name in ["attest", "admit"]:
+            job = re.split(r"\n  [a-z][a-z-]*:\n", production.split(f"\n  {name}:\n", 1)[1], maxsplit=1)[0]
+            self.assertRegex(job, r"if: >-\n      false &&")
+        for name in ["release-tag", "release-id", "source-sha", "distribution-id", "evidence-id"]:
+            self.assertRegex(production, rf"{name}:\n        type: string\n        required: true")
+        self.assertEqual(production.count("RELEASE_TAG: ${{ inputs.release-tag }}"), 2)
+        self.assertIn('RELEASE_ID: ${{ inputs.release-id }}', production)
+        self.assertIn('--release-id "$RELEASE_ID" --launch', production)
+        self.assertNotIn("implementations/go/v0.0.0", production)
+        config = json.loads((prepared / "release-please-config.json").read_text())
+        self.assertTrue(config["draft"])
+        self.assertFalse(config["force-tag-creation"])
+        package = config["packages"]["."]
+        self.assertEqual(package["release-type"], "go")
+        self.assertEqual(package["package-name"], "runtime")
+        self.assertEqual(package["component"], "implementations/go")
+        self.assertEqual(package["tag-separator"], "/")
+        self.assertTrue(config["include-v-in-tag"])
+        self.assertNotIn("release-as", package)
+        self.assertNotIn("extra-files", package)
+        self.assertEqual(json.loads((prepared / "manifest.json").read_text()), {})
+        for path in (ROOT / ".github").rglob("*"):
+            if not path.is_file():
+                continue
+            text = path.read_text()
+            self.assertNotRegex(text, r"contents:\s*write")
+            self.assertNotRegex(text, r"(?m)^\s*(?:run:.*)?(?:gh release|git tag|.*releaseevidence publish)")
+            self.assertNotIn("implementations/tooling/release/go-publish.yml", text)
+            self.assertNotIn("implementations/tooling/release/release-please.yml", text)
+        for name in ["go-publish.yml", "release-please.yml"]:
+            self.assertIn("if: false", (prepared / name).read_text())
+        admit = self.release_job("go-release.yml", "admit")
+        self.assertIn("--emit-admission", admit)
+        self.assertIn("No publication was authorized.", admit)
+        self.assertIn("actions/upload-artifact@", admit)
+
 
     def run_gate(self, reviews, *, queue=False, author="contributor"):
         workflow = (ROOT / ".github/workflows/maintainer-gate.yml").read_text()
@@ -130,16 +573,146 @@ class WorkflowSecurityTests(unittest.TestCase):
     def test_maintainer_can_deliver_own_change(self):
         self.assertEqual(self.run_gate([], author="Brad-Edwards").returncode, 0)
 
-    def test_repository_token_analysis_requires_protected_branch_push(self):
-        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
-        sonar = workflow.split("\n  sonar:\n", 1)[1].split("\n  verify:\n", 1)[0]
-        condition = re.search(r"^    if: (.+)$", sonar, re.MULTILINE)
-        self.assertIsNotNone(condition)
-        self.assertEqual(condition.group(1), "github.event_name == 'push'")
-        self.assertRegex(sonar, r"(?m)^    environment: sonar$")
-        self.assertRegex(workflow, r"  push:\n    branches: \[dev, main\]")
-        # Every repository secret must stay in the guarded analysis job.
-        self.assertEqual(workflow.count("secrets."), sonar.count("secrets."))
+    def test_sonar_trust_condition_and_join_fail_closed(self):
+        scan = self.release_job("ci.yml", "sonar-scan")
+        join = self.release_job("ci.yml", "sonar")
+        self.assertIn("needs: runtime-checks", scan)
+        self.assertNotIn("environment:", scan)
+        self.assertNotIn("continue-on-error", scan)
+        self.assertIn("SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079", scan)
+        self.assertIn("SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}", scan)
+        self.assertIn("needs: sonar-scan", join)
+        self.assertIn("if: always()", join)
+        self.assertIn("SONAR_OUTCOME: ${{ needs.sonar-scan.result }}", join)
+        required = re.search(r"(?ms)^          SONAR_REQUIRED: >-\n(.*?)(?=^        run:)", join)[1]
+        required = required.strip().removeprefix("${{").removesuffix("}}")
+        script = textwrap.dedent(join.split("        run: |\n", 1)[1])
+        routes = [
+            ("pull_request", "refs/pull/21/merge", "OpenRAE/runtime", "contributor", True),
+            ("pull_request", "refs/pull/21/merge", "fork/runtime", "contributor", False),
+            ("pull_request", "refs/pull/21/merge", "OpenRAE/runtime", "dependabot[bot]", False),
+            ("push", "refs/heads/dev", "", "contributor", True),
+            ("push", "refs/heads/main", "", "contributor", True),
+            ("push", "refs/heads/feature", "", "contributor", False),
+            ("workflow_dispatch", "refs/heads/dev", "", "contributor", False),
+        ]
+        for event, ref, repository, actor, expected in routes:
+            values = {"github.event_name": event, "github.ref": ref,
+                      "github.event.pull_request.head.repo.full_name": repository,
+                      "github.repository": "OpenRAE/runtime", "github.actor": actor}
+            with self.subTest(event=event, ref=ref, repository=repository, actor=actor):
+                self.assertEqual(self.condition_passes(scan, values), expected)
+                self.assertEqual(self.expression_passes(required, values), expected)
+                for outcome in ["success", "skipped", "cancelled", "failure", "", "timed_out"]:
+                    with self.subTest(outcome=outcome):
+                        result = subprocess.run(
+                            ["bash", "-e", "-c", script], capture_output=True, check=False,
+                            env={"SONAR_REQUIRED": str(expected).lower(), "SONAR_OUTCOME": outcome})
+                        self.assertEqual(result.returncode == 0,
+                                         outcome == ("success" if expected else "skipped"))
+
+    def test_only_sonar_scan_can_read_a_secret(self):
+        readers = []
+        for path in (ROOT / ".github/workflows").glob("*.yml"):
+            workflow = path.read_text()
+            self.assertNotIn("pull_request_target", workflow)
+            job = None
+            for line in workflow.splitlines():
+                match = re.fullmatch(r"  ([a-z][a-z-]*):", line)
+                if match:
+                    job = match[1]
+                if re.search(r"\bsecrets(?:\.|\[|\s*:)", line):
+                    readers.append((path.name, job, line.strip()))
+        self.assertEqual(readers, [("ci.yml", "sonar-scan", "SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}")])
+
+    def test_verify_requires_sonar_success_on_every_event(self):
+        gate = self.release_job("ci.yml", "verify")
+        self.assertIn("if: always()", gate)
+        self.assertIn("SONAR: ${{ needs.sonar.result }}", gate)
+        script = textwrap.dedent(gate.split("        run: |\n", 1)[1])
+        for event in ["pull_request", "push", "workflow_dispatch"]:
+            for outcome in ["success", "skipped", "cancelled", "failure", ""]:
+                with self.subTest(event=event, outcome=outcome):
+                    result = subprocess.run(
+                        ["bash", "-e", "-c", script], capture_output=True, check=False,
+                        env={"PLAN": "success", "CHECKS": "success", "SONAR": outcome, "FUZZ": "success",
+                             "EVENT_NAME": event, "RELEASE_BUILD": "success", "RELEASE_ADMIT": "success"})
+                    self.assertEqual(result.returncode == 0, outcome == "success")
+
+    def test_fuzz_runs_separately_on_each_ci_event(self):
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        fuzz = self.release_job("ci.yml", "fuzz")
+        self.assertIn("run: make fuzz-ci", fuzz)
+        self.assertNotRegex(fuzz, r"(?m)^    (?:if|needs):")
+        self.assertNotIn("make fixtures", fuzz)
+        self.assertIn("--verify-go-archive", fuzz)
+        self.assertIn("if: always()", fuzz)
+        self.assertIn("path: .tools/fuzz", fuzz)
+        self.assertIn("include-hidden-files: true", fuzz)
+        self.assertIn("if-no-files-found: error", fuzz)
+        self.assertEqual(ci.count("run: make fuzz-ci"), 1)
+        self.assertNotIn("make fuzz-ci", self.release_job("ci.yml", "runtime-checks"))
+
+    def test_pr_guards_run_apart_from_ci(self):
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        self.assertNotIn("edited", ci)
+        for name, job, permissions in [
+            ("pr-title-lint", "title-guard", ["contents", "pull-requests"]),
+            ("pr-body-policy", "body-guard", ["contents", "issues", "pull-requests"]),
+        ]:
+            workflow = (ROOT / ".github/workflows" / (name + ".yml")).read_text()
+            self.assertNotIn(job, ci)
+            self.assertIn("types: [opened, edited, synchronize, reopened]", workflow)
+            self.assertIn("branches: [dev, main]", workflow)
+            self.assertIn("merge_group:\n    types: [checks_requested]", workflow)
+            self.assertIn("group: " + name + "-${{ github.event.pull_request.number || github.ref }}", workflow)
+            self.assertIn("cancel-in-progress: true", workflow)
+            for permission in permissions:
+                self.assertIn("  " + permission + ": read", workflow)
+            guard = self.release_job(name + ".yml", job)
+            self.assertIn("jq -e '.pull_request'", guard)
+            self.assertIn("gh api", guard)
+            self.assertNotIn("actions/checkout", guard)
+
+    def test_only_pull_request_ci_runs_cancel_previous_runs(self):
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        concurrency = ci.split("\nconcurrency:\n", 1)[1].split("\njobs:", 1)[0]
+        self.assertIn("group: ci-${{ github.ref }}", concurrency)
+        expression = re.search(r"cancel-in-progress: \$\{\{ (.*?) \}\}", concurrency)[1]
+        for event in ["pull_request", "push", "workflow_dispatch", "merge_group"]:
+            self.assertEqual(self.expression_passes(expression, {"github.event_name": event}),
+                             event == "pull_request")
+
+    def test_scorecard_uses_the_sdl_pins_and_permissions(self):
+        workflow = (ROOT / ".github/workflows/scorecard.yml").read_text()
+        self.assertIn("branch_protection_rule:", workflow)
+        self.assertIn('cron: "17 3 * * 1"', workflow)
+        self.assertIn("branches: [main]", workflow)
+        self.assertNotIn("paths-ignore", workflow)
+        self.assertIn("permissions: {}", workflow)
+        for permission in ["contents: read", "security-events: write", "id-token: write"]:
+            self.assertIn(permission, workflow)
+        for action in ["step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab",
+                       "ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5",
+                       "github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c"]:
+            self.assertIn(action, workflow)
+
+    def test_dependabot_targets_dev_and_keeps_governed_pins(self):
+        config = (ROOT / ".github/dependabot.yml").read_text()
+        updates = config.split("  - package-ecosystem: ")[1:]
+        self.assertEqual(len(updates), 3)
+        expected = [("github-actions", "/"), ("gomod", "/implementations/go"),
+                    ("gomod", "/implementations/tooling/go")]
+        for update, (ecosystem, directory) in zip(updates, expected):
+            self.assertTrue(update.startswith('"' + ecosystem + '"\n'))
+            self.assertIn('directory: "' + directory + '"', update)
+            self.assertIn('target-branch: "dev"', update)
+            self.assertIn('interval: "weekly"', update)
+            self.assertIn("open-pull-requests-limit: 5", update)
+            self.assertIn('patterns: ["*"]', update)
+            if ecosystem == "gomod":
+                self.assertIn('update-types: ["minor", "patch"]', update)
+                self.assertIn('dependency-name: "github.com/OpenRAE/rae*"', update)
 
 
 if __name__ == "__main__":

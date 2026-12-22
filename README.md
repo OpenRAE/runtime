@@ -20,4 +20,5 @@ See [the control plane guide](docs/public/guides/control-plane.md) and [the arch
 For local checks, see [Contribute](CONTRIBUTING.md).
 
 The [extraction record](docs/extraction.md) identifies the source and test inputs.
+The [release reference](docs/explain/reference/go-release.md) describes the six files and dry run.
 Publication stays disabled until [the coordinated Go launch](https://github.com/OpenRAE/rae/issues/1804).

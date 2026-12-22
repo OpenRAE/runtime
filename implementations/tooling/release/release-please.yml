@@ -1,0 +1,15 @@
+# Prepared for OpenRAE/rae#1804. The first version and launch settings are unset.
+name: Prepare runtime release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  release-please:
+    if: false && github.repository == 'OpenRAE/runtime'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7
+        with:
+          config-file: implementations/tooling/release/release-please-config.json
+          manifest-file: implementations/tooling/release/manifest.json

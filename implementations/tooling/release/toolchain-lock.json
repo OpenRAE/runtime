@@ -1,0 +1,32 @@
+{
+  "go": {
+    "version": "go1.27.5",
+    "filename": "go1.27.5.linux-amd64.tar.gz",
+    "size": 70771336,
+    "sha256": "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91",
+    "source": "https://go.dev/dl/?mode=json&include=all"
+  },
+  "modules": {
+    "arch": {
+      "path": "github.com/OpenRAE/rae/implementations/tooling/go",
+      "version": "v0.0.0-20261104214245-9b3146bf4d8a",
+      "sum": "h1:b3fRUlAnJ+aXtr0uxeIHT+3zkgcVqitharcBc+Qo040=",
+      "go_mod_sum": "h1:dCBUt3VT2EWEpuQLFOD61PRPL1HTY6jB48Z2U5iZddk=",
+      "source": "https://sum.golang.org/lookup/github.com/!open!r!a!e/rae/implementations/tooling/go@v0.0.0-20261104214245-9b3146bf4d8a"
+    },
+    "rae": {
+      "path": "github.com/OpenRAE/rae/implementations/tooling/go",
+      "version": "v0.0.0-20261218230446-67d84de8d173",
+      "sum": "h1:us12+GdtRI7k8hrufrrUkdBYxOE4gKDC03wcoMimc1o=",
+      "go_mod_sum": "h1:1P4bpXQqI2/mCnFFmpnZBnoF2qNVM+SGvk2GIN/G3u0=",
+      "source": "https://sum.golang.org/lookup/github.com/!open!r!a!e/rae/implementations/tooling/go@v0.0.0-20261218230446-67d84de8d173"
+    },
+    "gitleaks": {
+      "path": "github.com/zricethezav/gitleaks/v8",
+      "version": "v8.30.1",
+      "sum": "h1:PmEvCfVI7ti9dV3s5aMZUY7sS2GxRvG3yzih7E+cS3w=",
+      "go_mod_sum": "h1:rTDwxRjufMKAkhTI/Mijd07nday1yOhf9qywjwz5Irw=",
+      "source": "https://sum.golang.org/lookup/github.com/zricethezav/gitleaks/v8@v8.30.1"
+    }
+  }
+}

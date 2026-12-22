@@ -48,7 +48,13 @@ Production defaults and tests of deadline refusals stay unchanged.
 The runtime observer is `github.com/OpenRAE/runtime/implementations/go/internal/runtime/crossingobserve`.
 The original RAE proof tools and published observations keep their original identities.
 Use the runtime revision for new observer builds.
-The [verification and release work](https://github.com/OpenRAE/runtime/issues/14) owns paired verification with the canonical proof tools.
+The [verification and release work](https://github.com/OpenRAE/runtime/issues/14) adds mapping-only paired evidence.
+The full upstream machine check still requires the RAE observer package and a common revision.
+Mapping success supplies no proof of equivalence.
+The private tooling module adapts release helpers under the [origin records](../THIRD_PARTY_NOTICES.md).
+It reads product files as data and has separate dependency locks.
+
+Issue 14 updates the indirect product dependency `github.com/grpc-ecosystem/grpc-gateway/v2` from `v2.22.0` to `v2.29.0` in `go.mod` and `go.sum` to fix GHSA-6gx8-r37x-4vw8.
 
 ## Before rehearsal
 

@@ -4,13 +4,17 @@ set -euo pipefail
 selection=$(cat)
 file=$(jq -er '.test_file | select(type == "string")' <<<"$selection")
 name=$(jq -er '.test_name | select(type == "string")' <<<"$selection")
-if [[ ! "$name" =~ ^Test[A-Za-z0-9_]+$ || "$file" != implementations/go/*_test.go || "$file" == *..* || ! -f "$file" ]]; then
+module=$(jq -er --arg file "$file" '
+  [.modules[].dir | select(. as $dir | $file | startswith($dir + "/"))] |
+  if length == 1 then .[0] else error("Select one modeled module") end
+' implementations/architecture.json)
+if [[ ! "$name" =~ ^Test[A-Za-z0-9_]+$ || "$file" != "$module/"*_test.go || "$file" == *..* || ! -f "$file" ]]; then
   echo 'Select an existing Go test file and one top-level TestName.' >&2
   exit 2
 fi
 resolved=$(realpath "$file")
-if [[ "$resolved" != "$(pwd)/implementations/go/"* ]]; then
-  echo 'The selected test must stay inside the runtime module.' >&2
+if [[ "$resolved" != "$(pwd)/$module/"* ]]; then
+  echo 'The selected test must stay inside its module.' >&2
   exit 2
 fi
 log=$(mktemp)

@@ -18,6 +18,10 @@
     {
       "dir": "implementations/go",
       "path": "github.com/OpenRAE/runtime/implementations/go"
+    },
+    {
+      "dir": "implementations/tooling/go",
+      "path": "github.com/OpenRAE/runtime/implementations/tooling/go"
     }
   ],
   "layers": [
@@ -257,6 +261,34 @@
         {
           "path": "github.com/google/go-cmp/cmp",
           "reason": "Comparison of full structures in tests, as the Google Go style decisions recommend."
+        }
+      ]
+    },
+    {
+      "name": "tooling",
+      "dir": "implementations/tooling/go",
+      "uses": [],
+      "doc": "Build and verify runtime release evidence.",
+      "external": [
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/base/fault",
+          "reason": "Classify release errors."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/go/base/ingress",
+          "reason": "Check bounded JSON input."
+        },
+        {
+          "path": "golang.org/x/mod",
+          "reason": "Read module files and check Go versions and sums."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/tooling/go/archive",
+          "reason": "Check and extract bounded release archives."
+        },
+        {
+          "path": "github.com/OpenRAE/rae/implementations/tooling/go/governance",
+          "reason": "Read pinned workflow action inputs."
         }
       ]
     }
@@ -598,6 +630,19 @@
         "implementations/go/runtime/store",
         "implementations/go/runtime/profile"
       ],
+      "design": "docs/architecture.md",
+      "api": {
+        "linux-amd64": [
+          "package main"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/tooling/go/cmd/releaseevidence",
+      "layer": "tooling",
+      "public": false,
+      "doc": "Private release command: identity, build, check, predicate, verify and separately authorized publication from retained files.",
+      "imports": [],
       "design": "docs/architecture.md",
       "api": {
         "linux-amd64": [
