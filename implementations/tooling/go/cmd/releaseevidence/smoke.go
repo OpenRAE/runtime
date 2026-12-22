@@ -25,7 +25,7 @@ func sandboxRun(ctx context.Context, binary string, args ...string) ([]byte, err
 	diag := &boundedOutput{limit: verifierLimit, cancel: cancel}
 	cmd.Stdout = out
 	cmd.Stderr = diag
-	if e := cmd.Run(); e != nil || out.overflow || diag.overflow || diag.Len() != 0 {
+	if cmd.Run() != nil || out.overflow || diag.overflow || diag.Len() != 0 {
 		return nil, refuse(smokeFailedCode)
 	}
 	return out.Bytes(), nil

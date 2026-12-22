@@ -53,10 +53,11 @@ func runIdentityUsing(ctx context.Context, args []string, stdout, stderr io.Writ
 	if err != nil {
 		return identityFailure(stderr, err)
 	}
-	if checkErr := json.NewEncoder(stdout).Encode(struct {
+	err = json.NewEncoder(stdout).Encode(struct {
 		Version string      `json:"version"`
 		SDL     sdlIdentity `json:"sdl"`
-	}{Version: version, SDL: identity}); checkErr != nil {
+	}{Version: version, SDL: identity})
+	if err != nil {
 		return 1
 	}
 	return 0

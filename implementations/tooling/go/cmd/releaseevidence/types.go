@@ -4,26 +4,27 @@ package main
 import "github.com/OpenRAE/rae/implementations/go/base/fault"
 
 const (
-	verifyOperation       = "verify"
-	runtimeRepository     = "OpenRAE/runtime"
-	githubIssuer          = "https://token.actions.githubusercontent.com"
-	predicateOperation    = "predicate"
-	gitBlob               = "blob"
-	gitMetadataName       = ".git"
-	evidenceLimit         = 4 * 1024 * 1024
-	verifierLimit         = 1024 * 1024
-	artifactLimit         = 512 * 1024 * 1024
-	pathUnsafeCode        = "release-path-unsafe"
-	profileInvalidCode    = "release-profile-invalid"
-	indexUnsupportedCode  = "admission-index-unsupported"
-	outputUnavailableCode = "release-output-unavailable"
+	verifyOperation         = "verify"
+	runtimeRepository       = "OpenRAE/runtime"
+	githubIssuer            = "https://token.actions.githubusercontent.com"
+	predicateOperation      = "predicate"
+	gitBlob                 = "blob"
+	gitMetadataName         = ".git"
+	evidenceLimit           = 4 * 1024 * 1024
+	verifierLimit           = 1024 * 1024
+	artifactLimit           = 512 * 1024 * 1024
+	pathUnsafeCode          = "release-path-unsafe"
+	profileInvalidCode      = "release-profile-invalid"
+	indexUnsupportedCode    = "admission-index-unsupported"
+	outputUnavailableCode   = "release-output-unavailable"
+	verifierUnavailableCode = "verifier-unavailable"
 )
 
 type releaseError struct{ Code string }
 
 func (e *releaseError) Error() string { return "release evidence refused [" + e.Code + "]" }
 func (e *releaseError) Category() fault.Category {
-	if e.Code == "verifier-unavailable" || e.Code == outputUnavailableCode {
+	if e.Code == verifierUnavailableCode || e.Code == outputUnavailableCode {
 		return fault.Operational
 	}
 	return fault.EvidenceIntegrity

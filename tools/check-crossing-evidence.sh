@@ -5,13 +5,14 @@ crossing_revision=67d84de8d17366c0b25d124ef85662d6ccd7f2bf
 crossing_version=v0.0.0-20261218230446-67d84de8d173
 crossing_module=github.com/OpenRAE/rae/implementations/tooling/go
 crossing_cache=.tools/inputs.git
-crossing_digest() { sha256sum "$1" | cut -d ' ' -f1; }
+crossing_digest() { local file=$1; sha256sum "$file" | cut -d ' ' -f1; }
 check_crossing_report() {
+    local report=$1
     jq -e '
       .version == 1 and (.cases | keys) == ["native-status-denied","native-status-unsupported"] and
       all(.cases[]; .events == [] and .carrier_issues == [] and
           .runtime_safety_issues == [] and .initial_issues == [])
-    ' "$1" >/dev/null
+    ' "$report" >/dev/null
 }
 check_crossing_sources() {
     local root=$1 output=$2 name expected actual
@@ -24,10 +25,10 @@ check_crossing_sources() {
     for name in "${paths[@]}" \
         contracts/profiles/behavioral-relation/participant-crossing{,-multi-operation}-dpbb-finite-v1.json \
         contracts/concept-authority/history/behavioral-relations-v1-rev8.json; do
-        test -f "$root/$name" && test ! -L "$root/$name" || return 1
+        [[ -f "$root/$name" && ! -L "$root/$name" ]] || return 1
         expected=$(git -C "$crossing_cache" show "$crossing_revision:$name" | sha256sum | cut -d ' ' -f1) || return 1
         actual=$(crossing_digest "$root/$name") || return 1
-        test "$actual" = "$expected" || return 1
+        [[ "$actual" = "$expected" ]] || return 1
         pins=$(jq -c --arg name "$name" --arg hash "sha256:$actual" '. + {($name):$hash}' <<<"$pins")
     done
     # sourcePins excludes the profiles and catalog; their bytes were checked above.
@@ -53,7 +54,7 @@ check_crossing_mapping() {
       .backend_conformance == "not-established" and (.limitations | length) == 4
     ' "$stage/manifest.json" >/dev/null || return 1
     while IFS=$'\t' read -r name expected; do
-        test "$expected" = "sha256:$(crossing_digest "$models/$name")" || return 1
+        [[ "$expected" = "sha256:$(crossing_digest "$models/$name")" ]] || return 1
     done < <(jq -r '.artifact_digests | to_entries[] | [.key,.value] | @tsv' "$models/manifest.json")
     jq -e '
       keys == ["native-status-denied","native-status-unsupported"] and
@@ -64,13 +65,13 @@ check_crossing_mapping() {
     ' "$stage/cases.json" >/dev/null || return 1
     # Exact canonical case results at the reviewed tool pin. This preserves
     # gaps, incompatibilities, bindings, counters and the explicit non-claims.
-    test "$(jq -cS . "$stage/cases.json" | sha256sum | cut -d ' ' -f1)" = \
-        575f3298d91448a34e1873db62266ddfda249a2d25419b3410e4df41bff2806b
+    [[ "$(jq -cS . "$stage/cases.json" | sha256sum | cut -d ' ' -f1)" = \
+        "575f3298d91448a34e1873db62266ddfda249a2d25419b3410e4df41bff2806b" ]]
 }
 run_crossing_evidence() (
     cd "$(dirname "${BASH_SOURCE[0]}")/.."
     export GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS=-mod=readonly CGO_ENABLED=0
-    test "$(go env GOVERSION)" = go1.27.5
+    [[ "$(go env GOVERSION)" = "go1.27.5" ]]
     mkdir -p .tools
     local work
     work=$(mktemp -d "$PWD/.tools/crossing-evidence.XXXXXXXX")
@@ -86,12 +87,12 @@ run_crossing_evidence() (
     local module_dir locks
     module_dir=$(jq -er .Dir "$work/tool-module.json")
     locks=$(sha256sum "$module_dir/go.mod" "$module_dir/go.sum" implementations/go/go.mod implementations/go/go.sum)
-    test "$(go -C "$module_dir" mod edit -json | jq '.Replace | length')" = 0
-    test "$(go -C implementations/go mod edit -json | jq '.Replace | length')" = 0
+    [[ "$(go -C "$module_dir" mod edit -json | jq '.Replace | length')" = "0" ]]
+    [[ "$(go -C implementations/go mod edit -json | jq '.Replace | length')" = "0" ]]
     go -C "$module_dir" mod verify > "$work/tool-module-verify.txt"
     go -C "$module_dir" build -o "$work/bin/crossingcheck" ./cmd/crossingcheck
     go -C implementations/go build -o "$work/bin/crossingobserve" ./internal/runtime/crossingobserve
-    test "$locks" = "$(sha256sum "$module_dir/go.mod" "$module_dir/go.sum" implementations/go/go.mod implementations/go/go.sum)"
+    [[ "$locks" = "$(sha256sum "$module_dir/go.mod" "$module_dir/go.sum" implementations/go/go.mod implementations/go/go.sum)" ]]
     printf '%s\n' "$locks" > "$work/module-locks.sha256"
     go version > "$work/compiler.txt"
     go version -m "$work/bin/crossingcheck" > "$work/tool-build.txt"
@@ -123,6 +124,6 @@ run_crossing_evidence() (
     trap - EXIT
 )
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-    test "$#" = 0 || exit 2
+    [[ "$#" = "0" ]] || exit 2
     run_crossing_evidence
 fi

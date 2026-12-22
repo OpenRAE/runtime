@@ -25,7 +25,7 @@ JSON
 test_mapping() {
     # The fixture selection uses its own destination. It cannot replace CI inputs.
     FIXTURES_DIR="$test_dir/fixtures" bash tools/fixtures.sh
-    test -f "$test_dir/fixtures/contracts/profiles/behavioral-relation/participant-crossing-dpbb-finite-v1.json"
+    [[ -f "$test_dir/fixtures/contracts/profiles/behavioral-relation/participant-crossing-dpbb-finite-v1.json" ]]
     check_crossing_sources "$test_dir/fixtures" "$test_dir/source-digests.json"
     printf '\n' >> "$test_dir/fixtures/specs/formal/participant-semantics/information-flow-control.md"
     refuse check_crossing_sources "$test_dir/fixtures" "$test_dir/changed.json"

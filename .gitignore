@@ -37,3 +37,4 @@ go.work.sum
 
 # Local command replay builds
 .cache/
+__pycache__/

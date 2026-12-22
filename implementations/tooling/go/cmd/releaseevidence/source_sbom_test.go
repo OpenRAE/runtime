@@ -56,7 +56,7 @@ func TestRuntimeExactTree(t *testing.T) {
 	if baselineErr != nil {
 		t.Fatal(baselineErr)
 	}
-	if raw := archiveTestMember(t, baseline, p.ModuleDir+"/hidden.txt"); raw != nil {
+	if archiveTestMember(t, baseline, p.ModuleDir+"/hidden.txt") != nil {
 		t.Fatal("export-ignore negative fixture did not take effect")
 	}
 	if raw := archiveTestMember(t, baseline, p.ModuleDir+"/value.txt"); string(raw) == "$Format:%H$\n" || len(raw) == 0 {

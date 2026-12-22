@@ -90,14 +90,15 @@ func fixtureGH(name string, args []string) int {
 	if err != nil {
 		return 1
 	}
-	if checkErr := publisherFixtureWrite(name, data); checkErr != nil {
+	if publisherFixtureWrite(name, data) != nil {
 		return 1
 	}
 	return code
 }
 
 func fixtureJSONOutput(value any) int {
-	if checkErr := json.NewEncoder(os.Stdout).Encode(value); checkErr != nil {
+	err := json.NewEncoder(os.Stdout).Encode(value)
+	if err != nil {
 		return 1
 	}
 	return 0

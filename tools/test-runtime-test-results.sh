@@ -35,5 +35,5 @@ test_missing_service() {
   done
 }
 test_live_fixtures() { fixture; check; }
-if [[ $# == 0 ]]; then set -- test_missing_service test_live_fixtures; fi
+if [[ $# == "0" ]]; then set -- test_missing_service test_live_fixtures; fi
 for case_name in "$@"; do "$case_name"; echo "PASS $case_name"; done

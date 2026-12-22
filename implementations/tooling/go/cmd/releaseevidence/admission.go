@@ -137,7 +137,8 @@ func protectedOperationUsing(ctx context.Context, opts options, id releaseIdenti
 	if err = checkProducers(ctx, id, run); err != nil {
 		return err
 	}
-	if err = verifyAttestedAssets(ctx, opts, id, index, assets, predicate, p, run); err != nil {
+	expected := attestationExpectation{identity: id, profile: p, predicate: predicate}
+	if err = verifyAttestedAssets(ctx, opts, index, assets, expected, run); err != nil {
 		return err
 	}
 	// Detect replacement during the verifier calls before writing authority.
@@ -202,7 +203,7 @@ func copyGitLock(ctx context.Context, opts options, root *os.Root, moduleDir, na
 	}
 	fields := strings.Fields(string(tree))
 	if len(fields) != 4 || fields[0] != "100644" || fields[1] != gitBlob || fields[3] != name {
-		return refuse("release-source-unavailable")
+		return refuse(sourceUnavailableCode)
 	}
 	data, e := execute(ctx, "git", opts.candidate, []string{"cat-file", gitBlob, fields[2]}, releaseEnvironment(false), evidenceLimit)
 	if e != nil {
@@ -241,7 +242,13 @@ func readCheckedIndex(root *os.Root, id releaseIdentity, p releaseProfile, polic
 	return index, nil
 }
 
-func verifyAttestedAssets(ctx context.Context, opts options, id releaseIdentity, index releaseIndex, assets []asset, predicate any, p releaseProfile, run func(context.Context, []string) ([]byte, error)) error {
+type attestationExpectation struct {
+	identity  releaseIdentity
+	profile   releaseProfile
+	predicate any
+}
+
+func verifyAttestedAssets(ctx context.Context, opts options, index releaseIndex, assets []asset, expected attestationExpectation, run func(context.Context, []string) ([]byte, error)) error {
 	for _, a := range assets {
 		directory := opts.evidence
 		for _, s := range index.Subjects {
@@ -249,11 +256,11 @@ func verifyAttestedAssets(ctx context.Context, opts options, id releaseIdentity,
 				directory = opts.dist
 			}
 		}
-		data, e := run(ctx, verifyArguments(filepath.Join(directory, a.Filename), id))
+		data, e := run(ctx, verifyArguments(filepath.Join(directory, a.Filename), expected.identity))
 		if e != nil {
 			return e
 		}
-		if e = verifyStatement(data, id, a, predicate, p); e != nil {
+		if e = verifyStatement(data, expected.identity, a, expected.predicate, expected.profile); e != nil {
 			return e
 		}
 	}

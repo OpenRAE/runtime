@@ -10,7 +10,7 @@ fi
 if ! git -C "$cache" cat-file -e "$revision^{commit}" 2>/dev/null; then
     git -C "$cache" fetch --no-tags --depth=1 https://github.com/OpenRAE/rae.git "$revision"
 fi
-test "$(git -C "$cache" rev-parse "$revision:contracts")" = 7f8d53f24ab48bfe1801fee04cfb5908dc71d97a
+[[ "$(git -C "$cache" rev-parse "$revision:contracts")" = "7f8d53f24ab48bfe1801fee04cfb5908dc71d97a" ]]
 inputs=(
     contracts/{fixtures,schemas,realization-envelopes}
     implementations/go/{contract/{admission,runtime},processor,processor/{realization,trial},internal/parity}/testdata
@@ -27,7 +27,7 @@ while IFS= read -r name; do
 done < <(git -C "$cache" ls-tree -r --name-only "$revision" -- implementations/tooling/go/cmd/crossingcheck/ | sed -n '/\.go$/p')
 destination=${FIXTURES_DIR:-.tools/fixtures}
 # A caller-supplied directory must be new. Never delete a caller's files.
-if [[ "$destination" != .tools/fixtures && -e "$destination" ]]; then
+if [[ "$destination" != ".tools/fixtures" && -e "$destination" ]]; then
     echo 'Fixture output already exists.' >&2
     exit 1
 fi
@@ -38,13 +38,13 @@ git -C "$cache" archive "$revision" -- "${inputs[@]}" | tar -xf - -C "$work"
 expected=$(git -C "$cache" ls-tree -r --format='%(objectname)' "$revision" -- "${inputs[@]}")
 actual=$(
     while IFS= read -r name; do
-        test -f "$work/$name" && test ! -L "$work/$name" || exit 1
+        [[ -f "$work/$name" && ! -L "$work/$name" ]] || exit 1
         printf '%s\n' "$work/$name"
     done < <(git -C "$cache" ls-tree -r --name-only "$revision" -- "${inputs[@]}") |
         git hash-object --no-filters --stdin-paths
 )
-test "$actual" = "$expected"
-if [[ "$destination" == .tools/fixtures ]]; then
+[[ "$actual" = "$expected" ]]
+if [[ "$destination" == ".tools/fixtures" ]]; then
     rm -rf -- .tools/fixtures
 fi
 mv "$work" "$destination"

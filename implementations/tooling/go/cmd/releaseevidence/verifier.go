@@ -16,6 +16,8 @@ const provenanceType = "https://slsa.dev/provenance/v1"
 const githubURLPrefix = "https://github.com/"
 const runIdentityMismatchCode = "admission-run-identity-mismatch"
 
+const verifierNoAttestationCode = "verifier-no-attestation"
+
 func sourceRef(id releaseIdentity) string { _, ref, _ := strings.Cut(id.WorkflowRef, "@"); return ref }
 func invocation(id releaseIdentity) string {
 	return githubURLPrefix + id.Repository + "/actions/runs/" + id.RunID + "/attempts/" + id.RunAttempt
@@ -134,7 +136,7 @@ func parseVerifier(data []byte, id releaseIdentity) (verifierAttestation, error)
 	_, err := ingress.Parse(data, ingress.Limits{MaxBytes: verifierLimit, MaxDepth: 512}, ingress.Array)
 	if err != nil {
 		if parse, ok := errors.AsType[*ingress.Error](err); ok && parse.Code == ingress.InvalidRoot {
-			return verifierAttestation{}, refuse("verifier-no-attestation")
+			return verifierAttestation{}, refuse(verifierNoAttestationCode)
 		}
 		return verifierAttestation{}, refuse("verifier-output-unparsable")
 	}
@@ -142,7 +144,7 @@ func parseVerifier(data []byte, id releaseIdentity) (verifierAttestation, error)
 		VerificationResult verifierAttestation `json:"verificationResult"`
 	}
 	if json.Unmarshal(data, &entries) != nil || len(entries) == 0 {
-		return verifierAttestation{}, refuse("verifier-no-attestation")
+		return verifierAttestation{}, refuse(verifierNoAttestationCode)
 	}
 	var selected verifierAttestation
 	matches := 0
@@ -153,7 +155,7 @@ func parseVerifier(data []byte, id releaseIdentity) (verifierAttestation, error)
 			return verifierAttestation{}, err
 		}
 		if observed.Statement == nil {
-			return verifierAttestation{}, refuse("verifier-no-attestation")
+			return verifierAttestation{}, refuse(verifierNoAttestationCode)
 		}
 		if observed.Signature.Certificate["runInvocationURI"] == invocation(id) {
 			selected = observed

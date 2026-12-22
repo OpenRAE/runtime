@@ -14,7 +14,7 @@ setup() {
   git -C "$work/tree" add implementations
 }
 check() { bash "$root/tools/check-module-inventory.sh" "$work/tree" "$work/targets.json" "$work/osv.json"; }
-refuse() { if check > "$work/out" 2>&1; then echo "Expected inventory refusal: $1" >&2; return 1; fi; }
+refuse() { local reason=$1; if check > "$work/out" 2>&1; then echo "Expected inventory refusal: $reason" >&2; return 1; fi; }
 test_both_modules() {
   setup
   cp "$work/targets.json" "$work/osv.json"

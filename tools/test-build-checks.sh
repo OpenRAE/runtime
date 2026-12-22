@@ -30,11 +30,11 @@ test_tool_sum() {
   cat > "$work/bin/go" <<'WRAPPER'
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ ${1:-} == mod && ${2:-} == download ]]; then
+if [[ ${1:-} == "mod" && ${2:-} == "download" ]]; then
   "$TOOL_REAL_GO" "$@" | jq --arg field "$TOOL_BAD_FIELD" '.[$field]="changed"'
 else
   for arg in "$@"; do
-    if [[ $arg == build ]]; then
+    if [[ $arg == "build" ]]; then
       touch "$TOOL_BUILD_SENTINEL"
       exit 97
     fi
@@ -45,7 +45,7 @@ WRAPPER
   chmod +x "$work/bin/go"
   for field in Path Version Sum GoModSum; do
     refuse env PATH="$work/bin:$PATH" TOOL_BAD_FIELD="$field" bash "$root/tools/build-checks.sh"
-    test ! -e "$TOOL_BUILD_SENTINEL" || { echo 'Build started before admission.' >&2; return 1; }
+    [[ ! -e "$TOOL_BUILD_SENTINEL" ]] || { echo 'Build started before admission.' >&2; return 1; }
     grep -q 'Tool module admission failed.' "$work/out"
   done
   printf archive > "$work/go.tar.gz"
@@ -63,14 +63,14 @@ test_locked_build() {
   : > "$work/source/go.sum"
   printf 'package main\nfunc main() {}\n' > "$work/source/main.go"
   refuse locked_build "$work/source" -buildvcs=false -o "$work/tool" .
-  test ! -e "$work/tool"
+  [[ ! -e "$work/tool" ]]
   sed -i '/^replace /d' "$work/source/go.mod"
   locked_build "$work/source" -buildvcs=false -o "$work/tool" .
   "$work/tool"
   # Run the real build path with the cached, independently reviewed modules.
   bash "$root/tools/build-checks.sh"
   for tool in archcheck raesvet regressiontest golangci-lint gitleaks; do
-    test -x "$root/.tools/bin/$tool"
+    [[ -x "$root/.tools/bin/$tool" ]]
   done
 }
 for case_name in "$@"; do "$case_name"; echo "PASS $case_name"; done

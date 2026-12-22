@@ -19,9 +19,9 @@ check_go_archive() {
   local lock=$1 archive=$2 size sum
   size=$(jq -er '.go.size | select(type == "number" and . > 0)' "$lock") || return 1
   sum=$(jq -er '.go.sha256 | select(test("^[0-9a-f]{64}$"))' "$lock") || return 1
-  test -f "$archive" && test ! -L "$archive" &&
-    test "$(stat -c %s -- "$archive")" = "$size" &&
-    test "$(sha256sum -- "$archive" | cut -d' ' -f1)" = "$sum" || {
+  [[ -f "$archive" && ! -L "$archive" ]] &&
+    [[ "$(stat -c %s -- "$archive")" = "$size" ]] &&
+    [[ "$(sha256sum -- "$archive" | cut -d' ' -f1)" = "$sum" ]] || {
       echo 'Go archive admission failed.' >&2; return 1;
     }
 }
@@ -31,20 +31,20 @@ locked_build() {
   shift
   local before after
   # The source module owns its dependency locks. Do not select product locks.
-  test -f "$source/go.sum" || return 1
+  [[ -f "$source/go.sum" ]] || return 1
   before=$(sha256sum "$source/go.mod" "$source/go.sum") || return 1
   go mod edit -json "$source/go.mod" | jq -e '(.Replace // [] | length) == 0' >/dev/null || return 1
   go -C "$source" mod verify || return 1
   go -C "$source" build "$@" || return 1
   after=$(sha256sum "$source/go.mod" "$source/go.sum") || return 1
-  test "$before" = "$after" || { echo 'Tool locks changed.' >&2; return 1; }
+  [[ "$before" = "$after" ]] || { echo 'Tool locks changed.' >&2; return 1; }
 }
 
 build_checks() {
   local root=$PWD bin="$PWD/.tools/bin" lock="$PWD/implementations/tooling/release/toolchain-lock.json"
   local key record source_dir arch_dir rae_dir gitleaks_dir work
   export GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS=-mod=readonly
-  test "$(go env GOVERSION)" = "$(jq -er .go.version "$lock")" || {
+  [[ "$(go env GOVERSION)" = "$(jq -er .go.version "$lock")" ]] || {
     echo 'Go version differs from the reviewed version.' >&2; return 1;
   }
   mkdir -p "$bin"
@@ -75,9 +75,9 @@ build_checks() {
 }
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
-  if [[ ${1:-} == --verify-go-archive && $# == 2 ]]; then
+  if [[ ${1:-} == "--verify-go-archive" && $# == "2" ]]; then
     check_go_archive implementations/tooling/release/toolchain-lock.json "$2"
-  elif [[ $# == 0 ]]; then
+  elif [[ $# == "0" ]]; then
     build_checks
   else
     echo 'Use build-checks.sh [--verify-go-archive FILE].' >&2

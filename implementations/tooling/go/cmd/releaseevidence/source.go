@@ -12,9 +12,14 @@ import (
 
 // sourceArchive reads blobs, not git-archive output. Attributes, filters and
 // substitution rules cannot alter the selected object bytes.
+const (
+	sourceUnavailableCode = "release-source-unavailable"
+	noticesFilename       = "THIRD_PARTY_NOTICES.md"
+)
+
 func sourceArchive(ctx context.Context, repo, sha string, profile releaseProfile) ([]byte, error) {
 	if !regexp.MustCompile(`^[0-9a-f]{40}$`).MatchString(sha) {
-		return nil, refuse("release-source-unavailable")
+		return nil, refuse(sourceUnavailableCode)
 	}
 	root, err := openDirectory(repo)
 	if err != nil {
@@ -26,9 +31,9 @@ func sourceArchive(ctx context.Context, repo, sha string, profile releaseProfile
 	}
 	kind, err := git("cat-file", "-t", sha)
 	if err != nil || string(kind) != "commit\n" {
-		return nil, refuse("release-source-unavailable")
+		return nil, refuse(sourceUnavailableCode)
 	}
-	tree, err := git("ls-tree", "-rz", "--full-tree", sha, "--", profile.ModuleDir, "LICENSE", "THIRD_PARTY_NOTICES.md")
+	tree, err := git("ls-tree", "-rz", "--full-tree", sha, "--", profile.ModuleDir, licenseName, noticesFilename)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +60,7 @@ func sourceEntry(entry string, profile releaseProfile, seen map[string]bool) (st
 	if !fs.ValidPath(name) || strings.Contains(name, "\\") || seen[name] {
 		return "", "", 0, refuse(archiveInvalidCode)
 	}
-	if !strings.HasPrefix(name, profile.ModuleDir+"/") && name != "LICENSE" && name != "THIRD_PARTY_NOTICES.md" {
+	if !strings.HasPrefix(name, profile.ModuleDir+"/") && name != licenseName && name != noticesFilename {
 		return "", "", 0, refuse(archiveInvalidCode)
 	}
 	for part := range strings.SplitSeq(name, "/") {
@@ -98,8 +103,8 @@ func writeSourceTree(tw *tar.Writer, tree string, profile releaseProfile, git fu
 			return err
 		}
 	}
-	if !seen["LICENSE"] || !seen["THIRD_PARTY_NOTICES.md"] || !seen[profile.ModuleDir+"/go.mod"] || !seen[profile.ModuleDir+"/go.sum"] {
-		return refuse("release-source-unavailable")
+	if !seen[licenseName] || !seen[noticesFilename] || !seen[profile.ModuleDir+"/go.mod"] || !seen[profile.ModuleDir+"/go.sum"] {
+		return refuse(sourceUnavailableCode)
 	}
 
 	return nil

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Emit the common selection only after all four inventories agree.
 set -euo pipefail
-if [[ $# != 3 ]]; then
+if [[ $# != "3" ]]; then
   echo 'Use check-module-inventory.sh ROOT VERIFICATION.json OSV.json.' >&2
   exit 2
 fi
@@ -12,6 +12,7 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 refuse() { echo 'Module inventory differs or contains an unsafe entry.' >&2; exit 1; }
 normalize() {
+  local inventory=$1
   jq -e '
     type == "array" and length > 0 and
     all(.[]; type == "object" and (keys == ["dir","path"]) and
@@ -19,8 +20,8 @@ normalize() {
       (.path | type == "string" and test("^[A-Za-z0-9._~/-]+$") and (contains("..") | not))) and
     (length == (map(.dir) | unique | length)) and
     (length == (map(.path) | unique | length))
-  ' "$1" >/dev/null || refuse
-  jq -S 'sort_by(.dir)' "$1"
+  ' "$inventory" >/dev/null || refuse
+  jq -S 'sort_by(.dir)' "$inventory"
 }
 jq -e '.modules' "$root/implementations/architecture.json" > "$work/model"
 normalize "$work/model" > "$work/expected"
@@ -33,11 +34,11 @@ cmp -s "$work/expected" "$work/osv" || refuse
 git -C "$root" ls-files --stage -z > "$work/index"
 while IFS= read -r -d '' entry; do
   path=${entry#*$'\t'}
-  [[ $path == go.mod || $path == */go.mod ]] || continue
+  [[ $path == "go.mod" || $path == */go.mod ]] || continue
   [[ $entry == "100644 "* || $entry == "100755 "* ]] || refuse
   [[ ${entry%%$'\t'*} == *' 0' ]] || refuse
   dir=${path%/go.mod}
-  [[ $path != go.mod && $dir =~ ^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$ ]] || refuse
+  [[ $path != "go.mod" && $dir =~ ^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$ ]] || refuse
   current=$root
   IFS=/ read -ra parts <<< "$path"
   for part in "${parts[@]}"; do

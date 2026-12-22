@@ -12,18 +12,23 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 )
 
+const (
+	corpusInvalidCode    = "release-corpus-invalid"
+	contractMismatchCode = "release-contract-mismatch"
+)
+
 func zipMember(file *zip.File, limit int64) ([]byte, error) {
 	if !file.Mode().IsRegular() || file.UncompressedSize64 > uint64(max(limit, 0)) {
-		return nil, refuse("release-corpus-invalid")
+		return nil, refuse(corpusInvalidCode)
 	}
 	r, err := file.Open()
 	if err != nil {
-		return nil, refuse("release-corpus-invalid")
+		return nil, refuse(corpusInvalidCode)
 	}
 	defer func() { _ = r.Close() }()
 	data, err := io.ReadAll(io.LimitReader(r, limit+1))
 	if err != nil || int64(len(data)) > limit {
-		return nil, refuse("release-corpus-invalid")
+		return nil, refuse(corpusInvalidCode)
 	}
 	return data, nil
 }
@@ -33,14 +38,14 @@ func checkCorpus(r *zip.Reader, prefix string, p sdlIdentity) error {
 	for _, f := range r.File {
 		if strings.HasPrefix(f.Name, prefix+"internal/contract/corpus/data/") {
 			if seen[f.Name] || !fs.ValidPath(f.Name) {
-				return refuse("release-corpus-invalid")
+				return refuse(corpusInvalidCode)
 			}
 			seen[f.Name] = true
 			pieces = append(pieces, f)
 		}
 	}
 	if len(pieces) == 0 || len(pieces) > 64 {
-		return refuse("release-corpus-invalid")
+		return refuse(corpusInvalidCode)
 	}
 	slices.SortFunc(pieces, func(a, b *zip.File) int { return strings.Compare(a.Name, b.Name) })
 	data, err := decodePieces(pieces)
@@ -52,7 +57,7 @@ func checkCorpus(r *zip.Reader, prefix string, p sdlIdentity) error {
 	}
 	corpus, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil || len(corpus.File) == 0 || len(corpus.File) > 16384 {
-		return refuse("release-corpus-invalid")
+		return refuse(corpusInvalidCode)
 	}
 	return checkContract(corpus, p)
 }
@@ -62,7 +67,7 @@ func checkContract(r *zip.Reader, p sdlIdentity) error {
 		return err
 	}
 	if len(schema) == 0 || len(publication) == 0 || digestBytes(schema) != p.SchemaSHA256 {
-		return refuse("release-contract-mismatch")
+		return refuse(contractMismatchCode)
 	}
 	// The publication path is relative to the RAE repository. The ZIP omits contracts/.
 	var entry struct {
@@ -71,10 +76,10 @@ func checkContract(r *zip.Reader, p sdlIdentity) error {
 		Stability  string `json:"stability"`
 	}
 	if _, parseErr := ingress.Parse(publication, ingress.Limits{MaxBytes: evidenceLimit, MaxDepth: 512}, ingress.Object); parseErr != nil {
-		return refuse("release-contract-mismatch")
+		return refuse(contractMismatchCode)
 	}
-	if err := decodeDocument(publication, &entry); err != nil || entry.ContractID != p.ContractID || entry.SchemaPath != "contracts/"+p.SchemaPath {
-		return refuse("release-contract-mismatch")
+	if decodeDocument(publication, &entry) != nil || entry.ContractID != p.ContractID || entry.SchemaPath != "contracts/"+p.SchemaPath {
+		return refuse(contractMismatchCode)
 	}
 	return nil
 }
@@ -88,11 +93,11 @@ func decodePieces(pieces []*zip.File) ([]byte, error) {
 		}
 		piece = bytes.TrimSuffix(piece, []byte("\n"))
 		if len(piece) > 262144 {
-			return nil, refuse("release-corpus-invalid")
+			return nil, refuse(corpusInvalidCode)
 		}
 		decoded, err := hex.DecodeString(string(piece))
 		if err != nil {
-			return nil, refuse("release-corpus-invalid")
+			return nil, refuse(corpusInvalidCode)
 		}
 		_, _ = data.Write(decoded)
 	}
@@ -104,7 +109,7 @@ func contractMembers(r *zip.Reader, p sdlIdentity) ([]byte, []byte, error) {
 	var publication, schema []byte
 	for _, f := range r.File {
 		if !fs.ValidPath(f.Name) || seen[f.Name] || !f.Mode().IsRegular() {
-			return nil, nil, refuse("release-corpus-invalid")
+			return nil, nil, refuse(corpusInvalidCode)
 		}
 		seen[f.Name] = true
 		if f.Name == "schema-publication/entries/"+p.ContractID+".json" || f.Name == p.SchemaPath {

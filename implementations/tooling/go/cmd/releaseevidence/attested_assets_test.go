@@ -33,9 +33,10 @@ func TestRuntimeAttestedAssetLoop(t *testing.T) {
 		t.Fatal(err)
 	}
 	predicate := releasePredicate(id, p.SDL, policy, "inventory")
+	expected := attestationExpectation{identity: id, profile: p, predicate: predicate}
 	for _, kind := range []string{"success", "middle-refusal", "wrong-directory", "wrong-subject"} {
 		t.Run(kind, func(t *testing.T) {
-			checkAttestedLoop(t, kind, opts, id, p, index, assets, predicate)
+			checkAttestedLoop(t, kind, opts, index, assets, expected)
 		})
 	}
 }
@@ -60,6 +61,7 @@ func TestRuntimeProtectedVerifyConsumer(t *testing.T) {
 		}
 	}
 	predicate := releasePredicate(id, p.SDL, policy, inventory)
+	expected := attestationExpectation{identity: id, profile: p, predicate: predicate}
 	for _, a := range assets {
 		t.Run("changed-"+a.Filename, func(t *testing.T) {
 			local := copyAttestedInputs(t, opts, assets)
@@ -75,14 +77,14 @@ func TestRuntimeProtectedVerifyConsumer(t *testing.T) {
 			path := filepath.Join(directory, a.Filename)
 			writeFixture(t, path, []byte("changed"))
 			t.Cleanup(func() { writeFixture(t, path, data) })
-			checkProtectedVerify(t, changedAttestedInput(a), local, id, p, policy, assets, predicate)
+			checkProtectedVerify(t, changedAttestedInput(a), local, policy, assets, expected)
 		})
 	}
 	for _, kind := range []string{"success", "producer", "signature", "subject", "predicate", "replacement"} {
 		t.Run(kind, func(t *testing.T) {
 			local := copyAttestedInputs(t, opts, assets)
 			t.Parallel()
-			checkProtectedVerify(t, kind, local, id, p, policy, assets, predicate)
+			checkProtectedVerify(t, kind, local, policy, assets, expected)
 		})
 	}
 }
@@ -97,13 +99,13 @@ func changedAttestedInput(a asset) string {
 	return "changed-evidence"
 }
 
-func checkAttestedLoop(t *testing.T, kind string, opts options, id releaseIdentity, p releaseProfile, index releaseIndex, assets []asset, predicate any) {
+func checkAttestedLoop(t *testing.T, kind string, opts options, index releaseIndex, assets []asset, expected attestationExpectation) {
 	t.Helper()
-	f := &attestationFixture{t: t, opts: opts, id: id, assets: assets, predicate: predicate, kind: kind}
+	f := &attestationFixture{t: t, opts: opts, id: expected.identity, assets: assets, predicate: expected.predicate, kind: kind}
 	if kind == "wrong-directory" {
 		index.Subjects = nil
 	}
-	err := verifyAttestedAssets(t.Context(), opts, id, index, assets, predicate, p, f.runAsset)
+	err := verifyAttestedAssets(t.Context(), opts, index, assets, expected, f.runAsset)
 	switch kind {
 	case "success":
 		if err != nil || f.calls != 6 {
@@ -195,12 +197,12 @@ func (f *attestationFixture) run(ctx context.Context, args []string) ([]byte, er
 	return json.Marshal(map[string]any{"total_count": len(jobs), "jobs": jobs})
 }
 
-func checkProtectedVerify(t *testing.T, kind string, opts options, id releaseIdentity, p releaseProfile, policy map[string]string, assets []asset, predicate any) {
+func checkProtectedVerify(t *testing.T, kind string, opts options, policy map[string]string, assets []asset, expected attestationExpectation) {
 	t.Helper()
 	local := opts
 	local.admission = filepath.Join(t.TempDir(), "admission.json")
-	f := &attestationFixture{t: t, opts: opts, id: id, assets: assets, predicate: predicate, kind: kind}
-	err := protectedOperationUsing(t.Context(), local, id, p, policy, f.run)
+	f := &attestationFixture{t: t, opts: opts, id: expected.identity, assets: assets, predicate: expected.predicate, kind: kind}
+	err := protectedOperationUsing(t.Context(), local, expected.identity, expected.profile, policy, f.run)
 	if kind != "success" {
 		want := map[string]string{"producer": "admission-producer-unavailable", "signature": "fixture-signature-refused", "subject": "admission-subject-digest-mismatch", "predicate": runIdentityMismatchCode, "replacement": "admission-evidence-digest-mismatch", "changed-subject": "admission-subject-digest-mismatch", "changed-evidence": "admission-evidence-digest-mismatch", "changed-index": "evidence-index-unparsable"}[kind]
 		if failureCode(err) != want || !refusalOutputAbsent(t, local.admission) {
@@ -216,7 +218,7 @@ func checkProtectedVerify(t *testing.T, kind string, opts options, id releaseIde
 	if err = json.Unmarshal(data, &record); err != nil {
 		t.Fatal(err)
 	}
-	if record.Release != id || record.SDL != p.SDL || !slices.Equal(record.Assets, assets) {
+	if record.Release != expected.identity || record.SDL != expected.profile.SDL || !slices.Equal(record.Assets, assets) {
 		t.Fatal("wrong admission")
 	}
 	entries, err := os.ReadDir(filepath.Dir(local.admission))

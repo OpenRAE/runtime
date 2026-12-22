@@ -24,6 +24,15 @@ A change to the expected module sum requires review before use.
 Reuse the public RAE packages for faults, input limits, archive checks and workflow action pins.
 Use `x/mod` for Go file syntax, versions and sums.
 Use the standard library for process control, hashes, ZIP files and build information.
+Run Git at `/usr/bin/git` and GitHub CLI at `/usr/bin/gh`.
+For each tool process, resolve Go once from the configured PATH.
+Require an absolute path and resolve its links before use.
+Require a regular executable file. Reject a file with write access for its group or all users.
+Reject a directory with write access for all users.
+Permit group write access to directories and a linked Go executable.
+This permits the CI toolchain in `$RUNNER_TEMP/go/bin`.
+Execute Go at the checked path. Give each tool process only that directory and `/usr/bin:/bin` in PATH.
+Use the existing `verifier-unavailable` refusal when Go is not safe or available.
 The command has no exported Go API.
 The [model](../../implementations/architecture.json) declares both modules and all permitted imports.
 The [architecture view](../architecture.md) contains the inline API commitment.

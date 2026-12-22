@@ -306,7 +306,7 @@ func TestRuntimeProcessOverflow(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", t.TempDir())
-	if _, err := execute(t.Context(), "git", "", nil, releaseEnvironment(false), 100); failureCode(err) != "verifier-unavailable" {
+	if _, err := execute(t.Context(), "go", "", nil, releaseEnvironment(false), 100); failureCode(err) != "verifier-unavailable" {
 		t.Fatal("wrong executable refusal", err)
 	}
 }

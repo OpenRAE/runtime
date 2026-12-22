@@ -147,7 +147,7 @@ func executePublication(ctx context.Context, dir string, env []string) error {
 		return refuse("verifier-output-oversized")
 	}
 	if child.Err() != nil {
-		return refuse("verifier-unavailable")
+		return refuse(verifierUnavailableCode)
 	}
 	if err != nil {
 		return refuse("verifier-rejected")

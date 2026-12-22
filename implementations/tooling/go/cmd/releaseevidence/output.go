@@ -61,10 +61,10 @@ func writeNew(root *os.Root, name string, data []byte) error {
 	if _, checkErr := file.Write(data); checkErr != nil {
 		return refuse(outputUnavailableCode)
 	}
-	if checkErr := file.Sync(); checkErr != nil {
+	if file.Sync() != nil {
 		return refuse(outputUnavailableCode)
 	}
-	if checkErr := file.Close(); checkErr != nil {
+	if file.Close() != nil {
 		return refuse(outputUnavailableCode)
 	}
 	ok = true

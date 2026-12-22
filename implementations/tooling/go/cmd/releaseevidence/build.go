@@ -26,6 +26,8 @@ type outputDirectory struct {
 	name         string
 }
 
+const buildInfoInvalidCode = "release-build-info-invalid"
+
 func reserveOutput(name string) (*outputDirectory, error) {
 	parent, err := openDirectory(filepath.Dir(name))
 	if err != nil {
@@ -261,10 +263,10 @@ func (build *artifactBuild) inspect() error {
 	var err error
 	build.result.info, err = buildinfo.ReadFile(build.binary)
 	if err != nil {
-		return refuse("release-build-info-invalid")
+		return refuse(buildInfoInvalidCode)
 	}
 	if build.result.info.Path != build.profile.ModulePath+"/cmd/"+build.profile.Binary {
-		return refuse("release-build-info-invalid")
+		return refuse(buildInfoInvalidCode)
 	}
 	lock, err := toolchainInput(build.opts.repo)
 	if err != nil {
@@ -272,7 +274,7 @@ func (build *artifactBuild) inspect() error {
 	}
 	build.result.toolchain = strings.TrimPrefix(lock.Version, "go")
 	if build.result.info.Main.Path != build.profile.ModulePath {
-		return refuse("release-build-info-invalid")
+		return refuse(buildInfoInvalidCode)
 	}
 	found := false
 	for _, dep := range build.result.info.Deps {
@@ -281,7 +283,7 @@ func (build *artifactBuild) inspect() error {
 		}
 	}
 	if !found {
-		return refuse("release-build-info-invalid")
+		return refuse(buildInfoInvalidCode)
 	}
 	if build.result.info.GoVersion != "go"+build.result.toolchain {
 		return refuse(toolchainUnavailableCode)

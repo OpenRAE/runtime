@@ -107,7 +107,7 @@ func readDocument(root *os.Root, name, oversized, unparsable string) ([]byte, er
 func decodeDocument(data []byte, value any) error {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	if checkErr := decoder.Decode(value); checkErr != nil {
+	if decoder.Decode(value) != nil {
 		return refuse(indexUnsupportedCode)
 	}
 	return nil

@@ -77,7 +77,7 @@ func TestRuntimeUnsignedFailureBoundaries(t *testing.T) {
 	}
 }
 
-func checkUnsignedFailure(t *testing.T, opts options, identity releaseIdentity, profile releaseProfile, policy map[string]string, names map[string]string, kind string) {
+func checkUnsignedFailure(t *testing.T, opts options, identity releaseIdentity, profile releaseProfile, policy, names map[string]string, kind string) {
 	t.Helper()
 
 	candidate := opts

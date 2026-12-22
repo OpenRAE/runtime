@@ -59,7 +59,15 @@ Do not use synthetic environment values as evidence of a protected run.
 
 The script sets `GOWORK=off`, `GOENV=off`, `GOTOOLCHAIN=local` and `GOFLAGS=-mod=readonly`.
 Child processes use a fixed environment with `CGO_ENABLED=0` and disabled Git configuration overrides.
-They can retain PATH, home, temporary directory and Go cache, proxy and sum database settings.
+They can retain home, temporary directory and Go cache, proxy and sum database settings.
+Git and GitHub CLI use `/usr/bin/git` and `/usr/bin/gh`.
+The command resolves Go once per child process from the configured PATH.
+It requires an absolute path, resolves links and checks the file and its directory.
+Go must be a regular executable file without write access for its group or all users.
+Its directory cannot have write access for all users.
+Group write access to directories and links are permitted, as is the CI toolchain in `$RUNNER_TEMP/go/bin`.
+Each tool process PATH contains only the checked Go directory and `/usr/bin:/bin`.
+An unsafe or absent Go executable causes the `verifier-unavailable` refusal.
 Only the verifier subprocess receives `GH_TOKEN`.
 Build and verification jobs have no publication credential.
 Only the protected attestation job has OIDC and attestation write permissions.

@@ -22,6 +22,11 @@ const raeGitURL = "https://github.com/OpenRAE/rae.git"
 
 type sdlSource struct{ Proxy, GitURL string }
 
+const (
+	sdlLocksInvalidCode = "release-sdl-locks-invalid"
+	sdlSumMismatchCode  = "release-sdl-sum-mismatch"
+)
+
 func deriveSDL(ctx context.Context, candidate string, p sdlIdentity, launch bool, source sdlSource) (identity sdlIdentity, err error) {
 	if !validSDL(p) || launch && module.IsPseudoVersion(p.Version) {
 		return sdlIdentity{}, refuse("release-sdl-ineligible")
@@ -47,7 +52,7 @@ func deriveSDL(ctx context.Context, candidate string, p sdlIdentity, launch bool
 			err = refuse(outputUnavailableCode)
 			return
 		}
-		if cleanupErr := os.RemoveAll(scratch); cleanupErr != nil {
+		if os.RemoveAll(scratch) != nil {
 			identity = sdlIdentity{}
 			err = refuse(outputUnavailableCode)
 		}
@@ -74,7 +79,7 @@ func checkProductLocks(root *os.Root, p sdlIdentity) error {
 	}
 	m, err := modfile.Parse("go.mod", data, nil)
 	if err != nil || m.Module == nil || m.Module.Mod.Path != "github.com/OpenRAE/runtime/implementations/go" || len(m.Replace) != 0 || len(m.Exclude) != 0 {
-		return refuse("release-sdl-locks-invalid")
+		return refuse(sdlLocksInvalidCode)
 	}
 	if checkErr := checkSDLRequirement(m, p); checkErr != nil {
 		return checkErr
@@ -91,12 +96,12 @@ func checkSDLRequirement(m *modfile.File, p sdlIdentity) error {
 		if r.Mod.Path == p.Module {
 			count++
 			if r.Indirect || r.Mod.Version != p.Version {
-				return refuse("release-sdl-locks-invalid")
+				return refuse(sdlLocksInvalidCode)
 			}
 		}
 	}
 	if count != 1 {
-		return refuse("release-sdl-locks-invalid")
+		return refuse(sdlLocksInvalidCode)
 	}
 	return nil
 }
@@ -108,18 +113,18 @@ func checkSDLSums(sums []byte, p sdlIdentity) error {
 			continue
 		}
 		if len(v) != 3 {
-			return refuse("release-sdl-locks-invalid")
+			return refuse(sdlLocksInvalidCode)
 		}
 		if v[0] == p.Module && (v[1] == p.Version || v[1] == p.Version+"/go.mod") {
 			expected := expectedSDLSum(v[1], p)
 			if found[v[1]] || v[2] != expected {
-				return refuse("release-sdl-locks-invalid")
+				return refuse(sdlLocksInvalidCode)
 			}
 			found[v[1]] = true
 		}
 	}
 	if len(found) != 2 {
-		return refuse("release-sdl-locks-invalid")
+		return refuse(sdlLocksInvalidCode)
 	}
 	return nil
 }
@@ -139,11 +144,11 @@ func downloadSDL(ctx context.Context, scratch string, p sdlIdentity, proxy strin
 		Error    string `json:"Error"`
 	}
 	if json.Unmarshal(data, &d) != nil || d.Error != "" || d.Path != p.Module || d.Version != p.Version || d.Sum != p.Sum || d.GoModSum != p.GoModSum {
-		return refuse("release-sdl-sum-mismatch")
+		return refuse(sdlSumMismatchCode)
 	}
 	escaped, err := module.EscapePath(p.Module)
 	if err != nil {
-		return refuse("release-sdl-locks-invalid")
+		return refuse(sdlLocksInvalidCode)
 	}
 	base := filepath.Join(scratch, "cache/cache/download", escaped, "@v", p.Version)
 	if d.Zip != base+".zip" || d.GoMod != base+".mod" {
@@ -154,7 +159,7 @@ func downloadSDL(ctx context.Context, scratch string, p sdlIdentity, proxy strin
 	}
 	sum, err := dirhash.HashZip(d.Zip, dirhash.Hash1)
 	if err != nil || sum != p.Sum {
-		return refuse("release-sdl-sum-mismatch")
+		return refuse(sdlSumMismatchCode)
 	}
 	root, err := openDirectory(filepath.Dir(base))
 	if err != nil {
@@ -167,7 +172,7 @@ func downloadSDL(ctx context.Context, scratch string, p sdlIdentity, proxy strin
 	}
 	sum, err = hashMod(mod)
 	if err != nil || sum != p.GoModSum {
-		return refuse("release-sdl-sum-mismatch")
+		return refuse(sdlSumMismatchCode)
 	}
 	r, err := zip.OpenReader(d.Zip)
 	if err != nil {

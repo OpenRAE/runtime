@@ -48,7 +48,7 @@ func extractArchive(ctx context.Context, data []byte, destination string) error 
 	}
 	for _, entry := range entries {
 		if entry.Executable && entry.Kind == archive.Regular {
-			if checkErr := root.Chmod(entry.Path, 0o700); checkErr != nil {
+			if root.Chmod(entry.Path, 0o700) != nil {
 				return refuse(outputUnavailableCode)
 			}
 		}
@@ -72,11 +72,11 @@ func packageExecutable(ctx context.Context, binary, sourceRoot string, profile r
 		return nil, asset{}, err
 	}
 	defer func() { _ = root.Close() }()
-	license, err := readRegularBytes(root, "LICENSE", evidenceLimit)
+	license, err := readRegularBytes(root, licenseName, evidenceLimit)
 	if err != nil {
 		return nil, asset{}, err
 	}
-	notices, err := readRegularBytes(root, "THIRD_PARTY_NOTICES.md", evidenceLimit)
+	notices, err := readRegularBytes(root, noticesFilename, evidenceLimit)
 	if err != nil {
 		return nil, asset{}, err
 	}
@@ -91,7 +91,7 @@ func packageExecutable(ctx context.Context, binary, sourceRoot string, profile r
 		name string
 		data []byte
 		mode int64
-	}{{name, bytesBinary, 0o755}, {"LICENSE", license, 0o644}, {"THIRD_PARTY_NOTICES.md", notices, 0o644}} {
+	}{{name, bytesBinary, 0o755}, {licenseName, license, 0o644}, {noticesFilename, notices, 0o644}} {
 		if checkErr := tw.WriteHeader(&tar.Header{Name: entry.name, Mode: entry.mode, Size: int64(len(entry.data)), Typeflag: tar.TypeReg}); checkErr != nil {
 			return nil, asset{}, checkErr
 		}

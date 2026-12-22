@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Check the existing test run. A skipped case is not live-service evidence.
 set -euo pipefail
-[[ $# == 1 && -s $1 ]] || { echo 'A JSON test result file is required.' >&2; exit 2; }
+[[ $# == "1" && -s $1 ]] || { echo 'A JSON test result file is required.' >&2; exit 2; }
 jq -se '
   ["store:TestPostgreSQLContract", "store:TestPostgreSQLOwnership",
    "control:TestTemporalLedgerDelivery", "control:TestTemporalSequenceDelivery",

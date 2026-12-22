@@ -310,7 +310,7 @@ func TestRuntimeMissingPinnedCorpusFails(t *testing.T) {
 	}
 	command := exec.CommandContext(t.Context(), "/proc/self/exe", "-test.run=^TestRuntimeRealPinnedCorpus$", "-test.v")
 	command.Path = executable
-	command.Env = append(releaseEnvironment(false), "GOMODCACHE="+cache)
+	command.Env = append(releaseEnvironment(false), "PATH="+os.Getenv("PATH"), "GOMODCACHE="+cache)
 	data, err := command.CombinedOutput()
 	if err == nil || !bytes.Contains(data, []byte("--- FAIL: TestRuntimeRealPinnedCorpus")) || !bytes.Contains(data, []byte(cache+"/cache/download/")) || !bytes.Contains(data, []byte(".zip: no such file or directory")) {
 		t.Fatalf("missing pinned ZIP: error=%v output=%s", err, data)
