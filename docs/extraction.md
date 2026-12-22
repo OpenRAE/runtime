@@ -1,6 +1,6 @@
 # Runtime extraction record
 
-The source is [OpenRAE/rae at 67d84de8d173](https://github.com/OpenRAE/rae/tree/67d84de8d17366c0b25d124ef85662d6ccd7f2bf).
+The original source is [OpenRAE/rae at 67d84de8d173](https://github.com/OpenRAE/rae/tree/67d84de8d17366c0b25d124ef85662d6ccd7f2bf).
 The [destination approval](https://github.com/OpenRAE/rae/issues/1893#issuecomment-6649092315) names the public OpenRAE/runtime repository.
 The [original inventory](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/docs/decisions/issue-1891-runtime-extraction-inventory.json) remains in RAE.
 
@@ -56,9 +56,26 @@ It reads product files as data and has separate dependency locks.
 
 Issue 14 updates the indirect product dependency `github.com/grpc-ecosystem/grpc-gateway/v2` from `v2.22.0` to `v2.29.0` in `go.mod` and `go.sum` to fix GHSA-6gx8-r37x-4vw8.
 
+## Later SDL changes
+
+Issue 24 applies the runtime changes from OpenRAE/sdl#2175.
+The product now uses SDL revision `94bda4061fb7e426c8e5786a5eea2106626ce449`.
+The module version is `v0.0.0-20261219173708-94bda4061fb7`.
+Evidence uses the backend manifest admitted for the run.
+A provider cannot replace that manifest with different content or another contract.
+The delivery test uses the experiment evidence contract and JSON media type.
+Test inputs use the later SDL revision.
+The extraction manifest retains the original source revision and module pin.
+
+RAE tooling stays at revision `67d84de8d17366c0b25d124ef85662d6ccd7f2bf`.
+The crossing check uses that tooling revision for its module and source checks.
+Its selected source files and contract inputs have identical bytes at both revisions.
+
 ## Before rehearsal
 
-Compare the source revision with the candidate on `go-cutover`.
+Compare the original source revision `67d84de8d17366c0b25d124ef85662d6ccd7f2bf`
+with the later SDL revision `94bda4061fb7e426c8e5786a5eea2106626ce449`.
+Compare both revisions with the candidate on `go-cutover`.
 Review every change to a listed path, shared fixture, command, dependency or evidence input.
 Reconcile those changes and record both revisions before rehearsal.
 Do not mirror changes automatically.

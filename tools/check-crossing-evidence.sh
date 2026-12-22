@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # CI evidence only. Mapping does not establish equivalence or proof admission.
 set -euo pipefail
+# Follow the tooling pin for source checks. The product fixture revision is
+# separate; check_crossing_sources requires identical bytes for these inputs.
 crossing_revision=67d84de8d17366c0b25d124ef85662d6ccd7f2bf
 crossing_version=v0.0.0-20261218230446-67d84de8d173
 crossing_module=github.com/OpenRAE/rae/implementations/tooling/go

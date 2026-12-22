@@ -1,5 +1,5 @@
-github.com/OpenRAE/rae/implementations/go v0.0.0-20261218230446-67d84de8d173 h1:QE9FOS8Fz7KVHLMB5g2ZccPZLCSWg5k5kDyslMOguY8=
-github.com/OpenRAE/rae/implementations/go v0.0.0-20261218230446-67d84de8d173/go.mod h1:LodtQNBR03ycYS0j7LzK19zf9jt/k9i5CSejtO5xn4Q=
+github.com/OpenRAE/rae/implementations/go v0.0.0-20261219173708-94bda4061fb7 h1:S0uPo0UrcfQastbapUZvxQUDS/tcWSoX5uAq4dQrnR0=
+github.com/OpenRAE/rae/implementations/go v0.0.0-20261219173708-94bda4061fb7/go.mod h1:LodtQNBR03ycYS0j7LzK19zf9jt/k9i5CSejtO5xn4Q=
 github.com/OpenRAE/rae/implementations/tooling/go v0.0.0-20261218230446-67d84de8d173 h1:us12+GdtRI7k8hrufrrUkdBYxOE4gKDC03wcoMimc1o=
 github.com/OpenRAE/rae/implementations/tooling/go v0.0.0-20261218230446-67d84de8d173/go.mod h1:1P4bpXQqI2/mCnFFmpnZBnoF2qNVM+SGvk2GIN/G3u0=
 github.com/agnivade/levenshtein v1.2.1 h1:EHBY3UOn1gwdy/VbFwgo4cxecRznFk7fKWN1KOX7eoM=
