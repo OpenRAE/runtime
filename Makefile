@@ -135,3 +135,10 @@ fuzz-ci: module-inventory
 	      $(GO) -C "$$module" test -run '^$$' -fuzz "^$${target}\$$" -fuzztime 20s "$$package"; \
 	    done; \
 	done
+
+# Open the dev to main pull request. The commit subjects supply the issue links that PR Body Policy requires.
+.PHONY: devmain
+devmain:
+	@changes="$$(gh api 'repos/{owner}/{repo}/compare/main...dev' --jq '.commits[].commit.message | split("\n")[0] | "- " + .')"; \
+	gh pr create --base main --head dev --title 'chore(main): promote dev' \
+	  --body "$$(printf '## Change\n\nPromote dev to main:\n\n%s\n\n## Verification\n\nThe required checks run on this pull request.' "$$changes")"
