@@ -43,6 +43,13 @@ The split adds no credential, endpoint or execution capability.
 ## Release boundary
 
 The [release design](decisions/issue-14-runtime-verification-release-design.md) defines the verification and release controls.
+The organization secret `SONAR_TOKEN` is shared with this repository, as with SDL.
+Only `sonar-scan` reads it after runtime checks.
+Analysis runs for same-repository pull requests, except Dependabot, and pushes to `dev` and `main`.
+Fork pull requests and manual runs receive no Sonar secret.
+The required `sonar` job checks the scan result on every event.
+Verification, release builds and admission require that job to pass.
+Title and body guards run separately. Only pull request CI runs can cancel earlier runs.
 The private tooling command builds archives and checks evidence in separate jobs.
 It reads the product module as data.
 Neither module imports the other.

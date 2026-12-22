@@ -56,8 +56,11 @@ Tool dependencies use separate locks.
 The product locks include the grpc-gateway security update in the [extraction record](../extraction.md).
 Apply the 90% statement floor separately.
 Include both modules in CodeQL, Sonar, design acceptance and promotion checks.
+Include `tools` in Sonar and classify its Python and shell test files as tests.
 Retain the existing race partitions and add tools to the other packages.
-Only same-repository `dev` to `main` pull requests add race, bounded fuzz and mutation checks.
+Only same-repository `dev` to `main` pull requests add race and mutation checks.
+Run bounded fuzz checks in a separate job on every CI event and retain their report.
+The current fuzz target uses no downloaded fixtures.
 Require complete mutation results at the existing thresholds.
 Keep regression tests against the merge base.
 Use controlled negative fixtures for new interfaces absent from that base.
@@ -67,7 +70,20 @@ Require live loopback services, the pinned images and tools, readiness checks an
 Check test results for actual execution of the required cases.
 Retain the existing deadlines, coverage flags and SDK checks.
 Keep the maintainer gate, metadata checks, workflow tests, Python compatibility and redacted Gitleaks scans.
-Only the protected Sonar job can read the Sonar credential.
+The organization secret `SONAR_TOKEN` is shared with this repository, as with SDL.
+Only `sonar-scan` can read it. This job has no environment restriction.
+Run it after runtime checks for pushes to `dev` or `main` and same-repository pull requests.
+Do not run it for fork or Dependabot pull requests, or manual runs.
+Wait for the quality gate. A scan or quality gate failure fails the job.
+The required `sonar` job always runs and checks the scan result.
+When a scan is required, only success passes. Otherwise, only a skipped scan passes.
+Verification, release builds and admission require a successful `sonar` result.
+Keep title and body guards in separate workflows for pull requests to `dev` and `main`.
+Run those guards on opened, edited, synchronize and reopened events, and merge groups.
+Branch protection requires the two guard results separately.
+Description edits do not restart CI. Only pull request CI runs can cancel earlier runs.
+Use SDL's Scorecard workflow and weekly Dependabot groups for Actions and both Go modules.
+Dependabot targets `dev` and cannot update the governed `github.com/OpenRAE/rae*` pins.
 
 Use Go 1.27.5 after checks of the reviewed archive size and SHA-256.
 Keep `GOWORK=off`, `GOENV=off`, `GOTOOLCHAIN=local` and `GOFLAGS=-mod=readonly`.

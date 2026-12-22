@@ -30,17 +30,23 @@ Feature pull requests to `dev` run the normal tests and coverage checks.
 The model selects both the product and tooling modules for verification.
 Each module has its own 90% statement coverage floor.
 These checks retain the PostgreSQL and Temporal fixtures and the 90% statement coverage floor.
-Only a pull request from this repository's `dev` branch to `main` adds race detection,
-bounded fuzz tests and mutation tests.
+Only a pull request from this repository's `dev` branch to `main` adds race detection
+and mutation tests.
 Race detection runs in separate control-plane and other-package jobs.
 Protected-branch pushes and manual runs do not run those additional tests.
-Title and body checks validate pull requests.
+Bounded fuzz tests run in a separate job on every CI event.
+Separate title and body workflows validate pull requests to `dev` and `main`.
+They also run for merge groups. A title or body edit restarts only these guards.
+CI cancels earlier runs only for pull requests. Protected pushes retain their admission runs.
 Regression checks compare the change with its base revision.
-SonarCloud analysis runs on protected-branch pushes after merge.
-Pull request checks run without the SonarCloud token.
-Store its Actions credential only in the `sonar` environment.
-Allow only the `dev` and `main` branches to use that environment.
-Do not expose that credential as a repository or organization secret to this repository.
+SonarCloud analysis runs on pushes to `dev` and `main` and on same-repository pull requests.
+It does not run for fork or Dependabot pull requests, or manual runs.
+The organization secret `SONAR_TOKEN` is shared with this repository, as with SDL.
+Only `sonar-scan` reads it. This job has no environment restriction.
+The required `sonar` check always runs and checks the scan result.
+It requires success when analysis is required, and a skipped scan otherwise.
+Verification, release builds and admission require a successful `sonar` check.
+Sonar includes both Go modules and `tools`, with test files classified as tests.
 The branch policies follow `OpenRAE/sdl`.
 Both protected branches require current checks against the latest base.
 The `dev` branch permits merge commits and squash merges.
@@ -51,6 +57,9 @@ Other authors need the maintainer's approval of the current commit.
 The administrator bypass follows SDL's policy.
 CodeQL rejects high-severity security alerts and analysis errors.
 The required checks also include dependency scanning and Python tooling compatibility.
+Scorecard runs weekly, on branch protection changes and on pushes to `main`.
+Dependabot checks Actions and both Go modules weekly and targets `dev`.
+The split record and evidence govern the RAE pins. Dependabot cannot update them.
 Published `v*` tags cannot be changed or deleted.
 The `main` branch requires the race and mutation jobs as well as the normal checks.
 

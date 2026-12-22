@@ -59,17 +59,18 @@ class WorkflowSecurityTests(unittest.TestCase):
                 self.assertEqual(modes, expected)
 
     def test_verify_refuses_failed_or_missing_test_results(self):
-        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
-        gate = workflow.split("\n  verify:\n", 1)[1].split("\n  title-guard:\n", 1)[0]
+        gate = self.release_job("ci.yml", "verify")
         script = textwrap.dedent(gate.split("        run: |\n", 1)[1])
         for plan, checks, sonar, passes in [
-            ("success", "success", "skipped", True),
+            ("success", "success", "skipped", False),
             ("success", "success", "success", True),
             ("failure", "success", "skipped", False),
             ("success", "failure", "skipped", False),
             ("success", "skipped", "skipped", False),
             ("success", "cancelled", "skipped", False),
             ("success", "success", "failure", False),
+            ("success", "success", "cancelled", False),
+            ("success", "success", "", False),
         ]:
             with self.subTest(plan=plan, checks=checks, sonar=sonar):
                 result = subprocess.run(
@@ -141,7 +142,12 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertIn(".tools/verification-modules.json", codeql)
         sonar = (ROOT / "sonar-project.properties").read_text()
         for key in ["sonar.sources", "sonar.tests"]:
-            self.assertIn(key + "=implementations/go,implementations/tooling/go", sonar)
+            self.assertIn(key + "=implementations/go,implementations/tooling/go,tools\n", sonar)
+        for key in ["sonar.exclusions", "sonar.test.inclusions"]:
+            patterns = next(line.split("=", 1)[1].split(",") for line in sonar.splitlines()
+                            if line.startswith(key + "="))
+            for pattern in ["tools/test_*.py", "tools/test-*.sh"]:
+                self.assertIn(pattern, patterns)
         self.assertIn(".tools/tooling-cover.out", sonar)
 
     def test_codeql_build_uses_each_module_and_stops_on_failure(self):
@@ -309,7 +315,10 @@ class WorkflowSecurityTests(unittest.TestCase):
         return re.split(r"\n  [a-z][a-z-]*:\n", text.split("\n  " + job + ":\n", 1)[1])[0]
 
     def condition_passes(self, job, values):
-        expression = re.search(r"(?ms)^    if: >-\n(.*?)(?=^    \S)", job).group(1).strip()
+        expression = re.search(r"(?ms)^    if: >-\n(.*?)(?=^    \S)", job).group(1)
+        return self.expression_passes(expression, values)
+
+    def expression_passes(self, expression, values):
         expression = re.sub(r"(?:needs|github)\.[A-Za-z0-9_.-]+",
                             lambda match: repr(values.get(match[0], "")), expression)
         expression = expression.replace("&&", " and ").replace("||", " or ")
@@ -321,26 +330,25 @@ class WorkflowSecurityTests(unittest.TestCase):
         for name in ["release-build", "release-admit"]:
             job = self.release_job("ci.yml", name)
             required = producers + (["release-build"] if name == "release-admit" else [])
-            for producer in required + ["sonar", "title-guard", "body-guard"]:
+            for producer in required + ["sonar"]:
                 self.assertIn(producer, re.search(r"needs: \[(.*?)\]", job)[1])
                 self.assertIn("needs." + producer + ".result == 'success'", job)
+            self.assertNotIn("title-guard", job)
+            self.assertNotIn("body-guard", job)
             if name == "release-admit":
                 self.assertIn("source-sha: ${{ github.sha }}", job)
             else:
                 self.assertNotIn("source-sha:", job)
             for event in ["push", "pull_request"]:
                 values = {"needs." + producer + ".result": "success"
-                          for producer in required + ["sonar", "title-guard", "body-guard"]}
+                          for producer in required + ["sonar"]}
                 values.update({"github.event_name": event, "github.repository": "OpenRAE/runtime",
                                "github.ref": "refs/heads/dev", "github.ref_protected": True,
                                "github.sha": HEAD, "github.workflow_sha": HEAD})
-                values["needs.sonar.result"] = "skipped" if event == "pull_request" else "success"
-                if event == "push":
-                    values.update({"needs.title-guard.result": "skipped", "needs.body-guard.result": "skipped"})
                 applies = name == "release-build" or event == "push"
                 self.assertEqual(self.condition_passes(job, values), applies)
                 if applies:
-                    for producer in required + (["sonar"] if event == "push" else ["title-guard", "body-guard"]):
+                    for producer in required + ["sonar"]:
                         for status in ["failure", "skipped", "cancelled", ""]:
                             with self.subTest(job=name, event=event, producer=producer, status=status):
                                 self.assertFalse(self.condition_passes(job, values | {
@@ -531,16 +539,146 @@ class WorkflowSecurityTests(unittest.TestCase):
     def test_maintainer_can_deliver_own_change(self):
         self.assertEqual(self.run_gate([], author="Brad-Edwards").returncode, 0)
 
-    def test_repository_token_analysis_requires_protected_branch_push(self):
-        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
-        sonar = workflow.split("\n  sonar:\n", 1)[1].split("\n  verify:\n", 1)[0]
-        condition = re.search(r"^    if: (.+)$", sonar, re.MULTILINE)
-        self.assertIsNotNone(condition)
-        self.assertEqual(condition.group(1), "github.event_name == 'push'")
-        self.assertRegex(sonar, r"(?m)^    environment: sonar$")
-        self.assertRegex(workflow, r"  push:\n    branches: \[dev, main\]")
-        # Every repository secret must stay in the guarded analysis job.
-        self.assertEqual(workflow.count("secrets."), sonar.count("secrets."))
+    def test_sonar_trust_condition_and_join_fail_closed(self):
+        scan = self.release_job("ci.yml", "sonar-scan")
+        join = self.release_job("ci.yml", "sonar")
+        self.assertIn("needs: runtime-checks", scan)
+        self.assertNotIn("environment:", scan)
+        self.assertNotIn("continue-on-error", scan)
+        self.assertIn("SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079", scan)
+        self.assertIn("SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}", scan)
+        self.assertIn("needs: sonar-scan", join)
+        self.assertIn("if: always()", join)
+        self.assertIn("SONAR_OUTCOME: ${{ needs.sonar-scan.result }}", join)
+        required = re.search(r"(?ms)^          SONAR_REQUIRED: >-\n(.*?)(?=^        run:)", join)[1]
+        required = required.strip().removeprefix("${{").removesuffix("}}")
+        script = textwrap.dedent(join.split("        run: |\n", 1)[1])
+        routes = [
+            ("pull_request", "refs/pull/21/merge", "OpenRAE/runtime", "contributor", True),
+            ("pull_request", "refs/pull/21/merge", "fork/runtime", "contributor", False),
+            ("pull_request", "refs/pull/21/merge", "OpenRAE/runtime", "dependabot[bot]", False),
+            ("push", "refs/heads/dev", "", "contributor", True),
+            ("push", "refs/heads/main", "", "contributor", True),
+            ("push", "refs/heads/feature", "", "contributor", False),
+            ("workflow_dispatch", "refs/heads/dev", "", "contributor", False),
+        ]
+        for event, ref, repository, actor, expected in routes:
+            values = {"github.event_name": event, "github.ref": ref,
+                      "github.event.pull_request.head.repo.full_name": repository,
+                      "github.repository": "OpenRAE/runtime", "github.actor": actor}
+            with self.subTest(event=event, ref=ref, repository=repository, actor=actor):
+                self.assertEqual(self.condition_passes(scan, values), expected)
+                self.assertEqual(self.expression_passes(required, values), expected)
+                for outcome in ["success", "skipped", "cancelled", "failure", "", "timed_out"]:
+                    with self.subTest(outcome=outcome):
+                        result = subprocess.run(
+                            ["bash", "-e", "-c", script], capture_output=True, check=False,
+                            env={"SONAR_REQUIRED": str(expected).lower(), "SONAR_OUTCOME": outcome})
+                        self.assertEqual(result.returncode == 0,
+                                         outcome == ("success" if expected else "skipped"))
+
+    def test_only_sonar_scan_can_read_a_secret(self):
+        readers = []
+        for path in (ROOT / ".github/workflows").glob("*.yml"):
+            workflow = path.read_text()
+            self.assertNotIn("pull_request_target", workflow)
+            job = None
+            for line in workflow.splitlines():
+                match = re.fullmatch(r"  ([a-z][a-z-]*):", line)
+                if match:
+                    job = match[1]
+                if re.search(r"\bsecrets(?:\.|\[|\s*:)", line):
+                    readers.append((path.name, job, line.strip()))
+        self.assertEqual(readers, [("ci.yml", "sonar-scan", "SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}")])
+
+    def test_verify_requires_sonar_success_on_every_event(self):
+        gate = self.release_job("ci.yml", "verify")
+        self.assertIn("if: always()", gate)
+        self.assertIn("SONAR: ${{ needs.sonar.result }}", gate)
+        script = textwrap.dedent(gate.split("        run: |\n", 1)[1])
+        for event in ["pull_request", "push", "workflow_dispatch"]:
+            for outcome in ["success", "skipped", "cancelled", "failure", ""]:
+                with self.subTest(event=event, outcome=outcome):
+                    result = subprocess.run(
+                        ["bash", "-e", "-c", script], capture_output=True, check=False,
+                        env={"PLAN": "success", "CHECKS": "success", "SONAR": outcome,
+                             "EVENT_NAME": event, "RELEASE_BUILD": "success", "RELEASE_ADMIT": "success"})
+                    self.assertEqual(result.returncode == 0, outcome == "success")
+
+    def test_fuzz_runs_separately_on_each_ci_event(self):
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        fuzz = self.release_job("ci.yml", "fuzz")
+        self.assertIn("run: make fuzz-ci", fuzz)
+        self.assertNotRegex(fuzz, r"(?m)^    (?:if|needs):")
+        self.assertNotIn("make fixtures", fuzz)
+        self.assertIn("--verify-go-archive", fuzz)
+        self.assertIn("if: always()", fuzz)
+        self.assertIn("path: .tools/fuzz", fuzz)
+        self.assertIn("include-hidden-files: true", fuzz)
+        self.assertIn("if-no-files-found: error", fuzz)
+        self.assertEqual(ci.count("run: make fuzz-ci"), 1)
+        self.assertNotIn("make fuzz-ci", self.release_job("ci.yml", "runtime-checks"))
+
+    def test_pr_guards_run_apart_from_ci(self):
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        self.assertNotIn("edited", ci)
+        for name, job, permissions in [
+            ("pr-title-lint", "title-guard", ["contents", "pull-requests"]),
+            ("pr-body-policy", "body-guard", ["contents", "issues", "pull-requests"]),
+        ]:
+            workflow = (ROOT / ".github/workflows" / (name + ".yml")).read_text()
+            self.assertNotIn(job, ci)
+            self.assertIn("types: [opened, edited, synchronize, reopened]", workflow)
+            self.assertIn("branches: [dev, main]", workflow)
+            self.assertIn("merge_group:\n    types: [checks_requested]", workflow)
+            self.assertIn("group: " + name + "-${{ github.event.pull_request.number || github.ref }}", workflow)
+            self.assertIn("cancel-in-progress: true", workflow)
+            for permission in permissions:
+                self.assertIn("  " + permission + ": read", workflow)
+            guard = self.release_job(name + ".yml", job)
+            self.assertIn("jq -e '.pull_request'", guard)
+            self.assertIn("gh api", guard)
+            self.assertNotIn("actions/checkout", guard)
+
+    def test_only_pull_request_ci_runs_cancel_previous_runs(self):
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        concurrency = ci.split("\nconcurrency:\n", 1)[1].split("\njobs:", 1)[0]
+        self.assertIn("group: ci-${{ github.ref }}", concurrency)
+        expression = re.search(r"cancel-in-progress: \$\{\{ (.*?) \}\}", concurrency)[1]
+        for event in ["pull_request", "push", "workflow_dispatch", "merge_group"]:
+            self.assertEqual(self.expression_passes(expression, {"github.event_name": event}),
+                             event == "pull_request")
+
+    def test_scorecard_uses_the_sdl_pins_and_permissions(self):
+        workflow = (ROOT / ".github/workflows/scorecard.yml").read_text()
+        self.assertIn("branch_protection_rule:", workflow)
+        self.assertIn('cron: "17 3 * * 1"', workflow)
+        self.assertIn("branches: [main]", workflow)
+        self.assertNotIn("paths-ignore", workflow)
+        self.assertIn("permissions: {}", workflow)
+        for permission in ["contents: read", "security-events: write", "id-token: write"]:
+            self.assertIn(permission, workflow)
+        for action in ["step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab",
+                       "ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5",
+                       "github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c"]:
+            self.assertIn(action, workflow)
+
+    def test_dependabot_targets_dev_and_keeps_governed_pins(self):
+        config = (ROOT / ".github/dependabot.yml").read_text()
+        updates = config.split("  - package-ecosystem: ")[1:]
+        self.assertEqual(len(updates), 3)
+        expected = [("github-actions", "/"), ("gomod", "/implementations/go"),
+                    ("gomod", "/implementations/tooling/go")]
+        for update, (ecosystem, directory) in zip(updates, expected):
+            self.assertTrue(update.startswith('"' + ecosystem + '"\n'))
+            self.assertIn('directory: "' + directory + '"', update)
+            self.assertIn('target-branch: "dev"', update)
+            self.assertIn('interval: "weekly"', update)
+            self.assertIn("open-pull-requests-limit: 5", update)
+            self.assertIn('patterns: ["*"]', update)
+            if ecosystem == "gomod":
+                self.assertIn('update-types: ["minor", "patch"]', update)
+                self.assertIn('dependency-name: "github.com/OpenRAE/rae*"', update)
 
 
 if __name__ == "__main__":
