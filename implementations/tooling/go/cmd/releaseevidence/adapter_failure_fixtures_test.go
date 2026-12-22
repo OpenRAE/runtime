@@ -69,7 +69,11 @@ func checkCompiledNoticeAdapter(t *testing.T, kind string) {
 		}
 		return
 	}
-	if failureCode(err) != licenseUnavailableCode && failureCode(err) != "release-license-missing" {
+	want := licenseUnavailableCode
+	if kind == "missing-standard" {
+		want = "release-license-missing"
+	}
+	if failureCode(err) != want {
 		t.Fatal(kind, err)
 	}
 }

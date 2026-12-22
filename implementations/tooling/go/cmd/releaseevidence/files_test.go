@@ -19,9 +19,11 @@ func TestNativeFilesRefuseLinksAndSpecialFiles(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer func() { _ = dir.Close() }()
-			if file, checkErr := openRegular(dir, name); checkErr == nil {
-				_ = file.Close()
-				t.Error("unsafe file was read")
+			if file, checkErr := openRegular(dir, name); failureCode(checkErr) != pathUnsafeCode {
+				if file != nil {
+					_ = file.Close()
+				}
+				t.Error("wrong file refusal", checkErr)
 			}
 		})
 	}

@@ -40,8 +40,8 @@ func TestNativeReviewedReleaseProfile(t *testing.T) {
 func TestRuntimeBadInput(t *testing.T) {
 	p := reviewedProfile(t)
 	for _, tag := range []string{"v0.1.0", "implementations/go/v2.0.0", "implementations/go/v01.0.0", "implementations/go/v0.1.0-dev", "implementations/go/v0.1.0;echo bad", "--help", strings.Repeat("a", 200)} {
-		if _, err := releaseVersion(tag, p); err == nil {
-			t.Fatalf("accepted tag %q", tag)
+		if _, err := releaseVersion(tag, p); failureCode(err) != "admission-release-tag-malformed" {
+			t.Fatalf("tag %q: %v", tag, err)
 		}
 	}
 	data, err := json.Marshal(p)
@@ -57,8 +57,8 @@ func TestRuntimeBadInput(t *testing.T) {
 		}
 		_, err = loadProfile(root)
 		_ = root.Close()
-		if err == nil {
-			t.Fatal("accepted invalid profile")
+		if failureCode(err) != profileInvalidCode {
+			t.Fatal("wrong profile refusal", err)
 		}
 	}
 }

@@ -25,20 +25,24 @@ func TestRuntimeRuntimeOnly(t *testing.T) {
 		t.Fatal(e)
 	}
 	subjects[1].Executable.Filename = "raes-mcp"
-	if e = validateSubjects(subjects, names, p); e == nil {
-		t.Fatal("foreign executable accepted")
+	if e = validateSubjects(subjects, names, p); failureCode(e) != indexUnsupportedCode {
+		t.Fatal("wrong executable refusal", e)
 	}
 	subjects[1].Executable.Filename = p.Binary
 	subjects = append(subjects, subjects[0])
-	if e = validateSubjects(subjects, names, p); e == nil {
-		t.Fatal("extra subject accepted")
+	if e = validateSubjects(subjects, names, p); failureCode(e) != "admission-subject-cardinality" {
+		t.Fatal("wrong subject count refusal", e)
 	}
 }
 func TestRuntimeSourceGuardrails(t *testing.T) {
 	p := reviewedProfile(t)
 	for _, entry := range []string{"120000 blob " + strings.Repeat("a", 40) + "\tLICENSE", "160000 commit " + strings.Repeat("a", 40) + "\timplementations/go/submodule", "100644 blob " + strings.Repeat("a", 40) + "\t../escape", "100644 blob " + strings.Repeat("a", 40) + "\tforeign", "100644 blob " + strings.Repeat("a", 40) + "\timplementations/go/.git/config"} {
-		if _, _, _, e := sourceEntry(entry, p, map[string]bool{}); e == nil {
-			t.Fatalf("unsafe entry accepted: %q", entry)
+		want := archiveInvalidCode
+		if strings.Contains(entry, ".git/") {
+			want = pathUnsafeCode
+		}
+		if _, _, _, e := sourceEntry(entry, p, map[string]bool{}); failureCode(e) != want {
+			t.Fatalf("entry %q: %v", entry, e)
 		}
 	}
 	seen := map[string]bool{}
@@ -46,11 +50,11 @@ func TestRuntimeSourceGuardrails(t *testing.T) {
 	if _, _, mode, e := sourceEntry(line, p, seen); e != nil || mode != 0755 {
 		t.Fatal(mode, e)
 	}
-	if _, _, _, e := sourceEntry(line, p, seen); e == nil {
-		t.Fatal("duplicate accepted")
+	if _, _, _, e := sourceEntry(line, p, seen); failureCode(e) != archiveInvalidCode {
+		t.Fatal("wrong duplicate entry refusal", e)
 	}
-	if _, e := sourceArchive(t.Context(), t.TempDir(), "--flag", p); e == nil {
-		t.Fatal("flag accepted")
+	if _, e := sourceArchive(t.Context(), t.TempDir(), "--flag", p); failureCode(e) != "release-source-unavailable" {
+		t.Fatal("wrong source flag refusal", e)
 	}
 }
 func TestRuntimeArchiveEscape(t *testing.T) {
@@ -82,8 +86,8 @@ func TestNativeBuildRefusesStaleOutputWithoutReplacingIt(t *testing.T) {
 	// The first reserved directory must be removed when the second already exists.
 	o.dist = filepath.Join(base, "fresh")
 	o.evidence = dist
-	if e = buildRelease(t.Context(), o, releaseIdentity{}, p, nil); e == nil {
-		t.Fatal("existing evidence accepted")
+	if e = buildRelease(t.Context(), o, releaseIdentity{}, p, nil); failureCode(e) != outputUnavailableCode {
+		t.Fatal("wrong existing evidence refusal", e)
 	}
 	if _, e = os.Stat(o.dist); !os.IsNotExist(e) {
 		t.Fatal("partial output retained", e)
@@ -100,8 +104,8 @@ func TestRuntimeUnsignedMutation(t *testing.T) {
 		t.Fatal(e)
 	}
 	writeFixture(t, filepath.Join(expected, "file"), []byte("different"))
-	if e = compareFiles(a, expected, map[string]bool{"file": true}); e == nil {
-		t.Fatal("changed bytes accepted")
+	if e = compareFiles(a, expected, map[string]bool{"file": true}); failureCode(e) != "admission-evidence-digest-mismatch" {
+		t.Fatal("wrong byte comparison refusal", e)
 	}
 	writeFixture(t, filepath.Join(expected, "file"), []byte("actual"))
 	if e = compareFiles(a, expected, map[string]bool{"file": true}); e != nil {

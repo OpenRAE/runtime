@@ -22,33 +22,47 @@ import (
 func TestRuntimeInputBoundaries(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, filepath.Join(dir, "regular"), []byte("valid"))
+	for _, name := range []string{".git/config", ".secrets/value", "a\\b"} {
+		writeFixture(t, filepath.Join(dir, name), []byte("valid"))
+	}
 	root, err := openDirectory(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = root.Close() }()
 	for _, name := range []string{"../outside", "a\\b", ".git/config", ".secrets/value", "regular/child", "missing"} {
-		if f, checkErr := openRegular(root, name); checkErr == nil {
-			_ = f.Close()
-			t.Fatalf("accepted %q", name)
+		if f, checkErr := openRegular(root, name); failureCode(checkErr) != pathUnsafeCode {
+			if f != nil {
+				_ = f.Close()
+			}
+			t.Fatalf("path %q: %v", name, checkErr)
 		}
 	}
 	if data, err := readRegularBytes(root, "regular", 5); err != nil || string(data) != "valid" {
 		t.Fatalf("read=%q err=%v", data, err)
 	}
-	if _, err := readRegularBytes(root, "regular", 4); err == nil {
-		t.Fatal("oversized file accepted")
+	if _, err := readRegularBytes(root, "regular", 4); failureCode(err) != "release-input-oversized" {
+		t.Fatal("wrong size refusal", err)
 	}
 	for _, value := range [][]byte{[]byte(`{"a":1,"a":2}`), []byte(`[]`), {0xff}} {
 		writeFixture(t, filepath.Join(dir, "document"), value)
-		if _, err := readDocument(root, "document", "oversized", "unparsable"); err == nil {
-			t.Fatal("invalid document accepted")
+		if _, err := readDocument(root, "document", "oversized", "unparsable"); failureCode(err) != "unparsable" {
+			t.Fatal("wrong document refusal", err)
 		}
 	}
+}
+
+func TestRuntimeDirectoryBoundaries(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{".git/config", ".secrets/value", "regular"} {
+		writeFixture(t, filepath.Join(dir, name), []byte("valid"))
+	}
 	for _, name := range []string{filepath.Join(dir, ".git"), filepath.Join(dir, ".secrets"), filepath.Join(dir, "regular"), filepath.Join(dir, "absent")} {
-		if r, err := openDirectory(name); err == nil {
-			_ = r.Close()
-			t.Fatalf("accepted directory %q", name)
+		if r, err := openDirectory(name); failureCode(err) != pathUnsafeCode {
+			if r != nil {
+				_ = r.Close()
+			}
+			t.Fatalf("directory %q: %v", name, err)
 		}
 	}
 }
@@ -116,7 +130,8 @@ func TestRuntimeContractMembers(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			r := contractArchive(t, kind, p)
 			err := checkContract(r, p)
-			if (err == nil) != (kind == "valid") {
+			want := map[string]string{"duplicate": "release-corpus-invalid", "path": "release-corpus-invalid", "link": "release-corpus-invalid", "missing": "release-contract-mismatch", "bad-json": "release-contract-mismatch", "duplicate-key": "release-contract-mismatch", "foreign-contract": "release-contract-mismatch", "foreign-path": "release-contract-mismatch", "large": "release-corpus-invalid"}[kind]
+			if (kind == "valid" && err != nil) || failureCode(err) != want {
 				t.Fatalf("error=%v case=%s", err, kind)
 			}
 		})
@@ -124,21 +139,30 @@ func TestRuntimeContractMembers(t *testing.T) {
 }
 func TestRuntimeGitSourceSubstitution(t *testing.T) {
 	_, p, source := sdlFixture(t, true)
-	// The tag exists at the reviewed commit, but a different module sum must fail.
-	p.Sum = "h1:" + strings.Repeat("A", 43) + "="
-	if err := verifySDLRevision(t.Context(), t.TempDir(), p, source.GitURL); err == nil {
-		t.Fatal("different Git module accepted")
+	if err := verifySDLRevision(t.Context(), t.TempDir(), p, source.GitURL); err != nil {
+		t.Fatal(err)
 	}
-	p.Revision = strings.Repeat("a", 40)
-	if err := verifySDLRevision(t.Context(), t.TempDir(), p, source.GitURL); err == nil {
-		t.Fatal("foreign tag commit accepted")
+	// The tag exists at the reviewed commit, but a different module sum must fail.
+	bad := p
+	bad.Sum = "h1:" + strings.Repeat("A", 43) + "="
+	if err := verifySDLRevision(t.Context(), t.TempDir(), bad, source.GitURL); failureCode(err) != "release-sdl-revision-mismatch" {
+		t.Fatal("wrong module sum refusal", err)
+	}
+	foreign := p
+	foreign.Revision = strings.Repeat("a", 40)
+	if err := verifySDLRevision(t.Context(), t.TempDir(), foreign, source.GitURL); failureCode(err) != "release-sdl-revision-mismatch" {
+		t.Fatal("wrong tag commit refusal", err)
 	}
 }
 func TestRuntimeRevisionArchive(t *testing.T) {
 	for _, kind := range []string{"foreign", "link", "truncated", "valid"} {
 		data := revisionArchive(t, kind)
 		_, err := revisionFiles(data)
-		if (err == nil) != (kind == "valid") {
+		want := "release-sdl-revision-mismatch"
+		if kind == "valid" {
+			want = ""
+		}
+		if (kind == "valid" && err != nil) || failureCode(err) != want {
 			t.Fatalf("error=%v case=%s", err, kind)
 		}
 	}
@@ -282,8 +306,8 @@ func TestRuntimeProcessOverflow(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", t.TempDir())
-	if _, err := execute(t.Context(), "git", "", nil, releaseEnvironment(false), 100); err == nil {
-		t.Fatal("missing executable accepted")
+	if _, err := execute(t.Context(), "git", "", nil, releaseEnvironment(false), 100); failureCode(err) != "verifier-unavailable" {
+		t.Fatal("wrong executable refusal", err)
 	}
 }
 
@@ -312,15 +336,20 @@ func TestRuntimePseudoRevisionMetadata(t *testing.T) {
 func TestRuntimeGitModuleMetadata(t *testing.T) {
 	_, p, source := sdlFixture(t, true)
 	p.GoModSum = "h1:" + strings.Repeat("A", 43) + "="
-	if err := verifySDLRevision(t.Context(), t.TempDir(), p, source.GitURL); err == nil {
-		t.Fatal("Git module metadata mismatch accepted")
+	if err := verifySDLRevision(t.Context(), t.TempDir(), p, source.GitURL); failureCode(err) != "release-sdl-revision-mismatch" {
+		t.Fatal("wrong module metadata refusal", err)
 	}
 }
 
 func TestRuntimeGitModuleBounds(t *testing.T) {
-	for _, files := range [][]modzip.File{nil, {revisionFile{name: "go.mod", data: bytes.Repeat([]byte("a"), evidenceLimit+1)}}} {
-		if err := verifyGitMod(files, "unused"); err == nil {
-			t.Fatal("absent or excessive Git module metadata accepted")
+	data := bytes.Repeat([]byte("a"), evidenceLimit+1)
+	sum, err := hashMod(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, files := range [][]modzip.File{nil, {revisionFile{name: "go.mod", data: data}}} {
+		if err := verifyGitMod(files, sum); failureCode(err) != "release-sdl-revision-mismatch" {
+			t.Fatal("wrong module metadata refusal", err)
 		}
 	}
 }

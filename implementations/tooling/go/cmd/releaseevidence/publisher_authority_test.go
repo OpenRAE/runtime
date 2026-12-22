@@ -71,25 +71,35 @@ func publicationAuthorityCase(t *testing.T, mode string) {
 		if err != nil || !called {
 			t.Fatal(err)
 		}
-	} else if err == nil || called {
-		t.Fatal("unsafe authority reached publication", mode)
+		return
+	}
+	want := map[string]string{"foreign-repository": "admission-release-identity-mismatch", "release-id": "admission-release-identity-mismatch", "sha": "admission-release-identity-mismatch", "draft": "admission-release-identity-mismatch", "assets": "admission-release-identity-mismatch", "tag": "admission-release-tag-malformed", "digest": "admission-unexpected-subject", "size": "admission-unexpected-subject", "duplicate": "admission-unexpected-subject", "missing": "admission-unexpected-subject", "pseudo-sdl": "admission-sdl-identity-mismatch", "unknown-field": indexUnsupportedCode, "missing-admission": pathUnsafeCode, "missing-authorization": pathUnsafeCode, "retained-root": pathUnsafeCode}[mode]
+	if failureCode(err) != want || called {
+		t.Fatal("wrong publication authority refusal", mode, err)
 	}
 }
 func TestRuntimePublicationCommand(t *testing.T) {
 	var out, diagnostics strings.Builder
-	for _, args := range [][]string{{"--unknown"}, {"--admission", "x", "--authorization", "y"}, {"--admission", "missing", "--authorization", "missing", "--retained-root", "missing"}} {
-		if code := runPublication(t.Context(), args, &out, &diagnostics); code == 0 {
-			t.Fatal("invalid command accepted")
+	for _, tc := range []struct {
+		args []string
+		code int
+	}{
+		{[]string{"--admission", "missing", "--authorization", "missing", "--retained-root", "missing", "--unknown"}, 2},
+		{[]string{"--admission", "x", "--authorization", "y"}, 2},
+		{[]string{"--admission", "missing", "--authorization", "missing", "--retained-root", "missing"}, 1},
+	} {
+		if code := runPublication(t.Context(), tc.args, &out, &diagnostics); code != tc.code {
+			t.Fatal("wrong command refusal", code)
 		}
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if err := executePublication(ctx, t.TempDir(), nil); err == nil {
-		t.Fatal("cancelled publisher accepted")
+	if err := executePublication(ctx, t.TempDir(), nil); failureCode(err) != "verifier-unavailable" {
+		t.Fatal("wrong publisher cancellation refusal", err)
 	}
 	// The production adapter runs the embedded control and refuses missing authority.
-	if err := executePublication(t.Context(), t.TempDir(), []string{"PATH=/usr/bin:/bin"}); err == nil {
-		t.Fatal("empty authority accepted")
+	if err := executePublication(t.Context(), t.TempDir(), []string{"PATH=/usr/bin:/bin"}); failureCode(err) != "verifier-rejected" {
+		t.Fatal("wrong empty authority refusal", err)
 	}
 }
 
@@ -137,15 +147,15 @@ func TestRuntimePublicationCommandSuccess(t *testing.T) {
 	if code := runPublicationUsing(t.Context(), []string{"--admission", a, "--authorization", b, "--retained-root", dir}, &out, &diagnostics, runner); code != 0 || out.String() != "publish passed\n" {
 		t.Fatal(code, diagnostics.String())
 	}
-	if err := publicationDocument(filepath.Join(dir, "absent", "record"), &r); err == nil {
-		t.Fatal("absent parent accepted")
+	if err := publicationDocument(filepath.Join(dir, "absent", "record"), &r); failureCode(err) != pathUnsafeCode {
+		t.Fatal("wrong absent parent refusal", err)
 	}
 }
 
 func TestRuntimePublicationPrivateStageUnavailable(t *testing.T) {
 	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "absent"))
-	if err := executePublication(t.Context(), "/tmp", nil); err == nil {
-		t.Fatal("unavailable stage accepted")
+	if err := executePublication(t.Context(), "/tmp", nil); failureCode(err) != outputUnavailableCode {
+		t.Fatal("wrong stage refusal", err)
 	}
 }
 

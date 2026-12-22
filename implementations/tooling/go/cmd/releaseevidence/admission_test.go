@@ -71,14 +71,25 @@ func TestNativeVerifiedStatementBindsCandidateRunAndSubject(t *testing.T) {
 				sdl.SchemaSHA256 = strings.Repeat("f", 64)
 				predicate = releasePredicate(id, sdl, map[string]string{"policy": strings.Repeat("c", 64)}, strings.Repeat("d", 64))
 			}
-			if e := verifyStatement(encodeVerification(t, v), expected, record, predicate, reviewedProfile(t)); e == nil {
-				t.Fatal("foreign statement admitted")
+			want := runIdentityMismatchCode
+			if field == "subject" {
+				want = "admission-subject-digest-mismatch"
+			}
+			if e := verifyStatement(encodeVerification(t, v), expected, record, predicate, reviewedProfile(t)); failureCode(e) != want {
+				t.Fatal("wrong statement refusal", e)
 			}
 		})
 	}
-	for _, data := range [][]byte{nil, []byte(`[]`), []byte(`[{},{}]`), []byte(`[{}]`), []byte(`[{"verificationResult":{},"verificationResult":{}}]`), []byte(strings.Repeat(" ", verifierLimit+1))} {
-		if e := verifyStatement(data, id, a, p, reviewedProfile(t)); e == nil {
-			t.Fatal("invalid verifier output admitted")
+	for _, tc := range []struct{ data, code string }{
+		{"", "verifier-output-unparsable"},
+		{`[]`, "verifier-no-attestation"},
+		{`[{},{}]`, "verifier-identity-absent"},
+		{`[{}]`, "verifier-identity-absent"},
+		{`[{"verificationResult":{},"verificationResult":{}}]`, "verifier-output-unparsable"},
+		{strings.Repeat(" ", verifierLimit+1), "verifier-output-oversized"},
+	} {
+		if e := verifyStatement([]byte(tc.data), id, a, p, reviewedProfile(t)); failureCode(e) != tc.code {
+			t.Fatal("wrong verifier output refusal", e)
 		}
 	}
 }
@@ -93,8 +104,8 @@ func TestRuntimeFreshStage(t *testing.T) {
 	if e != nil || !json.Valid(data) {
 		t.Fatalf("handoff: %s %v", data, e)
 	}
-	if e = writeAdmission(t.Context(), path, record); e == nil {
-		t.Fatal("existing output replaced")
+	if e = writeAdmission(t.Context(), path, record); failureCode(e) != outputUnavailableCode {
+		t.Fatal("wrong existing output refusal", e)
 	}
 	got, e := readTestFile(t, filepath.Dir(path), filepath.Base(path))
 	if e != nil || !bytes.Equal(got, data) {
@@ -109,14 +120,14 @@ func TestRuntimePartialStage(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	path := filepath.Join(t.TempDir(), "admission.json")
-	if e := writeAdmission(ctx, path, admissionRecord{}); e == nil {
-		t.Fatal("cancelled admission written")
+	if e := writeAdmission(ctx, path, admissionRecord{}); !errors.Is(e, context.Canceled) {
+		t.Fatal("wrong cancellation error", e)
 	}
 	if _, e := os.Stat(path); !os.IsNotExist(e) {
 		t.Fatal("partial authorization exists")
 	}
-	if e := writeAdmission(t.Context(), filepath.Join(t.TempDir(), "missing", "admission.json"), admissionRecord{}); e == nil {
-		t.Fatal("missing parent accepted")
+	if e := writeAdmission(t.Context(), filepath.Join(t.TempDir(), "missing", "admission.json"), admissionRecord{}); failureCode(e) != pathUnsafeCode {
+		t.Fatal("wrong missing parent refusal", e)
 	}
 }
 func TestNativeHandoffExistsOnlyAfterAdmission(t *testing.T) {
@@ -131,12 +142,12 @@ func TestRuntimeAdmissionOptions(t *testing.T) {
 		t.Fatal(e)
 	}
 	for _, extra := range [][]string{{"--release-id", ""}, {"--release-id", "0"}, {"--release-id", "-1"}, {"--release-id", "1;bad"}, {"--emit-predicate", "other"}} {
-		if _, e := parseOptions(append(slices.Clone(args), extra...)); e == nil {
-			t.Fatal("unsafe flags accepted", extra)
+		if _, e := parseOptions(append(slices.Clone(args), extra...)); failureCode(e) != profileInvalidCode {
+			t.Fatal("wrong flag refusal", extra, e)
 		}
 	}
-	if _, e := parseOptions(args[:len(args)-2]); e == nil {
-		t.Fatal("missing handoff accepted")
+	if _, e := parseOptions(args[:len(args)-2]); failureCode(e) != profileInvalidCode {
+		t.Fatal("wrong missing handoff refusal", e)
 	}
 }
 
@@ -243,8 +254,9 @@ func TestNativeAdmissionCompleteSet(t *testing.T) {
 				writeFixture(t, filepath.Join(opts.evidence, indexFilename), []byte(`{}`))
 				defer writeIndex()
 			}
-			if _, _, e := admittedInputs(local, expected, p, trusted); e == nil {
-				t.Fatal("foreign or absent input accepted")
+			want := map[string]string{"repository": runIdentityMismatchCode, "policy": "admission-policy-hash-mismatch", "subject": "admission-subject-digest-mismatch", "missing": "admission-subject-missing", "extra": "admission-unexpected-evidence", "index": runIdentityMismatchCode}[kind]
+			if _, _, e := admittedInputs(local, expected, p, trusted); failureCode(e) != want {
+				t.Fatal("wrong admission input refusal", e)
 			}
 		})
 	}
@@ -260,18 +272,19 @@ func TestRuntimeGitIdentityIgnoresWorktree(t *testing.T) {
 	p.SDL = sdl
 	opts := options{candidate: candidate, sourceSHA: sha, sdlSource: source}
 	writeFixture(t, filepath.Join(candidate, "implementations/go/go.mod"), []byte("hostile worktree"))
-	if _, e := deriveSDL(t.Context(), candidate, sdl, false, source); e == nil {
-		t.Fatal("negative worktree fixture did not fail")
+	if _, e := deriveSDL(t.Context(), candidate, sdl, false, source); failureCode(e) != "release-sdl-locks-invalid" {
+		t.Fatal("wrong worktree refusal", e)
 	}
 	if got, e := deriveGitSDL(t.Context(), opts, p); e != nil || got != sdl {
 		t.Fatal("Git identity failed", e)
 	}
+	writeSDLProduct(t, candidate, sdl)
 	writeFixture(t, filepath.Join(candidate, "go.work"), []byte("go 1.27.5\n"))
 	gitFixture(t, candidate, "add", ".")
 	gitFixture(t, candidate, "commit", "-qm", "hostile")
 	opts.sourceSHA = gitFixture(t, candidate, "rev-parse", "HEAD")
-	if _, e := deriveGitSDL(t.Context(), opts, p); e == nil {
-		t.Fatal("candidate workspace admitted")
+	if _, e := deriveGitSDL(t.Context(), opts, p); failureCode(e) != "release-sdl-workspace" {
+		t.Fatal("wrong workspace refusal", e)
 	}
 }
 
@@ -290,8 +303,12 @@ func checkCertificateMutations(t *testing.T, v map[string]any, id releaseIdentit
 			old := cert[field]
 			cert[field] = "foreign"
 			defer func() { cert[field] = old }()
-			if e := verifyStatement(encodeVerification(t, v), id, a, p, reviewedProfile(t)); e == nil {
-				t.Fatal("foreign certificate admitted")
+			want := map[string]string{"issuer": "admission-attestation-foreign-producer", "sourceRepositoryURI": "verifier-identity-untrusted-host", "buildSignerURI": "verifier-identity-untrusted-host"}[field]
+			if want == "" {
+				want = runIdentityMismatchCode
+			}
+			if e := verifyStatement(encodeVerification(t, v), id, a, p, reviewedProfile(t)); failureCode(e) != want {
+				t.Fatal("wrong certificate refusal", e)
 			}
 		})
 	}
@@ -324,12 +341,17 @@ func TestRuntimePredicateUsesProtectedConsumer(t *testing.T) {
 	if code := runCommandUsing(t.Context(), args, &stdout, &stderr, opts.sdlSource); code != 1 {
 		t.Fatal("existing output replaced", code)
 	}
-	handoff := filepath.Join(t.TempDir(), "admission.json")
-	args = append(commandTestArgs(verifyOperation, opts, id), "--emit-admission", handoff)
-	if code := runCommandUsing(t.Context(), args, &stdout, &stderr, opts.sdlSource); code != 1 {
-		t.Fatal("invalid archives admitted", code)
+}
+
+func TestRuntimeProtectedVerifyRejectsInvalidArchives(t *testing.T) {
+	requireReleaseIntegration(t)
+	opts, id, p, policy, _, _ := admissionFileFixture(t)
+	opts.command = verifyOperation
+	opts.admission = filepath.Join(t.TempDir(), "admission.json")
+	if err := protectedOperation(t.Context(), opts, id, p, policy); failureCode(err) != "admission-evidence-digest-mismatch" {
+		t.Fatal("wrong invalid archive refusal", err)
 	}
-	if _, e = os.Stat(handoff); !os.IsNotExist(e) {
+	if _, e := os.Stat(opts.admission); !os.IsNotExist(e) {
 		t.Fatal("refusal wrote handoff")
 	}
 }

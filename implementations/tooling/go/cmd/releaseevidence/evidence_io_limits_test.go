@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -12,6 +13,8 @@ import (
 	"runtime/debug"
 	"strings"
 	"testing"
+
+	"github.com/OpenRAE/rae/implementations/tooling/go/archive"
 )
 
 func TestRuntimeOutputFailureFixtures(t *testing.T) {
@@ -20,8 +23,8 @@ func TestRuntimeOutputFailureFixtures(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = root.Close() }()
-	if err = writeNewJSON(root, "invalid", make(chan int)); err == nil {
-		t.Fatal("unsupported JSON accepted")
+	if err = writeNewJSON(root, "invalid", make(chan int)); !errors.As(err, new(*json.UnsupportedTypeError)) {
+		t.Fatal("wrong JSON type error", err)
 	}
 	if _, err = root.Stat("invalid"); !os.IsNotExist(err) {
 		t.Fatal("invalid JSON left output", err)
@@ -119,8 +122,8 @@ func TestRuntimeArchiveFailureFixtures(t *testing.T) {
 	}
 	defer func() { _ = root.Close() }()
 	sink := extractionSink{root: root}
-	if _, err = sink.File("short", strings.NewReader("x"), 2); err == nil {
-		t.Fatal("short tar input accepted")
+	if _, err = sink.File("short", strings.NewReader("x"), 2); !errors.Is(err, archive.ErrManifestMismatch) {
+		t.Fatal("wrong short tar error", err)
 	}
 	if _, err = sink.File("exact", strings.NewReader("xy"), 2); err != nil {
 		t.Fatal(err)
@@ -129,8 +132,8 @@ func TestRuntimeArchiveFailureFixtures(t *testing.T) {
 	if err != nil || string(data) != "xy" {
 		t.Fatal("wrong extraction", err)
 	}
-	if _, err = sink.File("exact", strings.NewReader("changed"), 7); err == nil {
-		t.Fatal("existing entry replaced")
+	if _, err = sink.File("exact", strings.NewReader("changed"), 7); !errors.Is(err, os.ErrExist) {
+		t.Fatal("wrong existing entry error", err)
 	}
 	if err = sink.Symlink("link", "target"); failureCode(err) != archiveInvalidCode {
 		t.Fatal(err)
@@ -142,8 +145,8 @@ func TestRuntimeArchiveFailureFixtures(t *testing.T) {
 	}
 	w = tar.NewWriter(io.Discard)
 	_ = w.Close()
-	if err = writeTarFile(w, "file", []byte("x"), 0600); err == nil {
-		t.Fatal("closed tar accepted")
+	if err = writeTarFile(w, "file", []byte("x"), 0600); !errors.Is(err, tar.ErrWriteAfterClose) {
+		t.Fatal("wrong closed tar error", err)
 	}
 	p := reviewedProfile(t)
 	var b bytes.Buffer
@@ -235,13 +238,13 @@ func checkStatementFailures(t *testing.T, v map[string]any, id releaseIdentity, 
 	for _, field := range []string{"_type", "predicateType", "subject"} {
 		old := statement[field]
 		statement[field] = nil
-		if err := verifyStatement(encodeVerification(t, v), id, a, p, reviewedProfile(t)); err == nil {
-			t.Fatal("invalid statement accepted", field)
+		if err := verifyStatement(encodeVerification(t, v), id, a, p, reviewedProfile(t)); failureCode(err) != runIdentityMismatchCode {
+			t.Fatal("wrong statement refusal", field, err)
 		}
 		statement[field] = old
 	}
-	if err := verifyStatement(encodeVerification(t, v), id, a, make(chan int), reviewedProfile(t)); err == nil {
-		t.Fatal("invalid predicate accepted")
+	if err := verifyStatement(encodeVerification(t, v), id, a, make(chan int), reviewedProfile(t)); !errors.As(err, new(*json.UnsupportedTypeError)) {
+		t.Fatal("wrong predicate type error", err)
 	}
 	for _, n := range []int{31, 32, 33} {
 		if moduleSum("h1:"+base64.StdEncoding.EncodeToString(make([]byte, n))) != (n == 32) {
@@ -320,8 +323,12 @@ func checkMetadataFailure(t *testing.T, kind string, p releaseProfile) {
 	if kind != "missing-sum" {
 		writeFixture(t, filepath.Join(dir, "go.sum"), nil)
 	}
-	if _, _, e = sourceMetadata(r, p); e == nil {
-		t.Fatal("invalid metadata accepted")
+	want := "runtime-dependency-unlocked"
+	if kind == "missing-mod" || kind == "missing-sum" {
+		want = pathUnsafeCode
+	}
+	if _, _, e = sourceMetadata(r, p); failureCode(e) != want {
+		t.Fatal("wrong metadata refusal", e)
 	}
 }
 
@@ -351,7 +358,8 @@ func checkAdmissionFailure(t *testing.T, kind string, opts options, id releaseId
 		writeFixture(t, path, data)
 		defer writeFixture(t, path, old)
 	}
-	if _, _, e := admittedInputs(local, id, p, policy); e == nil {
-		t.Fatal("invalid admission input accepted")
+	want := map[string]string{"evidence-dir": pathUnsafeCode, "dist-dir": pathUnsafeCode, "evidence-bytes": "admission-evidence-digest-mismatch", "index-json": indexUnsupportedCode, "index-size": "admission-evidence-oversized"}[kind]
+	if _, _, e := admittedInputs(local, id, p, policy); failureCode(e) != want {
+		t.Fatal("wrong admission input refusal", e)
 	}
 }

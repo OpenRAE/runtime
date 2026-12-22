@@ -60,10 +60,18 @@ func TestRuntimeGitLockFailureFixtures(t *testing.T) {
 		t.Fatal(err)
 	}
 	opts.sourceSHA = strings.Repeat("f", 40)
-	if err = copyGitLock(t.Context(), opts, root, p.ModuleDir, name); err == nil {
-		t.Fatal("missing commit accepted")
+	fresh, err := openDirectory(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, err = sourceArchive(t.Context(), opts.candidate, id.SourceSHA+"f", p); failureCode(err) != "release-source-unavailable" {
+	defer func() { _ = fresh.Close() }()
+	if err = fresh.MkdirAll(p.ModuleDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err = copyGitLock(t.Context(), opts, fresh, p.ModuleDir, name); failureCode(err) != "verifier-rejected" {
+		t.Fatal("wrong missing commit refusal", err)
+	}
+	if _, err = sourceArchive(t.Context(), opts.candidate, opts.sourceSHA, p); failureCode(err) != "release-source-unavailable" {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", t.TempDir())

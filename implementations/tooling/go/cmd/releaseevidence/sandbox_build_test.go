@@ -53,12 +53,12 @@ func main(){switch os.Args[1]{case "host":if _,e:=os.ReadFile(%q);e==nil{os.Exit
 		ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 		_, err := sandboxRun(ctx, binary, mode)
 		cancel()
-		if err == nil {
-			t.Fatalf("%s accepted", mode)
+		if failureCode(err) != smokeFailedCode {
+			t.Fatalf("%s refusal: %v", mode, err)
 		}
 	}
-	if _, err := sandboxRun(t.Context(), filepath.Join(t.TempDir(), "missing"), "host"); err == nil {
-		t.Fatal("missing isolation accepted")
+	if _, err := sandboxRun(t.Context(), filepath.Join(t.TempDir(), "missing"), "host"); failureCode(err) != smokeFailedCode {
+		t.Fatal("wrong missing binary refusal", err)
 	}
 	contents, err := readTestFile(t, filepath.Dir(host), filepath.Base(host))
 	if err != nil || string(contents) != "private" {
@@ -192,8 +192,8 @@ func TestNativeBuildPackagesTheExactSourceAndExtractedExecutable(t *testing.T) {
 		t.Fatal(entries, err)
 	}
 	writeFixture(t, filepath.Join(opts.evidence, "handoff.json"), []byte("{}"))
-	if err = checkUnsigned(t.Context(), opts, identity, profile, policy); err == nil {
-		t.Fatal("handoff accepted")
+	if err = checkUnsigned(t.Context(), opts, identity, profile, policy); failureCode(err) != "admission-unexpected-evidence" {
+		t.Fatal("wrong handoff refusal", err)
 	}
 	if err = os.Remove(filepath.Join(opts.evidence, "handoff.json")); err != nil {
 		t.Fatal(err)
@@ -212,8 +212,8 @@ func TestNativeBuildPackagesTheExactSourceAndExtractedExecutable(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFixture(t, filepath.Join(opts.evidence, inventoryFilename), contents)
-	if err = checkUnsigned(t.Context(), opts, identity, profile, policy); err == nil {
-		t.Fatal("SDL substitution accepted")
+	if err = checkUnsigned(t.Context(), opts, identity, profile, policy); failureCode(err) != "admission-evidence-digest-mismatch" {
+		t.Fatal("wrong SDL substitution refusal", err)
 	}
 }
 func TestRuntimeExtractedCLI(t *testing.T) {

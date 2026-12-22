@@ -138,8 +138,8 @@ func TestRuntimeReleasedSDL(t *testing.T) {
 }
 func TestRuntimePseudoLaunch(t *testing.T) {
 	candidate, p, source := sdlFixture(t, false)
-	if _, err := deriveSDL(t.Context(), candidate, p, true, source); err == nil {
-		t.Fatal("pseudo-version allowed for launch")
+	if _, err := deriveSDL(t.Context(), candidate, p, true, source); failureCode(err) != "release-sdl-ineligible" {
+		t.Fatal("wrong launch refusal", err)
 	}
 	if _, checkErr := deriveSDL(t.Context(), candidate, p, false, source); checkErr != nil {
 		t.Fatal(checkErr)
@@ -147,7 +147,7 @@ func TestRuntimePseudoLaunch(t *testing.T) {
 }
 func TestRuntimeSDLSubstitution(t *testing.T) {
 	candidate, p, source := sdlFixture(t, false)
-	for _, kind := range []string{"sum", "metadata", "revision", "timestamp", "corpus", "schema", "replace", "workspace", "indirect", "missing-sum", "zip"} {
+	for _, kind := range []string{"sum", "metadata", "revision", "timestamp", "corpus", "schema", "replace", "workspace", "indirect", "missing-sum", "missing-download"} {
 		t.Run(kind, func(t *testing.T) {
 			dir := t.TempDir()
 			writeSDLProduct(t, dir, p)
@@ -159,7 +159,10 @@ func TestRuntimeSDLSubstitution(t *testing.T) {
 			case "metadata":
 				bad.GoModSum = "h1:" + strings.Repeat("A", 43) + "="
 			case "revision":
-				bad.Revision = strings.Repeat("a", 40)
+				writeFixture(t, filepath.Join(source.GitURL, "foreign.txt"), []byte("another revision"))
+				gitFixture(t, source.GitURL, "add", ".")
+				gitFixture(t, source.GitURL, "commit", "-qm", "foreign revision")
+				bad.Revision = gitFixture(t, source.GitURL, "rev-parse", "HEAD")
 			case "timestamp":
 				bad.Version = strings.Replace(p.Version, "20261218", "20261217", 1)
 			case "corpus":
@@ -174,21 +177,35 @@ func TestRuntimeSDLSubstitution(t *testing.T) {
 				writeFixture(t, filepath.Join(dir, "implementations/go/go.mod"), []byte("module github.com/OpenRAE/runtime/implementations/go\nrequire "+sdlModule+" "+p.Version+" // indirect\n"))
 			case "missing-sum":
 				writeFixture(t, filepath.Join(dir, "implementations/go/go.sum"), nil)
-			case "zip":
+			case "missing-download":
 				s.Proxy = "file://" + t.TempDir()
 			}
 			if kind == "sum" || kind == "metadata" || kind == "revision" || kind == "timestamp" || kind == "corpus" || kind == "schema" {
 				writeSDLProduct(t, dir, bad)
 			}
-			if _, err := deriveSDL(t.Context(), dir, bad, false, s); err == nil {
-				t.Fatal("substitution accepted")
-			}
+			checkSDLSubstitution(t, kind, dir, bad, s)
 		})
 	}
 	if _, checkErr := deriveSDL(t.Context(), candidate, p, false, source); checkErr != nil {
 		t.Fatal(checkErr)
 	}
 }
+
+func checkSDLSubstitution(t *testing.T, kind, dir string, p sdlIdentity, source sdlSource) {
+	t.Helper()
+	var err error
+	if kind == "timestamp" {
+		// Use Git so a missing proxy version cannot mask the timestamp check.
+		err = verifySDLRevision(t.Context(), t.TempDir(), p, source.GitURL)
+	} else {
+		_, err = deriveSDL(t.Context(), dir, p, false, source)
+	}
+	want := map[string]string{"sum": "release-sdl-sum-mismatch", "metadata": "release-sdl-sum-mismatch", "revision": "release-sdl-revision-mismatch", "timestamp": "release-sdl-revision-mismatch", "corpus": "release-corpus-mismatch", "schema": "release-contract-mismatch", "replace": "release-sdl-locks-invalid", "workspace": "release-sdl-workspace", "indirect": "release-sdl-locks-invalid", "missing-sum": "release-sdl-locks-invalid", "missing-download": "verifier-rejected"}[kind]
+	if failureCode(err) != want {
+		t.Fatal("wrong substitution refusal", err)
+	}
+}
+
 func TestRuntimeCorpusBounds(t *testing.T) {
 	p := reviewedProfile(t).SDL
 	good := corpusFixture(t, []byte(`{}`))
@@ -218,7 +235,8 @@ func TestRuntimeCorpusBounds(t *testing.T) {
 			r := pieceArchive(t, kind, count, pieces)
 
 			err := checkCorpus(r, "", p)
-			if (err == nil) != (kind == "valid") {
+			want := map[string]string{"empty": "release-corpus-invalid", "hex": "release-corpus-invalid", "oversized": "release-corpus-invalid", "many": "release-corpus-invalid", "duplicate": "release-corpus-invalid", "schema": "release-contract-mismatch", "publication": "release-contract-mismatch"}[kind]
+			if (kind == "valid" && err != nil) || failureCode(err) != want {
 				t.Fatalf("corpus result=%v, case=%s", err, kind)
 			}
 		})

@@ -9,9 +9,9 @@ import (
 )
 
 func TestRuntimeCommandInputs(t *testing.T) {
-	for _, args := range [][]string{nil, {"verify"}, {"build"}, {"check", "--source-sha", "--flag"}, {"check", "--unknown"}, {"identity", "--release-tag", "--injection"}} {
+	for _, args := range [][]string{nil, {"verify"}, {"build"}, {"check", "--source-sha", "--flag"}, {"check", "--unknown"}, {"identity", "--unknown=--injection"}} {
 		var out, diag bytes.Buffer
-		if code := runCommand(t.Context(), args, &out, &diag); code != 2 && code != 1 {
+		if code := runCommand(t.Context(), args, &out, &diag); code != 2 {
 			t.Fatalf("invalid command accepted: %d", code)
 		}
 	}
@@ -21,8 +21,8 @@ func TestRuntimeCommandInputs(t *testing.T) {
 		t.Fatal(o, e)
 	}
 	for _, extra := range [][]string{{"extra"}, {"--handoff", "foreign"}, {"--source-sha", "$(command)"}} {
-		if _, e = parseOptions(append(append([]string{}, base...), extra...)); e == nil {
-			t.Fatal("injection accepted")
+		if _, e = parseOptions(append(append([]string{}, base...), extra...)); failureCode(e) != profileInvalidCode {
+			t.Fatal("wrong argument refusal", e)
 		}
 	}
 }
@@ -39,15 +39,15 @@ func TestRuntimeCommandIdentity(t *testing.T) {
 	for _, n := range []string{"GITHUB_REPOSITORY", "GITHUB_WORKFLOW_REF", "GITHUB_WORKFLOW_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"} {
 		t.Run(n, func(t *testing.T) {
 			t.Setenv(n, "foreign")
-			if _, identityErr := identityFromEnvironment(o); identityErr == nil {
-				t.Fatal("foreign identity accepted")
+			if _, identityErr := identityFromEnvironment(o); failureCode(identityErr) != "release-identity-incomplete" {
+				t.Fatal("wrong identity refusal", identityErr)
 			}
 		})
 	}
 	o.repo = t.TempDir()
 	o.dist = filepath.Join(t.TempDir(), "dist")
-	if e = operate(t.Context(), o); e == nil {
-		t.Fatal("missing policy accepted")
+	if e = operate(t.Context(), o); failureCode(e) != pathUnsafeCode {
+		t.Fatal("wrong missing profile refusal", e)
 	}
 	if _, e = os.Stat(o.dist); !os.IsNotExist(e) {
 		t.Fatal("invalid inputs created output", e)

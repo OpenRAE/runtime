@@ -75,7 +75,7 @@ func TestRuntimeProtectedVerifyConsumer(t *testing.T) {
 			path := filepath.Join(directory, a.Filename)
 			writeFixture(t, path, []byte("changed"))
 			t.Cleanup(func() { writeFixture(t, path, data) })
-			checkProtectedVerify(t, "changed-input", local, id, p, policy, assets, predicate)
+			checkProtectedVerify(t, changedAttestedInput(a), local, id, p, policy, assets, predicate)
 		})
 	}
 	for _, kind := range []string{"success", "producer", "signature", "subject", "predicate", "replacement"} {
@@ -85,6 +85,16 @@ func TestRuntimeProtectedVerifyConsumer(t *testing.T) {
 			checkProtectedVerify(t, kind, local, id, p, policy, assets, predicate)
 		})
 	}
+}
+
+func changedAttestedInput(a asset) string {
+	if a.Filename == indexFilename {
+		return "changed-index"
+	}
+	if strings.HasSuffix(a.Filename, ".tar.gz") {
+		return "changed-subject"
+	}
+	return "changed-evidence"
 }
 
 func checkAttestedLoop(t *testing.T, kind string, opts options, id releaseIdentity, p releaseProfile, index releaseIndex, assets []asset, predicate any) {
@@ -138,7 +148,7 @@ func (f *attestationFixture) runAsset(_ context.Context, args []string) ([]byte,
 		return nil, refuse("fixture-refused")
 	}
 	if f.kind == "signature" {
-		return nil, errors.New("refused")
+		return nil, refuse("fixture-signature-refused")
 	}
 	if f.kind == "wrong-subject" {
 		a.Filename = "foreign"
@@ -192,8 +202,9 @@ func checkProtectedVerify(t *testing.T, kind string, opts options, id releaseIde
 	f := &attestationFixture{t: t, opts: opts, id: id, assets: assets, predicate: predicate, kind: kind}
 	err := protectedOperationUsing(t.Context(), local, id, p, policy, f.run)
 	if kind != "success" {
-		if err == nil || !refusalOutputAbsent(t, local.admission) {
-			t.Fatalf("refusal left output: %v", err)
+		want := map[string]string{"producer": "admission-producer-unavailable", "signature": "fixture-signature-refused", "subject": "admission-subject-digest-mismatch", "predicate": runIdentityMismatchCode, "replacement": "admission-evidence-digest-mismatch", "changed-subject": "admission-subject-digest-mismatch", "changed-evidence": "admission-evidence-digest-mismatch", "changed-index": "evidence-index-unparsable"}[kind]
+		if failureCode(err) != want || !refusalOutputAbsent(t, local.admission) {
+			t.Fatalf("wrong refusal or partial output: %v", err)
 		}
 		return
 	}

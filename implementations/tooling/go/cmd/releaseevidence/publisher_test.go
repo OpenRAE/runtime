@@ -278,7 +278,7 @@ func publisherAssetChangeCase(t *testing.T, stage, change string) {
 	if state.Changes != 1 || state.Uploads != 6 {
 		t.Fatalf("fixture did not change checked assets: %+v", state)
 	}
-	if err == nil || !state.Draft || state.Publishes != 0 || state.TagCreated != (stage == "tag") {
+	if failureCode(err) != "verifier-rejected" || !state.Draft || state.Publishes != 0 || state.TagCreated != (stage == "tag") {
 		t.Fatalf("unsafe transition: tag=%t draft=%t publishes=%d error=%v", state.TagCreated, state.Draft, state.Publishes, err)
 	}
 }
@@ -389,8 +389,12 @@ func publisherCase(t *testing.T, mode string) {
 func checkPublisherResult(t *testing.T, state *publisherState, err error, wantSuccess bool) {
 	t.Helper()
 	if !wantSuccess {
-		if err == nil {
-			t.Fatal("unsafe publication succeeded")
+		want := "verifier-rejected"
+		if state.Mode == "output-oversized" {
+			want = "verifier-output-oversized"
+		}
+		if failureCode(err) != want {
+			t.Fatal("wrong publication refusal", err)
 		}
 		return
 	}

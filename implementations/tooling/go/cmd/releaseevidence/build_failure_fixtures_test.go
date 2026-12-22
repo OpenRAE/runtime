@@ -84,8 +84,12 @@ func TestRuntimeSubjectGuardFixtures(t *testing.T) {
 				e.Filename = "foreign"
 				s.Executable = &e
 			}
-			if e := validateSubject(s, name, p); e == nil {
-				t.Fatal("invalid subject accepted")
+			want := indexUnsupportedCode
+			if kind == "wrong-name" {
+				want = "admission-subject-version-mismatch"
+			}
+			if e := validateSubject(s, name, p); failureCode(e) != want {
+				t.Fatal("wrong subject refusal", e)
 			}
 		})
 	}
@@ -135,8 +139,9 @@ func checkEvidenceFailure(t *testing.T, kind string, build artifactBuild, policy
 			t.Fatal(e)
 		}
 	}
-	if e = writeReleaseEvidence(b.opts, b.identity, b.profile, policy, evidence, b.result); e == nil {
-		t.Fatal("invalid evidence accepted")
+	want := map[string]string{"tag": "admission-release-tag-malformed", "sbom": "runtime-dependency-unlocked", "workflow": "workflow-input-invalid", "toolchain": pathUnsafeCode, "inventory": outputUnavailableCode, "index": outputUnavailableCode}[kind]
+	if e = writeReleaseEvidence(b.opts, b.identity, b.profile, policy, evidence, b.result); failureCode(e) != want {
+		t.Fatal("wrong evidence refusal", e)
 	}
 }
 

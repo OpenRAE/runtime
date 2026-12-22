@@ -5,6 +5,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"compress/gzip"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"os"
@@ -111,7 +112,9 @@ func TestNativeSBOMReconcilesGoModules(t *testing.T) {
 		change     func(*debug.BuildInfo)
 	}{
 		{"unlocked", "runtime-dependency-unlocked", func(i *debug.BuildInfo) { i.Deps[0].Version = "v1.0.1" }},
-		{"sum", "runtime-dependency-version-mismatch", func(i *debug.BuildInfo) { i.Deps[0].Sum = "h1:other" }},
+		{"sum", "runtime-dependency-version-mismatch", func(i *debug.BuildInfo) {
+			i.Deps[0].Sum = "h1:" + base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{1}, 32))
+		}},
 		{"replace", "runtime-dependency-unlocked", func(i *debug.BuildInfo) { i.Deps[0].Replace = &debug.Module{Path: "../local"} }},
 		{"cgo", "release-build-settings-invalid", func(i *debug.BuildInfo) { i.Settings[0].Value = "1" }},
 	} {
@@ -144,10 +147,13 @@ func TestNativeVersionTagsAreIndependentOfPython(t *testing.T) {
 	}
 }
 func TestRuntimeUnsignedCheckHasNoHandoff(t *testing.T) {
-	var out, err bytes.Buffer
-	code := runCommand(t.Context(), []string{"check", "--handoff", "foreign"}, &out, &err)
-	if code != 2 {
-		t.Fatalf("handoff flag accepted: %d %s", code, err.String())
+	opts := options{repo: ".", candidate: ".", dist: "dist", evidence: "evidence"}
+	args := commandTestArgs("check", opts, admissionIdentity())
+	if _, err := parseOptions(args); err != nil {
+		t.Fatal("valid check options refused", err)
+	}
+	if _, err := parseOptions(append(args, "--handoff", "foreign")); failureCode(err) != profileInvalidCode {
+		t.Fatal("wrong handoff flag refusal", err)
 	}
 }
 

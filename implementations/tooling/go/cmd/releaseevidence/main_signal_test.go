@@ -78,7 +78,7 @@ func awaitSignalChild(t *testing.T, marker string) int {
 			return 0
 		case <-ticker.C:
 			data, err := readTestFile(t, filepath.Dir(marker), filepath.Base(marker))
-			if err != nil {
+			if err != nil || len(strings.TrimSpace(string(data))) == 0 {
 				continue
 			}
 			var childPID int
@@ -87,6 +87,28 @@ func awaitSignalChild(t *testing.T, marker string) int {
 			}
 			return childPID
 		}
+	}
+}
+
+func TestRuntimeAwaitSignalChildEmptyMarker(t *testing.T) {
+	dir := t.TempDir()
+	marker := filepath.Join(dir, "started")
+	writeFixture(t, marker, nil)
+	root, err := openDirectory(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = root.Close() }()
+	written := make(chan error, 1)
+	timer := time.AfterFunc(100*time.Millisecond, func() {
+		written <- root.WriteFile("started", []byte("42\n"), 0600)
+	})
+	defer timer.Stop()
+	if pid := awaitSignalChild(t, marker); pid != 42 {
+		t.Fatal("wrong child PID", pid)
+	}
+	if err = <-written; err != nil {
+		t.Fatal(err)
 	}
 }
 

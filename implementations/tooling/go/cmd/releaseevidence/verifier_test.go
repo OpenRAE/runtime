@@ -148,7 +148,7 @@ func TestRuntimeVerifierRealCertificateShape(t *testing.T) {
 	}
 	invalidCert["extra"] = 42
 	v["signature"] = map[string]any{"certificate": invalidCert}
-	if err := verifyStatement(encodeVerification(t, v), id, a, predicate, reviewedProfile(t)); err == nil {
-		t.Fatal("non-string certificate value admitted")
+	if err := verifyStatement(encodeVerification(t, v), id, a, predicate, reviewedProfile(t)); failureCode(err) != "verifier-no-attestation" {
+		t.Fatal("wrong certificate type refusal", err)
 	}
 }

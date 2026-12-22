@@ -104,8 +104,9 @@ func checkIndexGuards(t *testing.T, index releaseIndex, profile releaseProfile) 
 			case "evidence":
 				bad.Evidence = nil
 			}
-			if err := validateIndex(bad, profile); err == nil {
-				t.Fatal("invalid index accepted")
+			want := map[string]string{"schema": indexUnsupportedCode, "tag": "admission-release-tag-malformed", "subject": "admission-subject-cardinality", "evidence": "admission-required-evidence-missing"}[kind]
+			if err := validateIndex(bad, profile); failureCode(err) != want {
+				t.Fatal("wrong index refusal", err)
 			}
 		})
 	}
@@ -139,8 +140,9 @@ func TestRuntimeEvidenceDeclarations(t *testing.T) {
 			case "bad-digest":
 				records[0].SHA256 = "invalid"
 			}
-			if err := validateEvidenceDeclarations(records, names); err == nil {
-				t.Fatal("invalid declaration accepted")
+			want := map[string]string{"missing": "admission-required-evidence-missing", "extra": "admission-unexpected-evidence", "duplicate": indexUnsupportedCode, "index": indexUnsupportedCode, "bad-digest": indexUnsupportedCode}[kind]
+			if err := validateEvidenceDeclarations(records, names); failureCode(err) != want {
+				t.Fatal("wrong declaration refusal", err)
 			}
 		})
 	}
@@ -205,8 +207,9 @@ func checkBuildInfoGuards(t *testing.T, build artifactBuild) {
 			case "toolchain":
 				candidate.opts.repo = t.TempDir()
 			}
-			if err := candidate.inspect(); err == nil {
-				t.Fatal("invalid build identity accepted")
+			want := map[string]string{"binary": "release-build-info-invalid", "command": "release-build-info-invalid", "sdl-version": "release-build-info-invalid", "sdl-sum": "release-build-info-invalid", "locks": "runtime-dependency-unlocked", "toolchain": pathUnsafeCode}[kind]
+			if err := candidate.inspect(); failureCode(err) != want {
+				t.Fatal("wrong build identity refusal", err)
 			}
 		})
 	}

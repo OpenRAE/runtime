@@ -42,8 +42,12 @@ func TestNativeNoticesRefuseMissingLinkedOrOversizedLicense(t *testing.T) {
 			case "oversized":
 				writeFixture(t, filepath.Join(dir, "LICENSE"), []byte(strings.Repeat("x", evidenceLimit+1)))
 			}
-			if _, err := moduleNotices(dir, "example.org/dep@v1.0.0"); err == nil {
-				t.Error("unsafe or absent license was accepted")
+			want := licenseUnavailableCode
+			if kind == "missing" {
+				want = "release-license-missing"
+			}
+			if _, err := moduleNotices(dir, "example.org/dep@v1.0.0"); failureCode(err) != want {
+				t.Error("wrong license refusal", err)
 			}
 		})
 	}

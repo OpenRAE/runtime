@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,18 +14,18 @@ func TestRuntimeCommandFailureBoundaries(t *testing.T) {
 	for _, kind := range []string{"profile-root", "profile", "tag", "identity", "policy", "build", "check"} {
 		t.Run(kind, func(t *testing.T) { checkCommandFailure(t, opts, identity, kind) })
 	}
-	if _, err := sourceModuleInfo(nil, []byte("invalid"), nil); err == nil {
-		t.Fatal("invalid module accepted")
+	if _, err := sourceModuleInfo(nil, []byte("invalid"), nil); failureCode(err) != "runtime-dependency-unlocked" {
+		t.Fatal("wrong module refusal", err)
 	}
-	if _, err := sourceModuleInfo(nil, []byte("go 1.27.5\n"), nil); err == nil {
-		t.Fatal("missing module accepted")
+	if _, err := sourceModuleInfo(nil, []byte("go 1.27.5\n"), nil); failureCode(err) != "runtime-dependency-unlocked" {
+		t.Fatal("wrong missing module refusal", err)
 	}
-	if _, err := expectedNames(profile, "invalid"); err == nil {
-		t.Fatal("invalid tag accepted")
+	if _, err := expectedNames(profile, "invalid"); failureCode(err) != "admission-release-tag-malformed" {
+		t.Fatal("wrong tag refusal", err)
 	}
 	profile.Targets = append(profile.Targets, profile.Targets[0])
-	if _, err := expectedNames(profile, identity.Tag); err == nil {
-		t.Fatal("duplicate target accepted")
+	if _, err := expectedNames(profile, identity.Tag); failureCode(err) != profileInvalidCode {
+		t.Fatal("wrong duplicate target refusal", err)
 	}
 }
 
@@ -61,7 +60,8 @@ func checkCommandFailure(t *testing.T, opts options, identity releaseIdentity, k
 	args := commandTestArgs(operation, candidate, identity)
 	// commandTestArgs takes source identity from the explicit identity argument.
 	args = append(args, "--release-tag", candidate.tag)
-	if status := runCommandUsing(t.Context(), args, &output, &diagnostics, candidate.sdlSource); status != 1 || output.Len() != 0 {
+	want := map[string]string{"profile-root": pathUnsafeCode, "profile": pathUnsafeCode, "tag": "admission-release-tag-malformed", "identity": "release-identity-incomplete", "policy": pathUnsafeCode, "build": "release-source-unavailable", "check": pathUnsafeCode}[kind]
+	if status := runCommandUsing(t.Context(), args, &output, &diagnostics, candidate.sdlSource); status != 1 || output.Len() != 0 || !strings.Contains(diagnostics.String(), "["+want+"]") {
 		t.Fatalf("status=%d stdout=%q stderr=%q", status, output.String(), diagnostics.String())
 	}
 }
@@ -72,7 +72,7 @@ func TestRuntimeUnsignedFailureBoundaries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, kind := range []string{"dist", "evidence", "tag", "missing", "extra", "rebuild"} {
+	for _, kind := range []string{"dist", "evidence", "tag", "missing", "extra", "source"} {
 		t.Run(kind, func(t *testing.T) { checkUnsignedFailure(t, opts, identity, profile, policy, names, kind) })
 	}
 }
@@ -107,15 +107,18 @@ func checkUnsignedFailure(t *testing.T, opts options, identity releaseIdentity, 
 		identity.Tag = "invalid"
 	}
 	writeUnsignedEvidence(t, candidate, names, kind)
-	candidate.candidate = t.TempDir()
-	if err := checkUnsigned(t.Context(), candidate, identity, profile, policy); err == nil {
-		t.Fatal("invalid unsigned input accepted")
+	if kind == "source" {
+		candidate.candidate = t.TempDir()
+	}
+	want := map[string]string{"dist": pathUnsafeCode, "evidence": pathUnsafeCode, "tag": "admission-release-tag-malformed", "missing": "admission-unexpected-evidence", "extra": "admission-unexpected-subject", "source": "release-source-unavailable"}[kind]
+	if err := checkUnsigned(t.Context(), candidate, identity, profile, policy); failureCode(err) != want {
+		t.Fatal("wrong unsigned input refusal", err)
 	}
 }
 
 func writeUnsignedEvidence(t *testing.T, candidate options, names map[string]string, kind string) {
 	t.Helper()
-	if kind == "extra" || kind == "rebuild" {
+	if kind == "extra" || kind == "source" {
 		for name := range requiredEvidence(names) {
 			writeFixture(t, filepath.Join(candidate.evidence, name), []byte("evidence"))
 		}
@@ -147,8 +150,9 @@ func TestRuntimeBuildInputFailures(t *testing.T) {
 			case "extract":
 				build.workspace = filepath.Join(workspace, "missing", "child")
 			}
-			if err = build.prepare(t.Context()); err == nil {
-				t.Fatal("invalid build input accepted")
+			want := map[string]string{"source": "release-source-unavailable", "tag": "admission-release-tag-malformed", "dist": outputUnavailableCode, "extract": pathUnsafeCode}[kind]
+			if err = build.prepare(t.Context()); failureCode(err) != want {
+				t.Fatal("wrong build input refusal", err)
 			}
 		})
 	}
@@ -157,22 +161,22 @@ func TestRuntimeBuildInputFailures(t *testing.T) {
 func TestRuntimeBuildMetadataFailures(t *testing.T) {
 	opts, _, profile, _ := releaseBuildFixture(t)
 	workspace := t.TempDir()
-	if _, err := constructArtifacts(t.Context(), opts, releaseIdentity{}, profile, nil, workspace); err == nil {
-		t.Fatal("missing identity accepted")
+	id := admissionIdentity()
+	id.SourceSHA = ""
+	if _, err := constructArtifacts(t.Context(), opts, id, profile, nil, workspace); failureCode(err) != "release-source-unavailable" {
+		t.Fatal("wrong missing identity refusal", err)
 	}
-	if _, err := toolchainInput(t.TempDir()); err == nil {
-		t.Fatal("absent toolchain accepted")
+	if _, err := toolchainInput(t.TempDir()); failureCode(err) != pathUnsafeCode {
+		t.Fatal("wrong toolchain refusal", err)
 	}
-	if _, err := workflowActions(t.TempDir()); err == nil {
-		t.Fatal("absent workflow accepted")
+	if _, err := workflowActions(t.TempDir()); failureCode(err) != "workflow-input-invalid" {
+		t.Fatal("wrong workflow refusal", err)
 	}
-	ctx, cancel := context.WithCancel(t.Context())
-	cancel()
-	if err := rebuildSource(ctx, nil, workspace, profile, opts.sdlSource, nil, ""); err == nil {
-		t.Fatal("invalid archive accepted")
+	if err := rebuildSource(t.Context(), nil, workspace, profile, opts.sdlSource, nil, ""); failureCode(err) != archiveInvalidCode {
+		t.Fatal("wrong archive refusal", err)
 	}
-	if _, err := compareMissingDirectory(t); err == nil {
-		t.Fatal("absent comparison accepted")
+	if _, err := compareMissingDirectory(t); failureCode(err) != pathUnsafeCode {
+		t.Fatal("wrong comparison refusal", err)
 	}
 	if _, err := os.Stat(filepath.Join(workspace, "handoff.json")); !os.IsNotExist(err) {
 		t.Fatal("unexpected handoff", err)
