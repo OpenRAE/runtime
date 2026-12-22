@@ -218,7 +218,8 @@
     },
     {
       "path": "implementations/go/internal/parity/http_description.go",
-      "blob": "338df16f4f5d2c5e7d117f5250b584d410d38896"
+      "blob": "338df16f4f5d2c5e7d117f5250b584d410d38896",
+      "destination_blob": "c28df77bcdb245c23761eabb2ec85e0ff431f639"
     },
     {
       "path": "implementations/go/internal/parity/http_execution_state_test.go",
@@ -333,6 +334,7 @@
     {
       "path": "implementations/go/internal/parity/store_operations_test.go",
       "blob": "678cc114a458fbd0ea3404357342c120a8c25a38",
+      "destination_blob": "54c7828e74c07b3d9b950aee897658b59c02699d",
       "tests": [
         "TestStoreRunnerRefusesUntrustedFixturePathsAndSetup"
       ]
@@ -1358,7 +1360,7 @@
       "tests": [
         "TestAssignedTrialPublicRoundTripKeepsTheOriginalAttempt"
       ],
-      "destination_blob": "14449b9a38520abcf23c5e096149922eceaee2a5"
+      "destination_blob": "8860169a31dbb918d26b5d73db05ac7058b8e0e0"
     },
     {
       "path": "implementations/go/runtime/control/backend_absence.go",
@@ -2103,7 +2105,7 @@
     {
       "path": "implementations/go/runtime/control/crossing.go",
       "blob": "237161b0ea6b196ce6a16bca639d9a449d3208d1",
-      "destination_blob": "e138560f9b1dc4fa3d6a7b861b42818e3e395f25"
+      "destination_blob": "0475601981f0691dc245a920a1c8e79874550155"
     },
     {
       "path": "implementations/go/runtime/control/crossing_downgrade_test.go",
@@ -4954,7 +4956,8 @@
     },
     {
       "path": "implementations/go/runtime/provider/inject_order.go",
-      "blob": "1558fd809c9e170124eff0550836439beb83f9ab"
+      "blob": "1558fd809c9e170124eff0550836439beb83f9ab",
+      "destination_blob": "9ef63272d9278ec82751e30a1fd58c22e250895b"
     },
     {
       "path": "implementations/go/runtime/provider/inject_order_test.go",

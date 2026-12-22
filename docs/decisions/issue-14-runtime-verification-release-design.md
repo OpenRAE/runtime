@@ -212,9 +212,9 @@ This observation is not an admission condition.
 
 | Current dry-run value | Identity |
 | --- | --- |
-| SDL module version | `v0.0.0-20261218230446-67d84de8d173` |
-| RAE commit | `67d84de8d17366c0b25d124ef85662d6ccd7f2bf` |
-| Embedded corpus ZIP SHA-256 | `88c940fcdce420c494b48f5f1d39dca33e34345f82bf59757d8bd254b57c5fd5` |
+| SDL module version | `v0.0.0-20261219173708-94bda4061fb7` |
+| RAE commit | `94bda4061fb7e426c8e5786a5eea2106626ce449` |
+| Embedded corpus ZIP SHA-256 | `f9d9a4e3fdf46a111c9c53c1937a8d4c4926ee821c3d7a0c154d1418bab14825` |
 | Authoring schema SHA-256 | `a5a66b65c9ec158258cf5ca86e2c084febfee60806fc17a0f9b267bde9670928` |
 
 RAE supplies no corpus-wide version at this pin.
