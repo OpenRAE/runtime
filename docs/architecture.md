@@ -40,6 +40,24 @@ Uncertain external effects still require resolution.
 The HTTP, store, replay and lifecycle tests check these boundaries.
 The split adds no credential, endpoint or execution capability.
 
+## Release boundary
+
+The [release design](decisions/issue-14-runtime-verification-release-design.md) defines the verification and release controls.
+The private tooling command builds archives and checks evidence in separate jobs.
+It reads the product module as data.
+Neither module imports the other.
+The `predicate` operation checks inputs without candidate execution and binds both repositories' inputs.
+Only a protected verifier can admit the six attested files.
+The verifier rebuilds and checks the candidate before it writes a new admission record.
+The embedded `publisher.sh` uses separate authorization and retained bytes without a rebuild.
+One shared check compares the complete remote asset names, recorded IDs and bytes
+before tag creation, immediately before publication and after publication.
+Prepared admission, publication and Release Please workflows remain outside `.github/workflows/`.
+All prepared jobs have a false condition.
+The active workflows end at unsigned checking or protected admission.
+Publication stays disabled until OpenRAE/rae#1804.
+See the [release reference](explain/reference/go-release.md) for commands and evidence limits.
+
 ## Package dependencies
 
 The model binds each package to its public declarations and permitted imports.
@@ -65,6 +83,7 @@ The extracted implementation remains unpublished until [the common launch](https
 <!-- go-api implementations/go/runtime/release d12cc4cae18475164a4ed8b30c9a5362186adf107958fbd083e16fd6405f9595 -->
 <!-- go-api implementations/go/cmd/raes dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->
 <!-- go-api implementations/go/internal/runtime/crossingobserve dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->
+<!-- go-api implementations/tooling/go/cmd/releaseevidence dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->
 <!-- go-view -->
 
 | Layer | Status | Allowed dependencies |
@@ -73,6 +92,7 @@ The extracted implementation remains unpublished until [the common launch](https
 | `adapter` | implemented packages | runtime |
 | `command` | implemented packages | adapter |
 | `parity` | implemented packages | runtime, adapter |
+| `tooling` | implemented packages |  |
 
 ```mermaid
 flowchart BT
@@ -84,6 +104,7 @@ flowchart BT
     L3["parity"]
     L3 --> L0
     L3 --> L1
+    L4["tooling"]
 ```
 
 | Package owner | Layer | Cross-layer visibility | Consumer importable | Actual dependencies |
@@ -106,6 +127,7 @@ flowchart BT
 | `implementations/go/runtime/release` | adapter | true | true |  |
 | `implementations/go/cmd/raes` | command | false | false | implementations/go/runtime/command, implementations/go/runtime/release |
 | `implementations/go/internal/runtime/crossingobserve` | runtime | false | false | implementations/go/runtime/control, implementations/go/runtime/provider, implementations/go/runtime/store, implementations/go/runtime/profile |
+| `implementations/tooling/go/cmd/releaseevidence` | tooling | false | false |  |
 
 | Trust-view evidence | SHA-256 |
 | --- | --- |
@@ -116,5 +138,6 @@ flowchart BT
 <!-- go-component adapter 28f9aa30f5cf4164dcdfe427cb5d7c5ada60581ff8b3f50b4ecce69a4ac2f302 -->
 <!-- go-component command 66b6d2883ba4425610ffbb4c84b3b0a6ef369b27cf74e3dc08a531fbdc180692 -->
 <!-- go-component parity eae661682be6f23dfcd90df9b7f9b8878c9c7fdd1576123a883ba651dfea5532 -->
+<!-- go-component tooling 3072cd36ad846768293bfe28248464b60cdb66ebae9f00a1182a5a79f8cc5b4e -->
 
 <!-- /go-view -->

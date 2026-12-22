@@ -1,0 +1,37 @@
+{
+  "schema_version": "raes-go-release-profile/v1",
+  "repository": "OpenRAE/runtime",
+  "module_path": "github.com/OpenRAE/runtime/implementations/go",
+  "module_dir": "implementations/go",
+  "tag_prefix": "implementations/go/",
+  "binary": "raes",
+  "targets": [
+    {
+      "goos": "linux",
+      "goarch": "amd64"
+    }
+  ],
+  "producers": [
+    {
+      "issuer": "https://token.actions.githubusercontent.com",
+      "repository": "OpenRAE/runtime",
+      "workflow_ref": "OpenRAE/runtime/.github/workflows/go-release.yml@refs/heads/main"
+    },
+    {
+      "issuer": "https://token.actions.githubusercontent.com",
+      "repository": "OpenRAE/runtime",
+      "workflow_ref": "OpenRAE/runtime/.github/workflows/go-release.yml@refs/heads/dev"
+    }
+  ],
+  "sdl": {
+    "module": "github.com/OpenRAE/rae/implementations/go",
+    "version": "v0.0.0-20261218230446-67d84de8d173",
+    "revision": "67d84de8d17366c0b25d124ef85662d6ccd7f2bf",
+    "sum": "h1:QE9FOS8Fz7KVHLMB5g2ZccPZLCSWg5k5kDyslMOguY8=",
+    "go_mod_sum": "h1:LodtQNBR03ycYS0j7LzK19zf9jt/k9i5CSejtO5xn4Q=",
+    "corpus_sha256": "88c940fcdce420c494b48f5f1d39dca33e34345f82bf59757d8bd254b57c5fd5",
+    "contract_id": "sdl-authoring-input-v1",
+    "schema_path": "schemas/sdl/sdl-authoring-input-v1.json",
+    "schema_sha256": "a5a66b65c9ec158258cf5ca86e2c084febfee60806fc17a0f9b267bde9670928"
+  }
+}

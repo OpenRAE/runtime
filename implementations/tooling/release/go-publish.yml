@@ -1,0 +1,79 @@
+# Prepared for OpenRAE/rae#1804. Review before activation.
+# #1804 must select approval controls, runtime credentials and immutable artifact IDs.
+name: Publish admitted runtime artifacts
+on:
+  workflow_call:
+    inputs:
+      authorization-artifact-id:
+        type: string
+        required: true
+      admission-artifact-id:
+        type: string
+        required: true
+      distributions-artifact-id:
+        type: string
+        required: true
+      evidence-artifact-id:
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  publish-github:
+    # Approval and released SDL evidence remain unset until #1804.
+    if: false && github.repository == 'OpenRAE/runtime'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - name: Install the admitted Go toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --output "$RUNNER_TEMP/go.tar.gz" https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz
+          bash tools/build-checks.sh --verify-go-archive "$RUNNER_TEMP/go.tar.gz"
+          tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
+          cache=$(mktemp -d "$RUNNER_TEMP/release-cache.XXXXXX")
+          echo "GOMODCACHE=$cache/modules" >> "$GITHUB_ENV"
+          echo "GOCACHE=$cache/build" >> "$GITHUB_ENV"
+      - name: Build protected tools
+        env:
+          GOWORK: "off"
+          GOENV: "off"
+          GOTOOLCHAIN: local
+          GOFLAGS: -mod=readonly
+        run: go -C implementations/tooling/go build -trimpath -o "${RUNNER_TEMP}/releaseevidence" ./cmd/releaseevidence
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ inputs.admission-artifact-id }}
+          path: ${{ runner.temp }}/admission
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ inputs.authorization-artifact-id }}
+          path: ${{ runner.temp }}/authorization
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ inputs.distributions-artifact-id }}
+          path: ${{ runner.temp }}/retained/dist
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ inputs.evidence-artifact-id }}
+          path: ${{ runner.temp }}/retained/evidence
+          merge-multiple: true
+      - name: Publish only the separately authorized admission
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          "${RUNNER_TEMP}/releaseevidence" publish \
+            --admission "${RUNNER_TEMP}/admission/admission.json" \
+            --authorization "${RUNNER_TEMP}/authorization/authorization.json" \
+            --retained-root "${RUNNER_TEMP}/retained"

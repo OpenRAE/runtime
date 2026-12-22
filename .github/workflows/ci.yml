@@ -37,6 +37,11 @@ jobs:
           echo "modes=$modes" >> "$GITHUB_OUTPUT"
 
   supply-chain:
+    env:
+      GOENV: "off"
+      GOWORK: "off"
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -48,15 +53,32 @@ jobs:
           curl --fail --location --output "$RUNNER_TEMP/osv-scanner" https://github.com/google/osv-scanner/releases/download/v2.4.0/osv-scanner_linux_amd64
           echo "15314940c10d26af9c6649f150b8a47c1262e8fc7e17b1d1029b0e479e8ed8a0  $RUNNER_TEMP/osv-scanner" | sha256sum --check --strict
           chmod 700 "$RUNNER_TEMP/osv-scanner"
+      - name: Install the admitted Go toolchain
+        run: |
+          curl --fail --location --output "$RUNNER_TEMP/go.tar.gz" https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz
+          bash tools/build-checks.sh --verify-go-archive "$RUNNER_TEMP/go.tar.gz"
+          tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
+      - name: Check the complete module inventory
+        run: make module-inventory
       - name: Scan the Go dependency closure
-        run: '"$RUNNER_TEMP/osv-scanner" scan source --lockfile implementations/go/go.mod --format json > osv-scanner-report.json'
+        run: |
+          set -euo pipefail
+          status=0
+          while read -r module; do
+            mkdir -p ".tools/osv/$module"
+            "$RUNNER_TEMP/osv-scanner" scan source --lockfile "$module/go.mod" --format json > ".tools/osv/$module/report.json" || status=1
+            test -s ".tools/osv/$module/report.json" || status=1
+          done < <(jq -er '.[].dir' .tools/osv-modules.json)
+          exit "$status"
       - name: Upload the dependency scan report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: osv-scanner-report
-          path: osv-scanner-report.json
-          if-no-files-found: warn
+          path: .tools/osv/**/report.json
+          include-hidden-files: true
+          if-no-files-found: error
 
   python-compatibility:
     name: CPython 3.14 compatibility
@@ -82,6 +104,8 @@ jobs:
       GOENV: "off"
       GOWORK: "off"
       GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      RAES_REQUIRE_SANDBOX: "1"
     services:
       postgres:
         image: docker.io/library/postgres@sha256:66aafa11cf15800a3c94763f7e11d1e7b2e37e5e84bc4ce027cb6e1e4bfaf4df
@@ -99,12 +123,22 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Install the admitted Go toolchain
-        # Same version and archive digest as RAE's admitted artifact lock.
         run: |
           curl --fail --location --output "$RUNNER_TEMP/go.tar.gz" https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz
-          echo "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91  $RUNNER_TEMP/go.tar.gz" | sha256sum --check --strict
+          bash tools/build-checks.sh --verify-go-archive "$RUNNER_TEMP/go.tar.gz"
           tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
+      - name: Check the complete module inventory
+        run: make module-inventory
+      - name: Require the candidate execution sandbox
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y bubblewrap util-linux apparmor-profiles
+          sudo apparmor_parser --replace /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          /usr/bin/bwrap --version
+          /usr/bin/bwrap --unshare-all --unshare-user --disable-userns --die-with-parent --new-session --clearenv \
+            --cap-drop ALL --ro-bind /usr /usr --ro-bind-try /lib /lib --ro-bind-try /lib64 /lib64 /usr/bin/true
       - name: Build pinned checks
         run: make tools
       - name: Install the admitted prose checker
@@ -115,11 +149,29 @@ jobs:
       - name: Compile, lint, and check architecture and source provenance
         run: make check VALE=.tools/bin/vale
       - name: Test workflow security controls
-        run: python3 tools/test_workflows.py
+        run: |
+          set -euo pipefail
+          python3 tools/test_workflows.py
+          for script in tools/test-*.sh; do
+            mapfile -t cases < <(sed -n 's/^\(test_[a-z_]*\)() {.*/\1/p' "$script")
+            test "${#cases[@]}" -gt 0
+            bash "$script" "${cases[@]}"
+          done
       - name: Scan for secrets
         run: .tools/bin/gitleaks git --redact --no-banner
       - name: Prepare the pinned reference inputs
         run: make fixtures
+      - name: Check runtime crossing evidence
+        if: matrix.test_mode == 'coverage'
+        run: bash tools/check-crossing-evidence.sh
+      - name: Upload crossing evidence
+        if: matrix.test_mode == 'coverage'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crossing-evidence
+          path: .tools/crossing-evidence.*
+          include-hidden-files: true
+          if-no-files-found: error
       - name: Resolve the comparison base
         if: matrix.test_mode == 'coverage' || matrix.test_mode == 'mutation'
         id: base
@@ -165,7 +217,9 @@ jobs:
         if: ${{ always() && hashFiles('.tools/cover.out') != '' }}
         with:
           name: go-coverage
-          path: .tools/cover.out
+          path: |
+            .tools/cover.out
+            .tools/tooling-cover.out
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
@@ -176,14 +230,19 @@ jobs:
         run: make regression
       - name: Run each fuzz target for a bounded time
         if: matrix.test_mode == 'race-other'
-        working-directory: implementations/go
-        run: |
-          set -o pipefail
-          go test -list '^Fuzz' ./... |
-            awk '/^Fuzz/ { targets[++n] = $1 } /^ok/ { for (i = 1; i <= n; i++) print $2, targets[i]; n = 0 }' |
-            while read -r package target; do
-              go test -run '^$' -fuzz "^${target}\$" -fuzztime 20s "$package"
-            done
+        run: make fuzz-ci
+      - name: Upload module check results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: module-checks-${{ matrix.test_mode }}
+          path: |
+            .tools/reports
+            .tools/coverage/**/tests.json
+            .tools/fuzz
+            .tools/modules.json
+          include-hidden-files: true
+          if-no-files-found: error
 
   sonar:
     needs: runtime-checks
@@ -205,8 +264,58 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
+  release-build:
+    needs: [test-plan, supply-chain, python-compatibility, runtime-checks, sonar, title-guard, body-guard]
+    if: >-
+      always()
+      && needs.test-plan.result == 'success'
+      && needs.supply-chain.result == 'success'
+      && needs.python-compatibility.result == 'success'
+      && needs.runtime-checks.result == 'success'
+      && ((github.event_name == 'pull_request'
+           && needs.title-guard.result == 'success' && needs.body-guard.result == 'success')
+          || (github.event_name == 'push' && needs.sonar.result == 'success'
+              && github.repository == 'OpenRAE/runtime' && github.ref_protected
+              && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
+              && github.sha == github.workflow_sha))
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/release-build.yml
+    with:
+      source-sha: ${{ github.sha }}
+
+  release-admit:
+    needs: [test-plan, supply-chain, python-compatibility, runtime-checks, sonar, title-guard, body-guard, release-build]
+    if: >-
+      always()
+      && needs.test-plan.result == 'success'
+      && needs.supply-chain.result == 'success'
+      && needs.python-compatibility.result == 'success'
+      && needs.runtime-checks.result == 'success'
+      && ((github.event_name == 'pull_request'
+           && needs.title-guard.result == 'success' && needs.body-guard.result == 'success')
+          || (github.event_name == 'push' && needs.sonar.result == 'success'
+              && github.repository == 'OpenRAE/runtime' && github.ref_protected
+              && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
+              && github.sha == github.workflow_sha))
+      && github.event_name == 'push'
+      && needs.release-build.result == 'success'
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/go-release.yml
+    with:
+      source-sha: ${{ github.sha }}
+      distribution-id: ${{ needs.release-build.outputs.distribution-id }}
+      evidence-id: ${{ needs.release-build.outputs.evidence-id }}
+
   verify:
-    needs: [test-plan, runtime-checks, sonar]
+    permissions:
+      contents: read
+    needs: [test-plan, runtime-checks, sonar, release-build, release-admit]
     if: always()
     runs-on: ubuntu-24.04
     steps:
@@ -215,10 +324,23 @@ jobs:
           PLAN: ${{ needs.test-plan.result }}
           CHECKS: ${{ needs.runtime-checks.result }}
           SONAR: ${{ needs.sonar.result }}
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_BUILD: ${{ needs.release-build.result }}
+          RELEASE_ADMIT: ${{ needs.release-admit.result }}
         run: |
           test "$PLAN" = success
           test "$CHECKS" = success
-          test "$SONAR" = success || test "$SONAR" = skipped
+          if [ "$EVENT_NAME" = push ]; then
+            test "$SONAR" = success
+          else
+            test "$SONAR" = success || test "$SONAR" = skipped
+          fi
+          if [ "$EVENT_NAME" = pull_request ] || [ "$EVENT_NAME" = push ]; then
+            test "$RELEASE_BUILD" = success
+          fi
+          if [ "$EVENT_NAME" = push ]; then
+            test "$RELEASE_ADMIT" = success
+          fi
 
   title-guard:
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group'

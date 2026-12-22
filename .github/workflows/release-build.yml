@@ -1,0 +1,156 @@
+name: Runtime release build
+on:
+  workflow_call:
+    inputs:
+      source-sha:
+        type: string
+        required: true
+    outputs:
+      distribution-id:
+        value: ${{ jobs.build.outputs.distribution-id }}
+      evidence-id:
+        value: ${{ jobs.build.outputs.evidence-id }}
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      distribution-id: ${{ steps.distribution.outputs.artifact-id }}
+      evidence-id: ${{ steps.evidence.outputs.artifact-id }}
+    env:
+      GOENV: "off"
+      GOWORK: "off"
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      SOURCE_SHA: ${{ inputs.source-sha }}
+      RELEASE_TAG: implementations/go/v0.0.0
+      GITHUB_WORKFLOW_SHA: ${{ github.workflow_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.source-sha }}
+          fetch-depth: 0
+          path: candidate
+          persist-credentials: false
+      - name: Install the admitted Go toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --output "$RUNNER_TEMP/go.tar.gz" https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz
+          bash tools/build-checks.sh --verify-go-archive "$RUNNER_TEMP/go.tar.gz"
+          tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
+          cache=$(mktemp -d "$RUNNER_TEMP/release-cache.XXXXXX")
+          echo "GOMODCACHE=$cache/modules" >> "$GITHUB_ENV"
+          echo "GOCACHE=$cache/build" >> "$GITHUB_ENV"
+      - name: Require the candidate execution sandbox
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y bubblewrap util-linux apparmor-profiles
+          sudo apparmor_parser --replace /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          /usr/bin/bwrap --version
+          /usr/bin/bwrap --unshare-all --unshare-user --disable-userns --die-with-parent --new-session --clearenv \
+            --cap-drop ALL --ro-bind /usr /usr --ro-bind-try /lib /lib --ro-bind-try /lib64 /lib64 /usr/bin/true
+      - name: Build the exact event candidate
+        env:
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$SOURCE_SHA" = "$EVENT_SHA"
+          test "$(git -C candidate rev-parse HEAD)" = "$SOURCE_SHA"
+          bash tools/build-release.sh build --repo-root "$GITHUB_WORKSPACE" \
+            --candidate-root "$GITHUB_WORKSPACE/candidate" --source-sha "$SOURCE_SHA" \
+            --release-tag "$RELEASE_TAG" --dist "$RUNNER_TEMP/dist" \
+            --evidence-dir "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: distribution
+        with:
+          name: runtime-release-distributions-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/dist/*
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: evidence
+        with:
+          name: runtime-release-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/evidence/*
+          if-no-files-found: error
+          retention-days: 7
+
+  check:
+    needs: [build]
+    if: >-
+      always() && needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GOENV: "off"
+      GOWORK: "off"
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      SOURCE_SHA: ${{ inputs.source-sha }}
+      RELEASE_TAG: implementations/go/v0.0.0
+      GITHUB_WORKFLOW_SHA: ${{ github.workflow_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.source-sha }}
+          fetch-depth: 0
+          path: candidate
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.distribution-id }}
+          path: ${{ runner.temp }}/dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.evidence-id }}
+          path: ${{ runner.temp }}/evidence
+      - name: Install the admitted Go toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --output "$RUNNER_TEMP/go.tar.gz" https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz
+          bash tools/build-checks.sh --verify-go-archive "$RUNNER_TEMP/go.tar.gz"
+          tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
+          cache=$(mktemp -d "$RUNNER_TEMP/release-cache.XXXXXX")
+          echo "GOMODCACHE=$cache/modules" >> "$GITHUB_ENV"
+          echo "GOCACHE=$cache/build" >> "$GITHUB_ENV"
+      - name: Require the candidate execution sandbox
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y bubblewrap util-linux apparmor-profiles
+          sudo apparmor_parser --replace /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          /usr/bin/bwrap --version
+          /usr/bin/bwrap --unshare-all --unshare-user --disable-userns --die-with-parent --new-session --clearenv \
+            --cap-drop ALL --ro-bind /usr /usr --ro-bind-try /lib /lib --ro-bind-try /lib64 /lib64 /usr/bin/true
+      - name: Check unsigned runtime files
+        run: |
+          set -euo pipefail
+          bash tools/build-release.sh check --repo-root "$GITHUB_WORKSPACE" \
+            --candidate-root "$GITHUB_WORKSPACE/candidate" --source-sha "$SOURCE_SHA" \
+            --release-tag "$RELEASE_TAG" --dist "$RUNNER_TEMP/dist" \
+            --evidence-dir "$RUNNER_TEMP/evidence"

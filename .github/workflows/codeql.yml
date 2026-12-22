@@ -38,7 +38,7 @@ jobs:
         if: matrix.language == 'go'
         run: |
           curl --fail --location --output "$RUNNER_TEMP/go.tar.gz" https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz
-          echo "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91  $RUNNER_TEMP/go.tar.gz" | sha256sum --check --strict
+          bash tools/build-checks.sh --verify-go-archive "$RUNNER_TEMP/go.tar.gz"
           tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
       - name: Initialize CodeQL
@@ -47,14 +47,18 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build_mode }}
       - name: Build Go
-        working-directory: implementations/go
         if: matrix.language == 'go'
         env:
           GOENV: "off"
           GOWORK: "off"
           GOTOOLCHAIN: local
           GOFLAGS: -mod=readonly
-        run: go build ./...
+        run: |
+          set -euo pipefail
+          make module-inventory
+          while read -r module; do
+            go -C "$module" build ./...
+          done < <(jq -er '.[].dir' .tools/verification-modules.json)
       - name: Analyze
         uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
         with:

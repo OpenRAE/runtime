@@ -21,11 +21,14 @@ The first two commands obtain pinned tools and test data.
 `make fixtures` refreshes the ignored test inputs under `.tools/fixtures`.
 Use explicit test cases locally.
 Use `make build`, `make lint`, `make architecture` and `make docs` for the relevant checks.
+`make lint` includes `go mod tidy -diff` for both modules without changing their locks.
 Run `make wiring` to see the dependency graph.
 The command `make design-acceptance` accepts a JSON test selection on standard input.
 
 CI checks compilation, dependencies, API declarations, licences, style and regression tests.
 Feature pull requests to `dev` run the normal tests and coverage checks.
+The model selects both the product and tooling modules for verification.
+Each module has its own 90% statement coverage floor.
 These checks retain the PostgreSQL and Temporal fixtures and the 90% statement coverage floor.
 Only a pull request from this repository's `dev` branch to `main` adds race detection,
 bounded fuzz tests and mutation tests.
@@ -62,4 +65,6 @@ Run `grndctl doctor` from this checkout.
 The project uses its own Ground Control and SonarCloud identities.
 Keep credentials outside the repository.
 Build and test jobs have read access only.
+Pull requests run unsigned release checks. Protected pushes can sign and admit the same six files.
+See the [release reference](docs/explain/reference/go-release.md) for commands and evidence limits.
 Publication stays disabled until [the common launch](https://github.com/OpenRAE/rae/issues/1804).

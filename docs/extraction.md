@@ -48,7 +48,11 @@ Production defaults and tests of deadline refusals stay unchanged.
 The runtime observer is `github.com/OpenRAE/runtime/implementations/go/internal/runtime/crossingobserve`.
 The original RAE proof tools and published observations keep their original identities.
 Use the runtime revision for new observer builds.
-The [verification and release work](https://github.com/OpenRAE/runtime/issues/14) owns paired verification with the canonical proof tools.
+The [verification and release work](https://github.com/OpenRAE/runtime/issues/14) adds mapping-only paired evidence.
+The full upstream machine check still requires the RAE observer package and a common revision.
+Mapping success supplies no proof of equivalence.
+The private tooling module adapts release helpers under the [origin records](../THIRD_PARTY_NOTICES.md).
+It reads product files as data and has separate dependency locks.
 
 ## Before rehearsal
 
