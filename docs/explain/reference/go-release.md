@@ -5,7 +5,8 @@ The [design](../../decisions/issue-14-runtime-verification-release-design.md) de
 The private command is `implementations/tooling/go/cmd/releaseevidence`.
 Use `bash tools/build-release.sh OPERATION FLAGS` from the repository root.
 The script builds the tool with its own locked module dependencies.
-The tooling locks are separate. This split leaves the product `go.sum` unchanged.
+Tool dependencies use separate locks.
+The product locks include the grpc-gateway security update in the [extraction record](../../extraction.md).
 `make lint` compares tidy output for both modules without changing their locks.
 It requires Go 1.27.5, Git and Bash.
 Build and check also require Linux, bubblewrap and the namespace operations in `smoke.go`.
@@ -41,6 +42,10 @@ Verification adds the release ID to the admission record after it checks the pre
 It does not add that ID to the signed statement.
 Output parents must exist. Predicate and admission files must be new.
 Existing output files are never replaced.
+
+The read-only `release-build.yml` workflow accepts no commit input from its caller.
+Its candidate checkout and `SOURCE_SHA` use `github.sha` directly.
+The build checks the full SHA format and the candidate checkout HEAD.
 
 ## Environment
 

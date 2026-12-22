@@ -144,6 +144,46 @@ class WorkflowSecurityTests(unittest.TestCase):
             self.assertIn(key + "=implementations/go,implementations/tooling/go", sonar)
         self.assertIn(".tools/tooling-cover.out", sonar)
 
+    def test_codeql_build_uses_each_module_and_stops_on_failure(self):
+        workflow = (ROOT / ".github/workflows/codeql.yml").read_text()
+        step = workflow.split("      - name: Build Go\n", 1)[1].split("      - name:", 1)[0]
+        script = textwrap.dedent(step.split("        run: |\n", 1)[1])
+        modules = ["implementations/go", "implementations/tooling/go"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".tools").mkdir()
+            (root / ".tools/verification-modules.json").write_text(
+                json.dumps([{"dir": module} for module in modules]))
+            for module in modules:
+                (root / module).mkdir(parents=True)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            make = bin_dir / "make"
+            make.write_text('#!/bin/bash\nprintf \'%s\\n\' "$*" > "$MAKE_LOG"\n'
+                            '[[ "$*" == module-inventory ]]\n')
+            make.chmod(0o755)
+            go = bin_dir / "go"
+            go.write_text('#!/bin/bash\nprintf \'%s\\t%s\\n\' "$PWD" "$*" >> "$BUILD_LOG"\n'
+                          'if [[ "$PWD" == "$FAIL_MODULE" ]]; then exit 23; fi\n')
+            go.chmod(0o755)
+            build_log = root / "build.log"
+            make_log = root / "make.log"
+            for failure in [None, *modules]:
+                with self.subTest(failing_module=failure):
+                    build_log.write_text("")
+                    make_log.write_text("")
+                    result = subprocess.run(
+                        ["bash", "-c", script], cwd=root,
+                        env={"PATH": str(bin_dir) + os.pathsep + os.defpath,
+                             "BUILD_LOG": str(build_log), "MAKE_LOG": str(make_log),
+                             "FAIL_MODULE": str(root / failure) if failure else ""},
+                        capture_output=True, text=True, check=False)
+                    self.assertEqual(result.returncode, 23 if failure else 0, result.stderr)
+                    self.assertEqual(make_log.read_text(), "module-inventory\n")
+                    built = modules[:modules.index(failure) + 1] if failure else modules
+                    self.assertEqual(build_log.read_text().splitlines(),
+                                     [str(root / module) + "\tbuild ./..." for module in built])
+
     def test_local_test_and_design_acceptance_select_both_modules(self):
         make = (ROOT / "Makefile").read_text()
         self.assertIn("TEST_MODULE", make)
@@ -284,7 +324,10 @@ class WorkflowSecurityTests(unittest.TestCase):
             for producer in required + ["sonar", "title-guard", "body-guard"]:
                 self.assertIn(producer, re.search(r"needs: \[(.*?)\]", job)[1])
                 self.assertIn("needs." + producer + ".result == 'success'", job)
-            self.assertIn("source-sha: ${{ github.sha }}", job)
+            if name == "release-admit":
+                self.assertIn("source-sha: ${{ github.sha }}", job)
+            else:
+                self.assertNotIn("source-sha:", job)
             for event in ["push", "pull_request"]:
                 values = {"needs." + producer + ".result": "success"
                           for producer in required + ["sonar", "title-guard", "body-guard"]}
@@ -302,9 +345,14 @@ class WorkflowSecurityTests(unittest.TestCase):
                             with self.subTest(job=name, event=event, producer=producer, status=status):
                                 self.assertFalse(self.condition_passes(job, values | {
                                     "needs." + producer + ".result": status}))
+        build_workflow = (ROOT / ".github/workflows/release-build.yml").read_text()
+        self.assertNotIn("inputs:", build_workflow)
+        self.assertNotIn("inputs.source-sha", build_workflow)
+        self.assertNotIn("EVENT_SHA", build_workflow)
         for job_name in ["build", "check"]:
             job = self.release_job("release-build.yml", job_name)
-            self.assertIn("ref: ${{ inputs.source-sha }}", job)
+            self.assertIn("ref: ${{ github.sha }}", job)
+            self.assertIn("SOURCE_SHA: ${{ github.sha }}", job)
         check = self.release_job("release-build.yml", "check")
         self.assertIn("needs.build.result == 'success'", check)
         for workflow in ["release-build.yml", "go-release.yml"]:
@@ -364,9 +412,9 @@ class WorkflowSecurityTests(unittest.TestCase):
             (root / "candidate").symlink_to(ROOT, target_is_directory=True)
             sha = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
             valid = {"PATH": os.defpath, "GITHUB_WORKSPACE": directory, "RUNNER_TEMP": directory,
-                     "SOURCE_SHA": sha, "EVENT_SHA": sha, "RELEASE_TAG": "implementations/go/v0.0.0"}
-            for changed in [{}, {"SOURCE_SHA": HEAD}, {"EVENT_SHA": HEAD},
-                            {"SOURCE_SHA": HEAD, "EVENT_SHA": HEAD}, {"SOURCE_SHA": "--help"}]:
+                     "SOURCE_SHA": sha, "RELEASE_TAG": "implementations/go/v0.0.0"}
+            for changed in [{}, {"SOURCE_SHA": HEAD}, {"SOURCE_SHA": "--help"},
+                            {"SOURCE_SHA": "a" * 39}, {"SOURCE_SHA": "A" * 40}]:
                 called = root / "called"
                 called.unlink(missing_ok=True)
                 result = subprocess.run(["bash", "-c", script], cwd=root, env=valid | changed,
@@ -376,7 +424,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             # Controlled removal must expose the missing checkout protection.
             unguarded = script.replace('test "$(git -C candidate rev-parse HEAD)" = "$SOURCE_SHA"', "true")
             result = subprocess.run(["bash", "-c", unguarded], cwd=root,
-                                    env=valid | {"SOURCE_SHA": HEAD, "EVENT_SHA": HEAD},
+                                    env=valid | {"SOURCE_SHA": HEAD},
                                     capture_output=True, check=False)
             self.assertEqual(result.returncode, 0)
 

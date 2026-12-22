@@ -52,7 +52,8 @@ Caches and downloaded tools have no tracked module entry.
 
 Apply build, format, vet, lint, architecture, tidy, module verification, tests and regression checks to both modules.
 The lint target compares tidy output for each module without changing its locks.
-Tool dependencies use separate locks. This split does not change the product `go.sum`.
+Tool dependencies use separate locks.
+The product locks include the grpc-gateway security update in the [extraction record](../extraction.md).
 Apply the 90% statement floor separately.
 Include both modules in CodeQL, Sonar, design acceptance and promotion checks.
 Retain the existing race partitions and add tools to the other packages.
@@ -210,6 +211,9 @@ Keep CodeQL and merge authorization as separate required checks.
 Use two local reusable workflows at the same revision after verification.
 `.github/workflows/release-build.yml` builds the files and checks them without signatures.
 It requests read permissions only.
+It accepts no commit input from the caller.
+The candidate checkout and `SOURCE_SHA` use `github.sha` directly.
+The build checks the full SHA format and the candidate checkout HEAD.
 Pull requests and protected pushes call it.
 `.github/workflows/go-release.yml` attests and admits the same files.
 Only protected pushes call it.

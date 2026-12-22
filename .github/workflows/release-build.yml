@@ -1,10 +1,6 @@
 name: Runtime release build
 on:
   workflow_call:
-    inputs:
-      source-sha:
-        type: string
-        required: true
     outputs:
       distribution-id:
         value: ${{ jobs.build.outputs.distribution-id }}
@@ -26,7 +22,7 @@ jobs:
       GOWORK: "off"
       GOTOOLCHAIN: local
       GOFLAGS: -mod=readonly
-      SOURCE_SHA: ${{ inputs.source-sha }}
+      SOURCE_SHA: ${{ github.sha }}
       RELEASE_TAG: implementations/go/v0.0.0
       GITHUB_WORKFLOW_SHA: ${{ github.workflow_sha }}
     steps:
@@ -37,7 +33,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.source-sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           path: candidate
           persist-credentials: false
@@ -63,12 +59,9 @@ jobs:
           /usr/bin/bwrap --unshare-all --unshare-user --disable-userns --die-with-parent --new-session --clearenv \
             --cap-drop ALL --ro-bind /usr /usr --ro-bind-try /lib /lib --ro-bind-try /lib64 /lib64 /usr/bin/true
       - name: Build the exact event candidate
-        env:
-          EVENT_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
-          test "$SOURCE_SHA" = "$EVENT_SHA"
           test "$(git -C candidate rev-parse HEAD)" = "$SOURCE_SHA"
           bash tools/build-release.sh build --repo-root "$GITHUB_WORKSPACE" \
             --candidate-root "$GITHUB_WORKSPACE/candidate" --source-sha "$SOURCE_SHA" \
@@ -103,7 +96,7 @@ jobs:
       GOWORK: "off"
       GOTOOLCHAIN: local
       GOFLAGS: -mod=readonly
-      SOURCE_SHA: ${{ inputs.source-sha }}
+      SOURCE_SHA: ${{ github.sha }}
       RELEASE_TAG: implementations/go/v0.0.0
       GITHUB_WORKFLOW_SHA: ${{ github.workflow_sha }}
     steps:
@@ -114,7 +107,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.source-sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           path: candidate
           persist-credentials: false

@@ -54,6 +54,8 @@ Mapping success supplies no proof of equivalence.
 The private tooling module adapts release helpers under the [origin records](../THIRD_PARTY_NOTICES.md).
 It reads product files as data and has separate dependency locks.
 
+Issue 14 updates the indirect product dependency `github.com/grpc-ecosystem/grpc-gateway/v2` from `v2.22.0` to `v2.29.0` in `go.mod` and `go.sum` to fix GHSA-6gx8-r37x-4vw8.
+
 ## Before rehearsal
 
 Compare the source revision with the candidate on `go-cutover`.

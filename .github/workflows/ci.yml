@@ -282,8 +282,6 @@ jobs:
       contents: read
       actions: read
     uses: ./.github/workflows/release-build.yml
-    with:
-      source-sha: ${{ github.sha }}
 
   release-admit:
     needs: [test-plan, supply-chain, python-compatibility, runtime-checks, sonar, title-guard, body-guard, release-build]
