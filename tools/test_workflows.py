@@ -75,7 +75,7 @@ class WorkflowSecurityTests(unittest.TestCase):
             with self.subTest(plan=plan, checks=checks, sonar=sonar):
                 result = subprocess.run(
                     ["bash", "-e", "-c", script],
-                    env={"PLAN": plan, "CHECKS": checks, "SONAR": sonar,
+                    env={"PLAN": plan, "CHECKS": checks, "SONAR": sonar, "FUZZ": "success",
                          "EVENT_NAME": "pull_request", "RELEASE_BUILD": "success", "RELEASE_ADMIT": "skipped"},
                     capture_output=True,
                     check=False,
@@ -90,13 +90,47 @@ class WorkflowSecurityTests(unittest.TestCase):
                                  ("skipped", "success"), ("cancelled", "success"),
                                  ("", "success"), ("success", "failure"),
                                  ("success", "skipped"), ("success", "cancelled"), ("success", "")]:
-                env = {"PLAN": "success", "CHECKS": "success", "SONAR": "success",
+                env = {"PLAN": "success", "CHECKS": "success", "SONAR": "success", "FUZZ": "success",
                        "EVENT_NAME": event, "RELEASE_BUILD": build, "RELEASE_ADMIT": admit}
                 result = subprocess.run(["bash", "-e", "-c", script], env=env,
                                         capture_output=True, check=False)
                 expected = event == "workflow_dispatch" or (build == "success" and
                            (event == "pull_request" or admit == "success"))
                 self.assertEqual(result.returncode == 0, expected, (event, build, admit))
+
+    def test_verify_requires_fuzz_success_on_every_event(self):
+        job = self.release_job("ci.yml", "verify")
+        self.assertIn("fuzz", re.search(r"needs: \[(.*?)\]", job)[1])
+        self.assertIn("if: always()", job)
+        self.assertIn("FUZZ: ${{ needs.fuzz.result }}", job)
+        script = textwrap.dedent(job.split("        run: |\n", 1)[1])
+        for event in ["pull_request", "push", "workflow_dispatch"]:
+            for status in ["success", "failure", "skipped", "cancelled", ""]:
+                with self.subTest(event=event, fuzz=status):
+                    result = subprocess.run(["bash", "-e", "-c", script],
+                                            env={"PLAN": "success", "CHECKS": "success",
+                                                 "SONAR": "success", "FUZZ": status,
+                                                 "EVENT_NAME": event, "RELEASE_BUILD": "success",
+                                                 "RELEASE_ADMIT": "success"},
+                                            capture_output=True, check=False)
+                    self.assertEqual(result.returncode == 0, status == "success")
+
+    def test_fuzz_blocks_release_on_every_event(self):
+        for name in ["release-build", "release-admit"]:
+            job = self.release_job("ci.yml", name)
+            self.assertIn("fuzz", re.search(r"needs: \[(.*?)\]", job)[1])
+            for event in ["pull_request", "push", "workflow_dispatch"]:
+                for status in ["success", "failure", "skipped", "cancelled", ""]:
+                    with self.subTest(job=name, event=event, fuzz=status):
+                        values = {"needs." + producer + ".result": "success" for producer in
+                                  ["test-plan", "supply-chain", "python-compatibility",
+                                   "runtime-checks", "sonar", "release-build"]}
+                        values.update({"needs.fuzz.result": status, "github.event_name": event,
+                                       "github.repository": "OpenRAE/runtime", "github.ref_protected": True,
+                                       "github.ref": "refs/heads/dev", "github.sha": HEAD,
+                                       "github.workflow_sha": HEAD})
+                        applies = event == "push" or (name == "release-build" and event == "pull_request")
+                        self.assertEqual(self.condition_passes(job, values), applies and status == "success")
 
     def test_all_module_lanes_use_checked_selection(self):
         make = (ROOT / "Makefile").read_text()
@@ -326,7 +360,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         return eval(" ".join(expression.split()), {"__builtins__": {}}, {})
 
     def test_release_requires_exact_candidate_and_all_producers(self):
-        producers = ["test-plan", "supply-chain", "python-compatibility", "runtime-checks"]
+        producers = ["test-plan", "supply-chain", "python-compatibility", "runtime-checks", "fuzz"]
         for name in ["release-build", "release-admit"]:
             job = self.release_job("ci.yml", name)
             required = producers + (["release-build"] if name == "release-admit" else [])
@@ -601,7 +635,7 @@ class WorkflowSecurityTests(unittest.TestCase):
                 with self.subTest(event=event, outcome=outcome):
                     result = subprocess.run(
                         ["bash", "-e", "-c", script], capture_output=True, check=False,
-                        env={"PLAN": "success", "CHECKS": "success", "SONAR": outcome,
+                        env={"PLAN": "success", "CHECKS": "success", "SONAR": outcome, "FUZZ": "success",
                              "EVENT_NAME": event, "RELEASE_BUILD": "success", "RELEASE_ADMIT": "success"})
                     self.assertEqual(result.returncode == 0, outcome == "success")
 

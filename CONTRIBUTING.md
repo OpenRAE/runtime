@@ -35,6 +35,8 @@ and mutation tests.
 Race detection runs in separate control-plane and other-package jobs.
 Protected-branch pushes and manual runs do not run those additional tests.
 Bounded fuzz tests run in a separate job on every CI event.
+Verification, release builds and admission require this job to succeed.
+A failed, skipped, cancelled or missing fuzz result blocks these gates.
 Separate title and body workflows validate pull requests to `dev` and `main`.
 They also run for merge groups. A title or body edit restarts only these guards.
 CI cancels earlier runs only for pull requests. Protected pushes retain their admission runs.

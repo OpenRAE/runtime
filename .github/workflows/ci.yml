@@ -320,13 +320,14 @@ jobs:
           fi
 
   release-build:
-    needs: [test-plan, supply-chain, python-compatibility, runtime-checks, sonar]
+    needs: [test-plan, supply-chain, python-compatibility, runtime-checks, fuzz, sonar]
     if: >-
       always()
       && needs.test-plan.result == 'success'
       && needs.supply-chain.result == 'success'
       && needs.python-compatibility.result == 'success'
       && needs.runtime-checks.result == 'success'
+      && needs.fuzz.result == 'success'
       && needs.sonar.result == 'success'
       && (github.event_name == 'pull_request'
           || (github.event_name == 'push'
@@ -339,13 +340,14 @@ jobs:
     uses: ./.github/workflows/release-build.yml
 
   release-admit:
-    needs: [test-plan, supply-chain, python-compatibility, runtime-checks, sonar, release-build]
+    needs: [test-plan, supply-chain, python-compatibility, runtime-checks, fuzz, sonar, release-build]
     if: >-
       always()
       && needs.test-plan.result == 'success'
       && needs.supply-chain.result == 'success'
       && needs.python-compatibility.result == 'success'
       && needs.runtime-checks.result == 'success'
+      && needs.fuzz.result == 'success'
       && needs.sonar.result == 'success'
       && (github.event_name == 'pull_request'
           || (github.event_name == 'push'
@@ -368,7 +370,7 @@ jobs:
   verify:
     permissions:
       contents: read
-    needs: [test-plan, runtime-checks, sonar, release-build, release-admit]
+    needs: [test-plan, runtime-checks, fuzz, sonar, release-build, release-admit]
     if: always()
     runs-on: ubuntu-24.04
     steps:
@@ -377,6 +379,7 @@ jobs:
           PLAN: ${{ needs.test-plan.result }}
           CHECKS: ${{ needs.runtime-checks.result }}
           SONAR: ${{ needs.sonar.result }}
+          FUZZ: ${{ needs.fuzz.result }}
           EVENT_NAME: ${{ github.event_name }}
           RELEASE_BUILD: ${{ needs.release-build.result }}
           RELEASE_ADMIT: ${{ needs.release-admit.result }}
@@ -384,6 +387,7 @@ jobs:
           test "$PLAN" = success
           test "$CHECKS" = success
           test "$SONAR" = success
+          test "$FUZZ" = success
           if [ "$EVENT_NAME" = pull_request ] || [ "$EVENT_NAME" = push ]; then
             test "$RELEASE_BUILD" = success
           fi

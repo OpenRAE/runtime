@@ -47,6 +47,9 @@ The read-only `release-build.yml` workflow accepts no commit input from its call
 Its candidate checkout and `SOURCE_SHA` use `github.sha` directly.
 The build checks the full SHA format and the candidate checkout HEAD.
 
+Verification, release builds and admission require a successful fuzz job on every CI event.
+A failed, skipped, cancelled or missing fuzz result blocks these gates.
+
 ## Environment
 
 Build, check, predicate and verify read `GITHUB_REPOSITORY`, `GITHUB_WORKFLOW_REF`,
@@ -61,13 +64,14 @@ The script sets `GOWORK=off`, `GOENV=off`, `GOTOOLCHAIN=local` and `GOFLAGS=-mod
 Child processes use a fixed environment with `CGO_ENABLED=0` and disabled Git configuration overrides.
 They can retain home, temporary directory and Go cache, proxy and sum database settings.
 Git and GitHub CLI use `/usr/bin/git` and `/usr/bin/gh`.
-The command resolves Go once per child process from the configured PATH.
+For a Go process, the command resolves Go once from the configured PATH.
 It requires an absolute path, resolves links and checks the file and its directory.
 Go must be a regular executable file without write access for its group or all users.
 Its directory cannot have write access for all users.
 Group write access to directories and links are permitted, as is the CI toolchain in `$RUNNER_TEMP/go/bin`.
-Each tool process PATH contains only the checked Go directory and `/usr/bin:/bin`.
-An unsafe or absent Go executable causes the `verifier-unavailable` refusal.
+Go uses only the checked Go directory and `/usr/bin:/bin` in PATH.
+Git and GitHub CLI use exactly `/usr/bin:/bin` in PATH. They do not require Go.
+An unsafe or absent Go executable causes the `verifier-unavailable` refusal for Go calls.
 Only the verifier subprocess receives `GH_TOKEN`.
 Build and verification jobs have no publication credential.
 Only the protected attestation job has OIDC and attestation write permissions.

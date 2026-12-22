@@ -76,7 +76,8 @@ func TestRuntimeGitLockFailureFixtures(t *testing.T) {
 	}
 	t.Setenv("PATH", t.TempDir())
 	opts.sourceSHA = id.SourceSHA
-	if _, err = deriveGitSDL(t.Context(), opts, p); failureCode(err) != "verifier-unavailable" {
+	// Git can read the locks without Go; the later Go cache cleanup fails.
+	if _, err = deriveGitSDL(t.Context(), opts, p); failureCode(err) != outputUnavailableCode {
 		t.Fatal(err)
 	}
 }

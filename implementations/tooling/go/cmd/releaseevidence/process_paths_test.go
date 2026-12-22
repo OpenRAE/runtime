@@ -81,10 +81,35 @@ func TestRuntimeFixedGitPath(t *testing.T) {
 	bin := t.TempDir()
 	writeFixture(t, filepath.Join(bin, "git"), []byte("#!/bin/sh\nexit 97\n"))
 	setToolFixtureMode(t, filepath.Join(bin, "git"), 0700)
-	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	t.Setenv("PATH", bin)
 	output, err := execute(t.Context(), "git", "", []string{"--version"}, releaseEnvironment(false), verifierLimit)
 	if err != nil || !strings.HasPrefix(string(output), "git version ") {
 		t.Fatalf("Git path changed: output=%q error=%v", output, err)
+	}
+}
+
+func TestRuntimeSystemToolChildPath(t *testing.T) {
+	bin := t.TempDir()
+	writeFixture(t, filepath.Join(bin, "go"), []byte("#!/bin/sh\nexit 97\n"))
+	setToolFixtureMode(t, filepath.Join(bin, "go"), 0700)
+	t.Setenv("PATH", bin)
+	for _, executable := range []string{"git", "/usr/bin/gh"} {
+		t.Run(executable, func(t *testing.T) {
+			env := append(releaseEnvironment(false), "PATH=/untrusted", "PATH=/also-untrusted")
+			cmd, err := toolCommand(t.Context(), executable, nil, env)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var paths []string
+			for _, value := range cmd.Env {
+				if strings.HasPrefix(value, "PATH=") {
+					paths = append(paths, value)
+				}
+			}
+			if len(paths) != 1 || paths[0] != "PATH=/usr/bin:/bin" {
+				t.Fatalf("%s child PATH=%q", executable, paths)
+			}
+		})
 	}
 }
 

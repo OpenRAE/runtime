@@ -86,18 +86,18 @@ func stopProcessGroup(cmd *exec.Cmd) error {
 	return err
 }
 
-func execute(ctx context.Context, executable, dir string, args, env []string, limit int) ([]byte, error) {
-	goPath, err := resolveGo()
-	if err != nil {
-		return nil, err
-	}
-	child, cancel := context.WithCancel(ctx)
-	defer cancel()
+func toolCommand(ctx context.Context, executable string, args, env []string) (*exec.Cmd, error) {
+	path := "/usr/bin:/bin"
 	// The caller fixes the executable and validates selectors; no shell is used.
-	cmd := exec.CommandContext(child, "/usr/bin/git")
+	cmd := exec.CommandContext(ctx, "/usr/bin/git")
 	switch executable {
 	case "go":
+		goPath, err := resolveGo()
+		if err != nil {
+			return nil, err
+		}
 		cmd.Path = goPath
+		path = filepath.Dir(goPath) + ":" + path
 	case "/usr/bin/gh":
 		cmd.Path = "/usr/bin/gh"
 	case "git":
@@ -105,10 +105,20 @@ func execute(ctx context.Context, executable, dir string, args, env []string, li
 		return nil, refuse(verifierUnavailableCode)
 	}
 	cmd.Args = append([]string{cmd.Path}, args...)
-	cmd.Dir = dir
 	cmd.Env = append(slices.DeleteFunc(slices.Clone(env), func(value string) bool {
 		return strings.HasPrefix(value, "PATH=")
-	}), "PATH="+filepath.Dir(goPath)+":/usr/bin:/bin")
+	}), "PATH="+path)
+	return cmd, nil
+}
+
+func execute(ctx context.Context, executable, dir string, args, env []string, limit int) ([]byte, error) {
+	child, cancel := context.WithCancel(ctx)
+	defer cancel()
+	cmd, err := toolCommand(child, executable, args, env)
+	if err != nil {
+		return nil, err
+	}
+	cmd.Dir = dir
 	configureProcessGroup(cmd)
 	defer func() { _ = stopProcessGroup(cmd) }()
 	output := &boundedOutput{limit: limit, cancel: cancel}

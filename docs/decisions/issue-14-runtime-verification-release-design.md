@@ -25,13 +25,14 @@ Reuse the public RAE packages for faults, input limits, archive checks and workf
 Use `x/mod` for Go file syntax, versions and sums.
 Use the standard library for process control, hashes, ZIP files and build information.
 Run Git at `/usr/bin/git` and GitHub CLI at `/usr/bin/gh`.
-For each tool process, resolve Go once from the configured PATH.
+For a Go process, resolve Go once from the configured PATH.
 Require an absolute path and resolve its links before use.
 Require a regular executable file. Reject a file with write access for its group or all users.
 Reject a directory with write access for all users.
 Permit group write access to directories and a linked Go executable.
 This permits the CI toolchain in `$RUNNER_TEMP/go/bin`.
-Execute Go at the checked path. Give each tool process only that directory and `/usr/bin:/bin` in PATH.
+Execute Go at the checked path. Put its directory before `/usr/bin:/bin` in its PATH.
+Give Git and GitHub CLI exactly `/usr/bin:/bin` in PATH. They do not require Go.
 Use the existing `verifier-unavailable` refusal when Go is not safe or available.
 The command has no exported Go API.
 The [model](../../implementations/architecture.json) declares both modules and all permitted imports.
@@ -86,7 +87,8 @@ Do not run it for fork or Dependabot pull requests, or manual runs.
 Wait for the quality gate. A scan or quality gate failure fails the job.
 The required `sonar` job always runs and checks the scan result.
 When a scan is required, only success passes. Otherwise, only a skipped scan passes.
-Verification, release builds and admission require a successful `sonar` result.
+Verification, release builds and admission require successful `sonar` and `fuzz` results.
+A failed, skipped, cancelled or missing fuzz result blocks these gates on every event.
 Keep title and body guards in separate workflows for pull requests to `dev` and `main`.
 Run those guards on opened, edited, synchronize and reopened events, and merge groups.
 Branch protection requires the two guard results separately.
