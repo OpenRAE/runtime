@@ -147,8 +147,8 @@ func mixedTargetMatches(validator *admission.Validator, target *runtimeTarget, a
 	if err != nil || subject["ref_id"] != identity["name"] || subject["ref_version"] != identity["version"] || reference["ref_digest"] != digest {
 		return false
 	}
-	actual, _ := document["realization_envelope"].(map[string]any)
-	expected, _ := declaration["realization_envelope"].(map[string]any)
+	actual, _ := document[realizationEnvelopeKey].(map[string]any)
+	expected, _ := declaration[realizationEnvelopeKey].(map[string]any)
 	if actual == nil || !sameWire(actual, expected) {
 		return false
 	}

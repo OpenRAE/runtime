@@ -5,8 +5,11 @@ import (
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 )
 
+const realizationEnvelopeKey = "realization_envelope"
+
 type planResultAuthority struct {
 	domain     string
+	envelope   any
 	operations map[string]any
 	reported   map[string]bool
 	success    bool
@@ -30,7 +33,7 @@ func planResultMatches(plan any, prior binding.RuntimeSnapshotV1, result runtime
 	if planErr != nil || priorErr != nil || resultErr != nil {
 		return false
 	}
-	authority := planResultAuthority{domain: domain, operations: make(map[string]any),
+	authority := planResultAuthority{domain: domain, envelope: submitted[realizationEnvelopeKey], operations: make(map[string]any),
 		reported: make(map[string]bool, len(result.ChangedAddresses)), success: result.Success}
 	for _, address := range result.ChangedAddresses {
 		authority.reported[address] = true
@@ -127,7 +130,10 @@ func completesPlannedEntry(action string, existed, exists bool) bool {
 
 func (authority planResultAuthority) admitsField(field string, before, after any) bool {
 	switch field {
-	case "realization_envelope", "realization_observations":
+	case realizationEnvelopeKey:
+		// A plan without an envelope lets the backend record its declared identity.
+		return authority.domain == provisioningDomain && (authority.envelope == nil || sameWire(authority.envelope, after))
+	case "realization_observations":
 		return authority.domain == provisioningDomain
 	case evaluationResultsKey, evaluationHistoryKey, propositionTruthResultsKey:
 		if authority.domain != evaluationDomain {
