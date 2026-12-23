@@ -28,6 +28,7 @@ type supervisionProposal struct {
 type admittedSupervision struct {
 	control   binding.BackendOperationControlV1
 	request   binding.BackendOperationRequestV1
+	record    provider.OperationRecord
 	remaining func() time.Duration
 	local     bool
 }
@@ -151,11 +152,14 @@ func (p *runtimeOwner) retainSupervision(ctx context.Context, identity Identity,
 	if err != nil {
 		return admittedSupervision{}, err
 	}
+	if stopErr := p.checkReconciliation(ctx, original, control); stopErr != nil {
+		return admittedSupervision{}, stopErr
+	}
 	remaining, err := p.supervisionBudget(control)
 	if err != nil {
 		return admittedSupervision{}, err
 	}
-	admitted := admittedSupervision{control: control, request: invocation.Request}
+	admitted := admittedSupervision{control: control, request: invocation.Request, record: original}
 	delivery := invocation.Consumed && invocation.Reserved && !invocation.Native
 	admitted.local = delivery && !componentPresent(p.distributed)
 	if delivery && !p.supervisionDeliveryAvailable(invocation, admitted.local) {
@@ -188,6 +192,30 @@ func (p *runtimeOwner) retainSupervision(ctx context.Context, identity Identity,
 		admitted.remaining = remaining
 	}
 	return admitted, nil
+}
+
+// checkReconciliation refuses new reconciliation work after a stop. Observation and cancellation continue.
+func (p *runtimeOwner) checkReconciliation(ctx context.Context, record provider.OperationRecord, control binding.BackendOperationControlV1) error {
+	if action, _ := control.Action.Value(); SupervisionAction(action) != Reconcile {
+		return nil
+	}
+	return p.checkOperationStop(ctx, record)
+}
+
+// grantReconciliation gets a grant for one reconciliation delivery. Other actions get an empty grant.
+func (p *runtimeOwner) grantReconciliation(ctx context.Context, record provider.OperationRecord, control binding.BackendOperationControlV1,
+	budget time.Duration) (execution.EffectGrant, error) {
+	if action, _ := control.Action.Value(); SupervisionAction(action) != Reconcile {
+		return execution.EffectGrant{}, nil
+	}
+	granted, _, err := p.grantEffects(ctx, budget, []provider.OperationRecord{record})
+	if err != nil {
+		return execution.EffectGrant{}, err
+	}
+	if grants := execution.EffectGrants(granted); len(grants) == 1 {
+		return grants[0], nil
+	}
+	return execution.EffectGrant{}, nil
 }
 
 func (p *runtimeOwner) supervisionDeliveryAvailable(invocation *provider.InvocationState, local bool) bool {
@@ -300,7 +328,7 @@ func invocationAudit(p *runtimeOwner, record provider.OperationRecord, action, a
 	case "record_participant_crossing", "record_participant_control", "authorize_participant_action":
 		// These action families admit only their named decision fields.
 	default:
-		details = map[string]any{"count": 1}
+		details = singleCount()
 	}
 	return provider.AuditEvent{
 		Timestamp: referenceTimestamp(clock.Read(p.clock)), Action: action,
@@ -372,6 +400,12 @@ func (p *runtimeOwner) deliverSupervision(ctx context.Context, identity Identity
 	var detached binding.BackendOperationControlV1
 	if err := encodeTo(control, &detached); err != nil {
 		return err
+	}
+	if SupervisionAction(action) == Reconcile {
+		var err error
+		if ctx, budget, err = p.grantEffects(ctx, budget, []provider.OperationRecord{admitted.record}); err != nil {
+			return err
+		}
 	}
 	response, err := boundedCall(ctx, p, execution.Control, budget, func(ctx context.Context) (binding.BackendOperationResponseV1, error) {
 		return method(ctx, detached)

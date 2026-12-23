@@ -5,7 +5,7 @@ set -euo pipefail
 jq -se '
   ["store:TestPostgreSQLContract", "store:TestPostgreSQLOwnership",
    "control:TestTemporalLedgerDelivery", "control:TestTemporalSequenceDelivery",
-   "control:TestTemporalOperationProcessLoss"] as $required |
+   "control:TestTemporalOperationProcessLoss", "control:TestTemporalStopRecovery"] as $required |
   . as $events |
   all($events[]; .Action != "fail") and
   all($required[]; split(":") as $case |

@@ -48,6 +48,14 @@ type toolLedger struct {
 	parent provider.OperationRecord
 }
 
+// grant gets the authority for one hosted effect. The harness starts the effect
+// after the port returns, so the supervisor holds the grant.
+func (l *toolLedger) grant(ctx context.Context, record provider.OperationRecord) error {
+	p := l.owner
+	_, _, err := p.grantEffects(ctx, p.supervision.Execution, []provider.OperationRecord{record})
+	return err
+}
+
 func (l *toolLedger) parentID() string {
 	if l.parent == nil {
 		return ""

@@ -37,11 +37,37 @@ func (a *operationActivities) invoke(ctx context.Context, payload json.RawMessag
 			return "", err
 		}
 		state, err := a.startEffect(work, reference, request)
-		if err == nil {
-			return state, nil
+		if err == nil || execution.IsEmergencyStop(err) {
+			return a.stoppedState(work, reference, state, err)
 		}
-		return operationStatus(a.control.Indeterminate(work, reference.ownerReference()))
+		return a.indeterminateState(work, reference)
 	})
+}
+
+func (a *operationActivities) indeterminateState(ctx context.Context, reference operationReference) (string, error) {
+	state, err := operationStatus(a.control.Indeterminate(ctx, reference.ownerReference()))
+	return a.stoppedState(ctx, reference, state, err)
+}
+
+// stoppedState gives the emergency cause of an unsuccessful terminal state after a committed stop.
+func (a *operationActivities) stoppedState(ctx context.Context, reference operationReference, state string, err error) (string, error) {
+	if execution.IsEmergencyStop(err) {
+		return emergencyStopState, nil
+	}
+	if err != nil || state == succeededState || pendingOperation(state) {
+		return state, err
+	}
+	if worker, supported := a.control.(execution.StopWorker); supported {
+		// A failed lookup is not a result. The workflow then uses the indeterminate activity, which only reads and settles.
+		stopped, stopErr := worker.Stopped(ctx, reference.ownerReference())
+		if stopErr != nil {
+			return "", stopErr
+		}
+		if stopped {
+			return emergencyStopState, nil
+		}
+	}
+	return state, nil
 }
 
 func (a *operationActivities) startEffect(ctx context.Context, reference operationReference, request binding.BackendOperationRequestV1) (string, error) {
@@ -51,6 +77,9 @@ func (a *operationActivities) startEffect(ctx context.Context, reference operati
 	}
 	elapsed := clock.StartElapsed()
 	grant, err := a.effect.Claim(ctx, reference.ownerReference(), caps, willing)
+	if execution.IsEmergencyStop(err) {
+		return "", execution.ErrEmergencyStop
+	}
 	if err != nil || !sameRequest(grant.Request, reference) {
 		return "", invalidReference()
 	}
@@ -58,12 +87,19 @@ func (a *operationActivities) startEffect(ctx context.Context, reference operati
 		return min(grant.RemainingBudget-elapsed(), reference.executionBudget()).Truncate(time.Millisecond)
 	}
 	response, err := callGranted(ctx, a.calls, execution.Effect, remaining, func(work context.Context) (binding.BackendOperationResponseV1, error) {
-		return a.provider.StartOperation(work, request)
+		return a.provider.StartOperation(grantedWork(work, grant.Effect), request)
 	})
 	if err != nil || a.validateResponse(request, response, nil, "acknowledgement") != nil {
 		return "", activityFailure()
 	}
 	return operationStatus(a.effect.Publish(ctx, reference.ownerReference(), response))
+}
+
+func grantedWork(ctx context.Context, grant execution.EffectGrant) context.Context {
+	if grant.GrantID == "" {
+		return ctx
+	}
+	return execution.WithEffectGrants(ctx, grant)
 }
 
 func (a *operationActivities) checkWillingness(ctx context.Context, reference operationReference, request binding.BackendOperationRequestV1) (binding.BackendOperationCapabilitiesV1, binding.BackendOperationResponseV1, error) {
@@ -100,9 +136,9 @@ func (a *operationActivities) observe(ctx context.Context, payload json.RawMessa
 		}
 		state, err := a.deliverControl(work, reference, request, "")
 		if err == nil {
-			return state, nil
+			return a.stoppedState(work, reference, state, nil)
 		}
-		return operationStatus(a.control.Indeterminate(work, reference.ownerReference()))
+		return a.indeterminateState(work, reference)
 	})
 }
 
@@ -120,7 +156,8 @@ func (a *operationActivities) supervise(ctx context.Context, payload json.RawMes
 		if err != nil {
 			return "", err
 		}
-		return a.deliverControl(work, value.Reference, request, value.ControlID)
+		state, err := a.deliverControl(work, value.Reference, request, value.ControlID)
+		return a.stoppedState(work, value.Reference, state, err)
 	})
 }
 
@@ -133,7 +170,7 @@ func (a *operationActivities) indeterminate(ctx context.Context, payload json.Ra
 		if _, err := operationExecutionRequest(work, a.control, reference, workflowID); err != nil {
 			return "", err
 		}
-		return operationStatus(a.control.Indeterminate(work, reference.ownerReference()))
+		return a.indeterminateState(work, reference)
 	})
 }
 
@@ -154,7 +191,7 @@ func (a *operationActivities) deliverControl(ctx context.Context, reference oper
 		return min(grant.RemainingBudget-elapsed(), reference.controlBudget()).Truncate(time.Millisecond)
 	}
 	response, err := callGranted(ctx, a.calls, execution.Control, remaining, func(work context.Context) (binding.BackendOperationResponseV1, error) {
-		return method(work, grant.Control)
+		return method(grantedWork(work, grant.Effect), grant.Control)
 	})
 	if err != nil || a.validateResponse(request, response, &grant.Control, allowed...) != nil {
 		return "", activityFailure()
@@ -396,6 +433,9 @@ func advanceRuntimeActivity(ctx context.Context, executor execution.LocalAdapter
 	}
 	return runJob(ctx, executor, execution.Control, reference.ActivityBudget, func(work context.Context) (string, error) {
 		state, err := options.Authority.AdvanceRuntime(work, reference)
+		if execution.IsEmergencyStop(err) {
+			return emergencyStopState, nil
+		}
 		if category, _ := fault.CategoryOf(err); category == fault.Operational {
 			return unavailableState, nil
 		}

@@ -196,6 +196,7 @@ func (p *runtimeOwner) runMixedLifecycle(ctx context.Context, identity Identity,
 		return err
 	}
 	authorized := provider.SnapshotState{Snapshot: next, Revision: current.Revision + 1}
+	effect.claimed = record
 	outcome := p.executeEffect(ctx, next, effect)
 	if outcome.applied != nil && outcome.applied.Success {
 		// A result whose episode history the installed policy does not admit

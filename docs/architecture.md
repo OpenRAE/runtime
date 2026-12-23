@@ -7,6 +7,11 @@ The [public API map](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124
 The [bootstrap manifest](source-manifest.json) identifies the original decisions and their source revision.
 Resolve relative links in those decisions at that revision.
 
+## Emergency stop
+
+The [stop design](decisions/issue-6-emergency-stop.md) shows the execution tree and its trust boundaries.
+The [Go API](public/api/runtime.md) separates the receipt from evidence of cessation.
+
 ## Execution and trust boundaries
 
 `github.com/OpenRAE/runtime/implementations/go` owns the combined `raes` command.
@@ -80,16 +85,16 @@ The extracted implementation remains unpublished until [the common launch](https
 <!-- go-api implementations/go/internal/parity 19e720924f83880b45d8a7b088a32e72051c8a6347b1d2db748ec4990fbb023f -->
 <!-- go-api implementations/go/runtime/experiment e52f3f4a3250d232fcab34cb16c6324b0329ccc36868312c7a3818b557a73ec1 -->
 <!-- go-api implementations/go/runtime/profile 78c674a6abb180d35055d402e38beed3941caef26e521c76f52c3c7471b99e75 -->
-<!-- go-api implementations/go/runtime/execution 35b293422eb24eae0a040aece46f21b3c4180e199bb53370a533765a14175bec -->
-<!-- go-api implementations/go/runtime/provider 89df3e75d42b2977c80a26934ed202c99e1a4e78f20879eb5e0491756f0ff599 -->
+<!-- go-api implementations/go/runtime/execution 1df158c319b4287976f97593b4522438ef760db5c41cb2278a25f1cdd577743a -->
+<!-- go-api implementations/go/runtime/provider d3965cceb617d0ab38ff06838cc1362496b5ff5085ef2519bab766e63d82b2e9 -->
 <!-- go-api implementations/go/runtime/result 4b5ab08ad0bbe60c10c8145ff6400cfad06083af7305875102c98e02761d749b -->
-<!-- go-api implementations/go/runtime/control a4c912a855c2e2406bd7e026cc13df18587437faeb89a450bf5b81e51bd5fcd6 -->
+<!-- go-api implementations/go/runtime/control dfcc78c6882ee1d587ffbdff40fec5ce8783948a481f6668a600d6f6fe5a3324 -->
 <!-- go-api implementations/go/runtime/store 12e78a0fa9c078b4ee24056fd8dcc7d781da077ad9dc44251a23f6eb565da5f1 -->
 <!-- go-api implementations/go/runtime/provider/providertest 2aa48cda3452ad6997bfdbee8d64e66c4f8f9e6cee4254673abf7a842c798e62 -->
 <!-- go-api implementations/go/internal/runtime/delivery 23cdf9f945a537d4823da3a59a7b5358118d9b5136f077f2f032cbd2bf8b622c -->
-<!-- go-api implementations/go/runtime/temporal e085c34b8692b5d1590cd80e46c6f8a7098c0f5c7fb2909a78ad20e48f21e1ed -->
-<!-- go-api implementations/go/runtime/conformance b199de8ca6472c840d72a9c3e842f0d5751c8e0215ca397126aef33a1efb9bd4 -->
-<!-- go-api implementations/go/runtime/httpapi d9102c0a7b22b027a7542c472b9acdb0a7e5ae7f13751fc84e5426a499477530 -->
+<!-- go-api implementations/go/runtime/temporal 05b12b7435b6320d15048c4cbb439043a16d1c93ea5f00387c7df51a2321395e -->
+<!-- go-api implementations/go/runtime/conformance ea7d15799e23eaeb41bd3f68bf7a9a5febe63cfccf02c9a6ddafea6e5fe08b00 -->
+<!-- go-api implementations/go/runtime/httpapi 913f6ea3ca245557205cbc115778c5f1a8690e71b2437f2e6b349fc4b68984a0 -->
 <!-- go-api implementations/go/runtime/archive 388b6b8edceb8fc35db2d0187d99f3e3624a1ce0ded37a105ced93664b8b9387 -->
 <!-- go-api implementations/go/runtime/command 81484eb661506211d84ee1c9b2e6857f194b37234e0b7bc54099a060701538d1 -->
 <!-- go-api implementations/go/runtime/release d12cc4cae18475164a4ed8b30c9a5362186adf107958fbd083e16fd6405f9595 -->
@@ -128,8 +133,8 @@ flowchart BT
 | `implementations/go/runtime/provider` | runtime | true | true | implementations/go/runtime/execution, implementations/go/runtime/experiment, implementations/go/internal/runtime/delivery, implementations/go/runtime/profile |
 | `implementations/go/runtime/result` | runtime | true | true |  |
 | `implementations/go/runtime/control` | runtime | true | true | implementations/go/internal/runtime/delivery, implementations/go/runtime/execution, implementations/go/runtime/experiment, implementations/go/runtime/profile, implementations/go/runtime/provider, implementations/go/runtime/result, implementations/go/runtime/store |
-| `implementations/go/runtime/store` | runtime | true | true | implementations/go/runtime/profile, implementations/go/runtime/provider |
-| `implementations/go/runtime/provider/providertest` | runtime | true | true | implementations/go/runtime/profile, implementations/go/runtime/provider |
+| `implementations/go/runtime/store` | runtime | true | true | implementations/go/runtime/execution, implementations/go/runtime/profile, implementations/go/runtime/provider |
+| `implementations/go/runtime/provider/providertest` | runtime | true | true | implementations/go/runtime/execution, implementations/go/runtime/profile, implementations/go/runtime/provider |
 | `implementations/go/internal/runtime/delivery` | runtime | false | false | implementations/go/runtime/execution |
 | `implementations/go/runtime/temporal` | runtime | true | true | implementations/go/internal/runtime/delivery, implementations/go/runtime/execution |
 | `implementations/go/runtime/conformance` | runtime | true | true | implementations/go/runtime/archive, implementations/go/runtime/control, implementations/go/runtime/provider, implementations/go/runtime/store |
@@ -146,10 +151,11 @@ flowchart BT
 | `docs/decisions/adrs/adr-121-go-engineering-standards.md` | `49217f20d43a33c553797580f6cbc16fb4784e4f0ad207507c7f5dafafcaaae1` |
 | `docs/decisions/adrs/adr-122-go-architecture-model.md` | `bb34edd9eb80bb56645ef57f4f48eb3113ac02e95b7af696f32de3bdb8d11fa6` |
 | `docs/decisions/issue-1891-runtime-repository-boundary.md` | `e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406` |
-<!-- go-component runtime 64dd1924d96ac9d778a4f84a6548976bd3cec74f72c84af4330c631e1c237948 -->
-<!-- go-component adapter ccd41715d0ddbe9acbb2f7fcf482910e587b2092ec3d1e195c8bb45ec95db6b6 -->
-<!-- go-component command 66b6d2883ba4425610ffbb4c84b3b0a6ef369b27cf74e3dc08a531fbdc180692 -->
-<!-- go-component parity eae661682be6f23dfcd90df9b7f9b8878c9c7fdd1576123a883ba651dfea5532 -->
-<!-- go-component tooling 3072cd36ad846768293bfe28248464b60cdb66ebae9f00a1182a5a79f8cc5b4e -->
+| `docs/decisions/issue-6-emergency-stop.md` | `64138dd8beed37ceb2fab92cc2e1b609e1d20c01bd3d30b57f16e87a7f7d7a2e` |
+<!-- go-component runtime ec5b0218aa6068380321ac07068c66e060cadd852fcf2b34ab8cd22453907542 -->
+<!-- go-component adapter 9597619eb0f9b6ce2819e8afa36c1b637391d9f8c99c6a133e857254a078833d -->
+<!-- go-component command c2bc9f3b61986d2d1189f4a7af78d8ea0a58a512bad31aa352efc95c64fe607c -->
+<!-- go-component parity 0a6e36052c6f3ef2e4ce180f14e783d28afaf8e55e5919ed1d322e90ba939240 -->
+<!-- go-component tooling 2e6b2d014cef5fd62e858059824ea87d46b2e56f5d025efec324c7303aa6eede -->
 
 <!-- /go-view -->

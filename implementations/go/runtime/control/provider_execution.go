@@ -18,6 +18,7 @@ type providerAttempt struct {
 	request   binding.BackendOperationRequestV1
 	baseline  provider.SnapshotState
 	remaining func() time.Duration
+	grants    []execution.EffectGrant
 }
 
 func (p *runtimeOwner) submitProviderEffect(ctx context.Context, identity Identity, effect effectRequest) (binding.OperationReceiptV1, error) {
@@ -85,7 +86,7 @@ func (p *runtimeOwner) admitProviderEffect(ctx context.Context, identity Identit
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	attempt := providerAttempt{command, request, baseline, beginProviderBudget(command.budget)}
+	attempt := providerAttempt{command: command, request: request, baseline: baseline, remaining: beginProviderBudget(command.budget)}
 	willing, err := p.providerWillingness(ctx, request, command, attempt.remaining)
 	if err != nil {
 		return p.refusedProviderReceipt(candidate)
@@ -223,6 +224,11 @@ func (p *runtimeOwner) executeProviderClaim(ctx context.Context, identity Identi
 	if effect.inject != nil && p.revalidateInject(ctx, *effect.inject, attempt) != nil {
 		return p.settleProvider(ctx, attempt, claimed, effectRefusal(stateCancelled, "inject-admission-withdrawn", "Inject admission could not be re-established."))
 	}
+	granted, _, err := p.grantEffects(ctx, attempt.remaining(), []provider.OperationRecord{claimed})
+	if refusal, refused := refusedEffect(err); refused {
+		return p.finishProviderClaim(ctx, effect, attempt, claimed, refusal)
+	}
+	attempt.grants = execution.EffectGrants(granted)
 	running, err := p.consumeProviderClaim(ctx, attempt, claimed, confirmed.response)
 	if err != nil {
 		return err
@@ -332,7 +338,7 @@ func (p *runtimeOwner) updateProviderRecord(ctx context.Context, baseline provid
 	}
 	id, _ := next.Receipt().OperationId.Value()
 	event := provider.AuditEvent{Timestamp: updated, Action: "operation_invocation", Identity: next.AdmissionContext().ActorID,
-		Target: p.targetRef(), OperationID: id, Allowed: true, Details: map[string]any{"count": 1}}
+		Target: p.targetRef(), OperationID: id, Allowed: true, Details: singleCount()}
 	_, err = p.persistInvocation(ctx, baseline, current, next, event)
 	return err
 }
@@ -343,7 +349,8 @@ func (p *runtimeOwner) dispatchLocalProvider(ctx context.Context, identity Ident
 	if err := encodeTo(attempt.request, &detached); err != nil {
 		return unknown
 	}
-	acknowledgement, err := boundedCall(ctx, p, execution.Effect, attempt.remaining(), func(ctx context.Context) (binding.BackendOperationResponseV1, error) {
+	granted := execution.WithEffectGrants(ctx, attempt.grants...)
+	acknowledgement, err := boundedCall(granted, p, execution.Effect, attempt.remaining(), func(ctx context.Context) (binding.BackendOperationResponseV1, error) {
 		return p.target.components.Operations.StartOperation(ctx, detached)
 	})
 	if err != nil || !p.retainProviderAcknowledgement(context.WithoutCancel(ctx), original, acknowledgement) {
@@ -435,6 +442,11 @@ func (p *runtimeOwner) pollProviderOutcome(ctx context.Context, identity Identit
 func (p *runtimeOwner) settleProvider(ctx context.Context, attempt providerAttempt, original provider.OperationRecord, outcome settlement) error {
 	p.mutation.Lock()
 	defer p.mutation.Unlock()
+	return p.settleProviderClaim(ctx, attempt, original, outcome)
+}
+
+// settleProviderClaim settles the current claim. The caller holds the mutation lock.
+func (p *runtimeOwner) settleProviderClaim(ctx context.Context, attempt providerAttempt, original provider.OperationRecord, outcome settlement) error {
 	ctx = context.WithoutCancel(ctx)
 	current, err := p.currentProviderClaim(ctx, original)
 	if err != nil {

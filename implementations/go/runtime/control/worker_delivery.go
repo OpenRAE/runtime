@@ -101,3 +101,22 @@ func (p *runtimeOwner) expireProviderDelivery(ctx context.Context, pending provi
 	p.deliveries.Delete(id)
 	return nil
 }
+
+// settleStoppedClaim cancels an invocation that a stop prevented. A consumed invocation keeps its delivery.
+func (p *runtimeOwner) settleStoppedClaim(ctx context.Context, pending providerDelivery) error {
+	p.mutation.Lock()
+	defer p.mutation.Unlock()
+	current, err := p.currentProviderClaim(ctx, pending.claim)
+	if err != nil {
+		return err
+	}
+	if invocation := provider.OperationData(current).Invocation; invocation == nil || invocation.Consumed {
+		return nil
+	}
+	if err = p.settleProviderClaim(ctx, pending.attempt, pending.claim, emergencySettlement(stateCancelled)); err != nil {
+		return err
+	}
+	id, _ := pending.claim.Receipt().OperationId.Value()
+	p.deliveries.Delete(id)
+	return nil
+}

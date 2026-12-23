@@ -29,6 +29,9 @@ type schedulingLedger interface {
 	claimBatch(ctx context.Context, requests []runtimecontract.ParticipantActionRequest, reserved binding.RuntimeSnapshotV1) error
 	// settleBatch retains the batch outcome; each claim takes its own state.
 	settleBatch(ctx context.Context, settled runtimecontract.ApplyResult, states []string) error
+	// withdraw cancels the open claims of a dispatch that did not start,
+	// restores the state before the reservation and returns the cause.
+	withdraw(ctx context.Context, before binding.RuntimeSnapshotV1, cause error) error
 	// dispatches returns the open dispatch claims in claim order.
 	dispatches() []provider.OperationRecord
 	// passClaim returns the running composition-phase pass claim, or nil.

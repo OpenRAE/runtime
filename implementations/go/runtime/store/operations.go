@@ -320,6 +320,14 @@ func (s *ledger) AdmitExecutionGeneration(ctx context.Context) (int64, error) {
 		if meta.Generation >= maxGeneration {
 			return provider.ErrConflict
 		}
+		// The new position identifies a copy from before this owner, which would use its epoch again.
+		if meta.Stops != nil {
+			index, err := meta.Stops.next()
+			if err != nil {
+				return err
+			}
+			meta.Stops = &index
+		}
 		meta.Generation++
 		generation = meta.Generation
 		return writeCatalog(ctx, rows, meta)

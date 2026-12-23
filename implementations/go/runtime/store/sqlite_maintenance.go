@@ -138,7 +138,7 @@ func restoreImage(ctx context.Context, request maintenanceArgs, owner *localOwne
 	if sourceErr := copyRestoreSource(ctx, request, destination, stage, previous); sourceErr != nil {
 		return true, sourceErr
 	}
-	retained, err := retainPrevious(ctx, request, destination, previous)
+	retained, err := retainPrevious(ctx, request, destination, stage, previous)
 	if err != nil {
 		return true, err
 	}
@@ -198,7 +198,16 @@ func copyRestoreSource(ctx context.Context, request maintenanceArgs, destination
 	return errors.Join(sourceDirectory.check(), verifySidecars(root, name, false))
 }
 
-func retainPrevious(ctx context.Context, request maintenanceArgs, destination copyDirectory, previous fs.FileInfo) (name string, err error) {
+func checkReplacement(ctx context.Context, previous storage, path string) (err error) {
+	replacement, err := openSQLite(ctx, path, "ro")
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, replacement.close()) }()
+	return checkStopCurrency(ctx, previous, replacement)
+}
+
+func retainPrevious(ctx context.Context, request maintenanceArgs, destination copyDirectory, replacement string, previous fs.FileInfo) (name string, err error) {
 	if previous == nil {
 		return "", nil
 	}
@@ -209,6 +218,9 @@ func retainPrevious(ctx context.Context, request maintenanceArgs, destination co
 	defer func() { err = errors.Join(err, conn.close()) }()
 	if _, identityErr := samePrivateFile(destination.root, databaseName, previous); identityErr != nil {
 		return "", identityErr
+	}
+	if currencyErr := checkReplacement(ctx, conn, filepath.Join(destination.path, replacement)); currencyErr != nil {
+		return "", currencyErr
 	}
 	stage, err := destination.stage(".pre-restore-")
 	if err != nil {

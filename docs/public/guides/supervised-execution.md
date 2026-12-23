@@ -91,6 +91,9 @@ guide makes no new interruption or continuation promise for those controllers.
 
 ## Stop, cancellation and reconciliation
 
+An [emergency stop](../api/runtime.md#emergency-stop) uses a separate Go interface.
+The cancellation procedure below cannot prove cessation.
+
 1. Stop admission before changing the installation or reconciling uncertain effects.
 2. Submit the exact bound control with a stable identity and its original budget.
 

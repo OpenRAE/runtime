@@ -31,7 +31,7 @@ func decodeExperimentRecords(records []provider.RuntimeDecision) ([]experiment.D
 			return nil, invalidJournalRecord()
 		}
 		switch record.SchemaVersion() {
-		case runProgramVersion, runPhaseVersion, runGuaranteesVersion, "runtime-run-decision/v1", "runtime-sequence-binding/v1":
+		case runProgramVersion, runPhaseVersion, runGuaranteesVersion, runAncestryVersion, "runtime-run-decision/v1", "runtime-sequence-binding/v1":
 			continue
 		}
 		decision, err := experiment.DecodeDecision(record.JSON())

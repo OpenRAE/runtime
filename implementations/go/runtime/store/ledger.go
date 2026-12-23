@@ -53,6 +53,8 @@ type catalog struct {
 	Generation    int64  `json:"generation"`
 	AuditSequence int64  `json:"audit_sequence"`
 	Stopped       bool   `json:"stopped"`
+
+	Stops *stopIndex `json:"stops,omitempty"`
 }
 
 type cellKey struct{ family, id string }
@@ -335,6 +337,9 @@ func readCatalog(ctx context.Context, rows cells) (catalog, bool, error) {
 	if (meta.Target == "") != (meta.Run == "") || (meta.Target != "" && (!validTarget(meta.Target) || !runIdentifier.MatchString(meta.Run))) ||
 		meta.Revision < 0 || meta.Generation < 0 || meta.Generation > maxGeneration || meta.AuditSequence < 0 {
 		return catalog{}, true, errCorruptStore
+	}
+	if indexErr := validStopIndex(meta.Stops); indexErr != nil {
+		return catalog{}, true, indexErr
 	}
 	return meta, true, nil
 }

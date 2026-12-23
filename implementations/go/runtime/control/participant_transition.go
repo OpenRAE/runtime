@@ -129,6 +129,7 @@ func (p *runtimeOwner) applyParticipantTransition(ctx context.Context, baseline 
 	// A refused request has no effect. The operation fails without a dispatch.
 	outcome := unverifiedAdmission(stateFailed, write.location)
 	if write.admitted {
+		effect.claimed = record
 		outcome = p.executeEffect(ctx, baseline.Snapshot, effect)
 	}
 	var proof json.RawMessage

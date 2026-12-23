@@ -69,13 +69,17 @@ func (w *workerAuthority) observation(ctx context.Context, reference execution.E
 	if remaining() < time.Millisecond {
 		return execution.ControlDeliveryGrant{}, provider.ErrConflict
 	}
+	effect, err := p.grantReconciliation(ctx, record, control, remaining())
+	if err != nil {
+		return execution.ControlDeliveryGrant{}, err
+	}
 	invocation.Controls = append(invocation.Controls, control)
 	invocation.Automatic = append(invocation.Automatic, id)
 	invocation.Delivered = append(invocation.Delivered, id)
 	if commitErr := w.commitWorkerControl(ctx, record, invocation, "operation_supervision"); commitErr != nil {
 		return execution.ControlDeliveryGrant{}, commitErr
 	}
-	return remainingControlGrant(control, remaining())
+	return remainingControlGrant(control, remaining(), effect)
 }
 
 func workerObservationProposal(invocation *provider.InvocationState, supplied *binding.BackendOperationControlV1) (supervisionProposal, error) {
@@ -124,23 +128,27 @@ func (w *workerAuthority) ClaimControl(ctx context.Context, reference execution.
 		if budget() < time.Millisecond {
 			return execution.ControlDeliveryGrant{}, provider.ErrConflict
 		}
+		effect, err := p.grantReconciliation(ctx, record, control, min(budget(), reference.ControlBudget))
+		if err != nil {
+			return execution.ControlDeliveryGrant{}, err
+		}
 		invocation.Delivered = append(invocation.Delivered, id)
 		commitErr := w.commitWorkerControl(ctx, record, invocation, "operation_worker_control")
 		p.controlCuts.Delete(key)
 		if commitErr != nil {
 			return execution.ControlDeliveryGrant{}, commitErr
 		}
-		return remainingControlGrant(control, min(budget(), reference.ControlBudget))
+		return remainingControlGrant(control, min(budget(), reference.ControlBudget), effect)
 	}
 	return execution.ControlDeliveryGrant{}, provider.ErrConflict
 }
 
-func remainingControlGrant(control binding.BackendOperationControlV1, left time.Duration) (execution.ControlDeliveryGrant, error) {
+func remainingControlGrant(control binding.BackendOperationControlV1, left time.Duration, effect execution.EffectGrant) (execution.ControlDeliveryGrant, error) {
 	left = left.Truncate(time.Millisecond)
 	if left <= 0 {
 		return execution.ControlDeliveryGrant{}, provider.ErrConflict
 	}
-	return execution.ControlDeliveryGrant{Control: control, RemainingBudget: left}, nil
+	return execution.ControlDeliveryGrant{Control: control, RemainingBudget: left, Effect: effect}, nil
 }
 
 func (w *workerAuthority) commitWorkerControl(ctx context.Context, record provider.OperationRecord, invocation *provider.InvocationState,

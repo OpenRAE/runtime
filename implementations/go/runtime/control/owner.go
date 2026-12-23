@@ -47,6 +47,9 @@ type runtimeOwner struct {
 	validator          *admission.Validator
 	clock              clock.Clock
 	scope              string
+	parentID           string
+	rootID             string
+	ledgerAdmitted     bool
 	supervision        Supervision
 	distributed        execution.Dispatcher
 	evidence           result.EvidenceResolver
@@ -116,7 +119,15 @@ func validSupervision(s Supervision) bool {
 }
 
 func newRuntimeOwner(ctx context.Context, target Target, options Options) (*runtimeOwner, error) {
+	return newSupervisedOwner(ctx, target, options, nil)
+}
+
+func newSupervisedOwner(ctx context.Context, target Target, options Options, supervisor execution.Supervisor) (*runtimeOwner, error) {
 	t, options, err := admitRuntimeOptions(target, options)
+	if err != nil {
+		return nil, err
+	}
+	stops, err := newStopInstallation(options.Store, supervisor)
 	if err != nil {
 		return nil, err
 	}
@@ -124,6 +135,7 @@ func newRuntimeOwner(ctx context.Context, target Target, options Options) (*runt
 	if err != nil {
 		return nil, err
 	}
+	owner.directory.stops = stops
 	if err = owner.open(ctx, ownsAdapter); err != nil {
 		return nil, err
 	}
@@ -386,24 +398,27 @@ func checkProfile(options Options) error {
 }
 
 func (p *runtimeOwner) start(ctx context.Context) error {
-	if _, err := storeCall(ctx, p, func(ctx context.Context) (struct{}, error) {
-		return struct{}{}, p.store.AdmitRuntime(ctx, p.targetRef(), p.scope)
-	}); err != nil {
+	if err := p.admitLedger(ctx); err != nil {
 		return err
 	}
 	if p.retired.Load() {
 		return p.checkRetiredRunRecords(ctx)
 	}
+	if err := p.admitExecutions(ctx); err != nil {
+		return err
+	}
 	if err := p.recoverLedger(ctx); err != nil {
 		return err
 	}
+	if err := p.resumeStops(ctx); err != nil {
+		return err
+	}
 	// The reference admits an execution generation for operation providers and mixed bridges.
-	if componentPresent(p.target.components.Operations) || p.mixedRuntime != nil && len(p.mixedRuntime.backends) != 0 {
-		generation, err := storeCall(ctx, p, p.store.AdmitExecutionGeneration)
-		if err != nil || generation < 1 || generation > 1<<53-1 {
-			return fault.New(fault.EvidenceIntegrity, "runtime-execution-generation-invalid", nil)
+	// A supervised root admits its generation before recovery.
+	if p.generation == 0 && (componentPresent(p.target.components.Operations) || p.mixedRuntime != nil && len(p.mixedRuntime.backends) != 0) {
+		if err := p.admitGeneration(ctx); err != nil {
+			return err
 		}
-		p.generation = generation
 	}
 	if componentPresent(p.distributed) {
 		id, err := boundedCall(ctx, p, execution.Control, p.supervision.Admission, func(context.Context) (string, error) {
@@ -414,6 +429,27 @@ func (p *runtimeOwner) start(ctx context.Context) error {
 		}
 		p.workerID = id
 	}
+	return nil
+}
+
+// admitLedger binds the ledger to the target and the scope one time.
+func (p *runtimeOwner) admitLedger(ctx context.Context) error {
+	if p.ledgerAdmitted {
+		return nil
+	}
+	_, err := storeCall(ctx, p, func(ctx context.Context) (struct{}, error) {
+		return struct{}{}, p.store.AdmitRuntime(ctx, p.targetRef(), p.scope)
+	})
+	p.ledgerAdmitted = err == nil
+	return err
+}
+
+func (p *runtimeOwner) admitGeneration(ctx context.Context) error {
+	generation, err := storeCall(ctx, p, p.store.AdmitExecutionGeneration)
+	if err != nil || generation < 1 || generation > 1<<53-1 {
+		return fault.New(fault.EvidenceIntegrity, "runtime-execution-generation-invalid", nil)
+	}
+	p.generation = generation
 	return nil
 }
 
@@ -522,6 +558,10 @@ func (p *runtimeOwner) assertRuntimeLease() error {
 }
 
 func (p *runtimeOwner) authorize(ctx context.Context, identity Identity, action string) error {
+	return p.authorizeOn(ctx, p.adapter, identity, action)
+}
+
+func (p *runtimeOwner) authorizeOn(ctx context.Context, adapter execution.Adapter, identity Identity, action string) error {
 	if ctx == nil || ctx.Value(extensionContextKey{}) != nil {
 		return fault.New(fault.Authorization, "runtime-extension-reentry", nil)
 	}
@@ -532,7 +572,7 @@ func (p *runtimeOwner) authorize(ctx context.Context, identity Identity, action 
 		len(identityScopes(identity)) == 0 {
 		return fault.New(fault.Authorization, "runtime-identity-invalid", nil)
 	}
-	_, err := boundedCall(ctx, p, execution.Control, p.supervision.Admission, func(ctx context.Context) (struct{}, error) {
+	_, err := adapterCall(ctx, p, adapter, execution.Control, p.supervision.Admission, func(ctx context.Context) (struct{}, error) {
 		return struct{}{}, p.authority.Authorize(ctx, identity, action, p.targetRef())
 	})
 	if err != nil {
@@ -597,8 +637,14 @@ func appendAudienceScopes(identity Identity, scopes []string) []string {
 
 //nolint:ireturn // The type parameter preserves the concrete result type.
 func boundedCall[T any](ctx context.Context, owner *runtimeOwner, lane execution.Lane, budget time.Duration, f func(context.Context) (T, error)) (T, error) {
+	return adapterCall(ctx, owner, owner.adapter, lane, budget, f)
+}
+
+//nolint:ireturn // The type parameter preserves the concrete result type.
+func adapterCall[T any](ctx context.Context, owner *runtimeOwner, adapter execution.Adapter, lane execution.Lane, budget time.Duration,
+	f func(context.Context) (T, error)) (T, error) {
 	var zero T
-	out, err := owner.adapter.Call(ctx, execution.Request{Lane: lane, Timeout: budget}, func(ctx context.Context) (any, error) {
+	out, err := adapter.Call(ctx, execution.Request{Lane: lane, Timeout: budget}, func(ctx context.Context) (any, error) {
 		if lane == execution.Effect {
 			if readyErr := owner.ready(); readyErr != nil {
 				return nil, readyErr

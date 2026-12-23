@@ -167,10 +167,21 @@ func (p *runtimeOwner) advanceSequence(ctx context.Context, identity Identity, r
 	defer cancel()
 	if reference.Kind == experimentSequenceKind {
 		progress, advanceErr := p.AdvanceExperiment(limited, binding.identity, reference.ScopeID)
-		return progress.State, advanceErr
+		return p.stoppedProgress(ctx, progress.State, advanceErr, p.scope, reference.ScopeID)
 	}
 	progress, err := p.advancePlan(limited, binding.identity, binding.plan, reference.ExecutionID)
-	return progress.State, err
+	return p.stoppedProgress(ctx, progress.State, err, p.runPath()...)
+}
+
+// stoppedProgress gives the stop as the cause of an unsuccessful step that a stop interrupted.
+func (p *runtimeOwner) stoppedProgress(ctx context.Context, state string, cause error, path ...string) (string, error) {
+	if cause == nil && (state == stateSucceeded || state == stateCompleted) {
+		return state, nil
+	}
+	if stopErr := p.checkStop(ctx, path...); execution.IsEmergencyStop(stopErr) {
+		return "", stopErr
+	}
+	return state, cause
 }
 
 func (p *runtimeOwner) sequenceScopeMatches(reference execution.RuntimeSequenceReference) bool {

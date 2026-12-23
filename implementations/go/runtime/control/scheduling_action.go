@@ -72,7 +72,7 @@ func (p *runtimeOwner) dispatchScheduledAction(ctx context.Context, dispatch sch
 	if port != nil {
 		port.activate(toolParent(ledger, 0))
 	}
-	proposed, callErr := boundedCall(ctx, p, execution.Effect, p.supervision.Execution, func(ctx context.Context) (runtimecontract.ParticipantActionApplyResult, error) {
+	proposed, callErr := startEffect(ctx, p, p.supervision.Execution, ledger.dispatches(), func(ctx context.Context) (runtimecontract.ParticipantActionApplyResult, error) {
 		return component.AdmitAutonomousAction(ctx, dispatch.request, detached)
 	})
 	if port != nil {
@@ -80,6 +80,9 @@ func (p *runtimeOwner) dispatchScheduledAction(ctx context.Context, dispatch sch
 	}
 	if callErr == nil {
 		return p.settleScheduledAction(ctx, dispatch, state, &proposed, run, ledger)
+	}
+	if _, refused := refusedEffect(callErr); refused {
+		return state, ledger.withdraw(ctx, run.snapshot, callErr)
 	}
 	cancelled := ctx.Err() != nil
 	if port == nil {

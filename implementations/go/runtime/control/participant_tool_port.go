@@ -319,6 +319,10 @@ func (port *toolPort) doDispatch(ctx context.Context, action string) (runtimecon
 	if refusal != "" {
 		return toolRejected(action, refusal), nil
 	}
+	if err := port.ledger.grant(ctx, entry.record); err != nil {
+		registry.release(action)
+		return toolRejected(action, refuseAdmissionClosed), nil
+	}
 	record, err := port.ledger.dispatch(ctx, entry.record)
 	if err != nil {
 		registry.release(action)

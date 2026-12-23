@@ -20,6 +20,7 @@ type runDirectory struct {
 	opened   map[string]string
 	retired  map[string]string
 	reserved *runtimeOwner
+	stops    *stopInstallation
 }
 
 type runMountRecord struct {
@@ -179,10 +180,10 @@ func (p *runtimeOwner) openScopedRun(ctx context.Context, identity Identity, opt
 	if err := p.authorize(ctx, identity, "open_run"); err != nil {
 		return nil, err
 	}
-	return p.mountScopedRun(ctx, options)
+	return p.mountScopedRun(ctx, options, "")
 }
 
-func (p *runtimeOwner) mountScopedRun(ctx context.Context, options Options) (*runtimeOwner, error) {
+func (p *runtimeOwner) mountScopedRun(ctx context.Context, options Options, parentID string) (*runtimeOwner, error) {
 	directory := p.directory
 	options, err := p.scopedRunOptions(options)
 	if err != nil {
@@ -211,7 +212,8 @@ func (p *runtimeOwner) mountScopedRun(ctx context.Context, options Options) (*ru
 	}
 	retired := directory.retired[options.RunScope] != ""
 	child.retired.Store(retired)
-	if mountErr := p.recordOpenedRun(ctx, options.RunScope, digest); mountErr != nil {
+	child.parentID = parentID
+	if mountErr := p.reserveMount(ctx, child, digest); mountErr != nil {
 		if ownsAdapter {
 			mountErr = errors.Join(mountErr, child.adapter.Close())
 		}
@@ -222,6 +224,20 @@ func (p *runtimeOwner) mountScopedRun(ctx context.Context, options Options) (*ru
 	}
 	directory.mounts[options.RunScope] = child
 	return child, nil
+}
+
+// reserveMount records the mount. A ledger that belongs to a different root does not get a reservation.
+func (p *runtimeOwner) reserveMount(ctx context.Context, child *runtimeOwner, digest string) error {
+	rootID, err := p.rootIdentity(ctx)
+	if err != nil {
+		return err
+	}
+	child.rootID = rootID
+	if err = child.probeAncestry(ctx); errors.Is(err, errAncestryRefused) {
+		return err
+	}
+	// The reservation stays if the ledger is not available, so that only the same ledger can recover the mount.
+	return p.recordOpenedRun(ctx, child.scope, digest)
 }
 
 func (p *runtimeOwner) recordOpenedRun(ctx context.Context, scope, digest string) error {

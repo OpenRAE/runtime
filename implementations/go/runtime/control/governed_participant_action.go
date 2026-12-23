@@ -170,6 +170,7 @@ func (p *runtimeOwner) executeGovernedParticipantAction(ctx context.Context, bas
 			}
 			return record.Receipt(), nil
 		}
+		effect.claimed = record
 		outcome := p.executeEffect(ctx, authorized.Snapshot, effect)
 		p.mutation.Lock()
 		defer p.mutation.Unlock()

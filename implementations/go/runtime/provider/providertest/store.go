@@ -38,6 +38,8 @@ func TestStore(t *testing.T, open func(t *testing.T) provider.AtomicStore) {
 		{"durable decision replay", testDecisions},
 		{"audit refusal", testAuditRefusal},
 		{"mixed claim exclusion", testMixedClaimExclusion},
+		{"stop journal order", testStopOrder},
+		{"stop journal evidence", testStopEvidence},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -334,11 +336,13 @@ func testDecisions(t *testing.T, store provider.AtomicStore) {
 	}
 }
 
+const countDetail = "count"
+
 func testAuditRefusal(t *testing.T, store provider.AtomicStore) {
 	t.Helper()
 	ctx := t.Context()
 	for _, details := range []map[string]any{
-		{"secret": "synthetic-private-value"}, {"count": -1}, {"count": map[string]any{"nested": true}},
+		{"secret": "synthetic-private-value"}, {countDetail: -1}, {countDetail: map[string]any{"nested": true}},
 	} {
 		err := store.AppendAudit(ctx, provider.AuditEvent{Action: "invoke", Timestamp: timestamp, Target: target, Identity: actor, Details: details})
 		if err == nil {

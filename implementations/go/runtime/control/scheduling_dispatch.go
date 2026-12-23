@@ -9,6 +9,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
@@ -99,6 +100,8 @@ func (p *runtimeOwner) finishSchedulingPass(ctx context.Context, record provider
 	}
 	outcome := settlement{state: stateSucceeded}
 	switch {
+	case execution.IsEmergencyStop(runErr):
+		outcome = emergencySettlement(stateIndeterminate)
 	case runErr != nil:
 		outcome.state = stateIndeterminate
 	case !result.Success:
@@ -246,22 +249,26 @@ func (l *durableSchedulingLedger) claimBatch(ctx context.Context, requests []run
 	for _, request := range requests {
 		cut, err := l.owner.claimScheduledAction(ctx, l.identity, l.parent, request, l.committed, reserved)
 		if err != nil {
-			return l.abandonBatch(ctx, before, err)
+			return l.abandon(ctx, before, stateFailed, err)
 		}
 		l.active, l.committed = append(l.active, cut), reserved
 	}
 	return nil
 }
 
-// abandonBatch fails the open claims of a batch that made no native call
-// and restores the state before the batch.
-func (l *durableSchedulingLedger) abandonBatch(ctx context.Context, before binding.RuntimeSnapshotV1, cause error) error {
+func (l *durableSchedulingLedger) withdraw(ctx context.Context, before binding.RuntimeSnapshotV1, cause error) error {
+	return l.abandon(ctx, before, stateCancelled, cause)
+}
+
+// abandon settles the open claims of work that made no native call
+// and restores the state before the reservation.
+func (l *durableSchedulingLedger) abandon(ctx context.Context, before binding.RuntimeSnapshotV1, state string, cause error) error {
 	if len(l.active) == 0 {
 		return cause
 	}
 	states := make([]string, len(l.active))
 	for i := range states {
-		states[i] = stateFailed
+		states[i] = state
 	}
 	if err := l.retain(context.WithoutCancel(ctx), &runtimecontract.ApplyResult{Snapshot: before}, states); err != nil {
 		return err

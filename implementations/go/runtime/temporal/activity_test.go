@@ -40,6 +40,7 @@ func TestRuntimeStateActivityHandlesAuthorityErrors(t *testing.T) {
 		wantFailure            bool
 	}{
 		{name: "lost response", authorityErr: fault.New(fault.Operational, "authority-unavailable", errors.New(detail)), wantState: unavailableState},
+		{name: "emergency stop", authorityErr: execution.ErrEmergencyStop, wantState: emergencyStopState},
 		{name: "refused", authorityErr: fault.New(fault.Authorization, "authority-refused", errors.New(detail)), wantFailure: true},
 		{name: "unexpected failure", authorityErr: errors.New(detail), wantFailure: true},
 		{name: "unrecognized progress", state: detail, wantFailure: true},

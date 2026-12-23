@@ -6,6 +6,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/processor/trial"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 	"github.com/OpenRAE/runtime/implementations/go/runtime/experiment"
 	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
@@ -50,6 +51,13 @@ func (p *runtimeOwner) AssignTrial(ctx context.Context, identity Identity, id, e
 	if err != nil {
 		return valueFree(binding.AssignedTrialV1{}, err)
 	}
+	// The journal of a supervised owner cannot cover the ledger of a remote host.
+	if stops := p.directory.stops; stops != nil && stops.supervisor != nil {
+		return binding.AssignedTrialV1{}, execution.ErrStopUnsupported
+	}
+	if stopErr := p.checkStop(ctx, p.scope, id); stopErr != nil {
+		return valueFree(binding.AssignedTrialV1{}, stopErr)
+	}
 	return valueFree(session.coordinator.Assign(ctx, session.identity, entry, owner, parallelism))
 }
 func (p *runtimeOwner) IngestTrialOutcome(ctx context.Context, identity Identity, id string, outcome binding.TrialOutcomeV1) (ExperimentProgress, error) {
@@ -71,6 +79,9 @@ func (p *runtimeOwner) AdvanceTrial(ctx context.Context, identity Identity, id, 
 	session, err := p.admittedExperiment(ctx, identity, id, "advance_trial")
 	if err != nil {
 		return valueFree(ExperimentProgress{}, err)
+	}
+	if stopErr := p.checkStop(ctx, p.scope, id); stopErr != nil {
+		return ExperimentProgress{}, stopErr
 	}
 	progress, err := session.coordinator.AdvanceSelected(ctx, session.identity, entry)
 	return valueFree(controlExperimentProgress(progress), err)

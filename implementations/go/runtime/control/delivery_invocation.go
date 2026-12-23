@@ -11,7 +11,6 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
@@ -296,10 +295,17 @@ func (p *runtimeOwner) executeDeliveryInvocation(ctx context.Context, identity I
 	port, err := p.newDeliveryToolPort(identity, invocation, record)
 	var outcome *binding.ParticipantDeliveryInvocationOutcomeV1
 	if err == nil {
-		outcome = p.invokeDelivery(ctx, invocation, port, executor)
+		outcome, err = p.invokeDelivery(ctx, invocation, record, port, executor)
 	}
 	if port != nil {
 		port.finish(context.WithoutCancel(ctx))
+	}
+	if refusal, refused := refusedEffect(err); refused {
+		terminal, event, terminalErr := p.terminalRecord(record, refusal)
+		if terminalErr != nil {
+			return binding.OperationReceiptV1{}, terminalErr
+		}
+		return record.Receipt(), p.retainDeliveryOutcome(context.WithoutCancel(ctx), invocation, terminal, event, nil)
 	}
 	unresolved := port == nil || port.hasUnresolvedEffects()
 	if settleErr := p.settleDeliveryInvocation(context.WithoutCancel(ctx), invocation, record, outcome, unresolved); settleErr != nil {
@@ -308,9 +314,9 @@ func (p *runtimeOwner) executeDeliveryInvocation(ctx context.Context, identity I
 	return record.Receipt(), ctx.Err()
 }
 
-func (p *runtimeOwner) invokeDelivery(ctx context.Context, invocation deliveryInvocation, port *deliveryToolPort,
-	executor backend.DeliveryInvocationParticipantRuntime) *binding.ParticipantDeliveryInvocationOutcomeV1 {
-	returned, err := boundedCall(ctx, p, execution.Effect, p.supervision.Execution, func(ctx context.Context) (binding.ParticipantDeliveryInvocationOutcomeV1, error) {
+func (p *runtimeOwner) invokeDelivery(ctx context.Context, invocation deliveryInvocation, record provider.OperationRecord, port *deliveryToolPort,
+	executor backend.DeliveryInvocationParticipantRuntime) (*binding.ParticipantDeliveryInvocationOutcomeV1, error) {
+	returned, err := startEffect(ctx, p, p.supervision.Execution, []provider.OperationRecord{record}, func(ctx context.Context) (binding.ParticipantDeliveryInvocationOutcomeV1, error) {
 		var detached binding.ParticipantDeliveryInvocationContextV1
 		if encodeErr := encodeTo(invocation.context, &detached); encodeErr != nil {
 			return binding.ParticipantDeliveryInvocationOutcomeV1{}, encodeErr
@@ -318,14 +324,14 @@ func (p *runtimeOwner) invokeDelivery(ctx context.Context, invocation deliveryIn
 		return executor.InvokeDelivery(ctx, detached, port)
 	})
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	raw, err := json.Marshal(returned)
 	var outcome binding.ParticipantDeliveryInvocationOutcomeV1
 	if err != nil || p.validator.CheckPortable("participant-delivery-invocation-outcome-v1", raw, snapshotLimits()) != nil || json.Unmarshal(raw, &outcome) != nil {
-		return nil
+		return nil, invalidCommand()
 	}
-	return &outcome
+	return &outcome, nil
 }
 
 // settleDeliveryInvocation commits the terminal invocation record without a snapshot change.
@@ -344,8 +350,14 @@ func (p *runtimeOwner) settleDeliveryInvocation(ctx context.Context, invocation 
 	if err != nil {
 		return err
 	}
+	return p.retainDeliveryOutcome(ctx, invocation, terminal, event, outcome)
+}
+
+func (p *runtimeOwner) retainDeliveryOutcome(ctx context.Context, invocation deliveryInvocation, terminal provider.OperationRecord,
+	event provider.AuditEvent, outcome *binding.ParticipantDeliveryInvocationOutcomeV1) error {
 	data := provider.OperationData(terminal)
 	payload := map[string]any{keyBinding: invocation.context, keyOutcome: nil}
+	var err error
 	if outcome != nil {
 		payload[keyOutcome] = outcome
 	}

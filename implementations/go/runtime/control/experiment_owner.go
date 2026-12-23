@@ -89,6 +89,9 @@ func (p *runtimeOwner) advanceExperiment(ctx context.Context, identity Identity,
 		return ExperimentProgress{}, provider.ErrConflict
 	}
 	defer p.experimentGate.Unlock()
+	if stopErr := p.checkStop(ctx, p.scope, id); stopErr != nil {
+		return ExperimentProgress{}, stopErr
+	}
 	progress, err := session.coordinator.Advance(ctx, session.identity)
 	return ExperimentProgress{progress.ExperimentID, progress.State, progress.PlanEntryID, progress.ExecutionAttemptID}, err
 }

@@ -68,14 +68,23 @@ func (p *runtimeOwner) validTrialTarget(input experiment.Trial) bool {
 		context != nil && context.RunID != nil && *context.RunID == input.RunID
 }
 
+// retainedTrialRun refuses a run that the stop journal places below another parent.
+func retainedTrialRun(root, child *runtimeOwner, experimentID string) (*runtimeOwner, error) {
+	if stops := root.directory.stops; stops != nil && stops.supervisor != nil && child.parentID != experimentID {
+		return nil, provider.ErrConflict
+	}
+	return child, nil
+}
+
 func (h *trialHost) mountedRun(ctx context.Context, input experiment.Trial) (*runtimeOwner, error) {
 	root := h.owner
 	scope := "run:" + input.RunID
 	root.directory.gate.Lock()
 	child := root.directory.mounts[scope]
 	root.directory.gate.Unlock()
+	experimentID, _ := input.Plan.PlanId.Value()
 	if child != nil {
-		return child, nil
+		return retainedTrialRun(root, child, experimentID)
 	}
 	if !validReference(input.RunID) {
 		return nil, provider.ErrConflict
@@ -100,7 +109,7 @@ func (h *trialHost) mountedRun(ctx context.Context, input experiment.Trial) (*ru
 			return nil, fault.New(fault.Conflict, "runtime-trial-store-needs-lease", nil)
 		}
 	}
-	child, err = root.mountScopedRun(ctx, options)
+	child, err = root.mountScopedRun(ctx, options, experimentID)
 	if err != nil && componentPresent(options.Lease) {
 		_ = options.Lease.Close()
 	}

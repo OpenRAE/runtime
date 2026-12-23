@@ -65,6 +65,11 @@ func (w valueFreeWorker) Indeterminate(ctx context.Context, reference execution.
 	return valueFree(w.authority.Indeterminate(ctx, reference))
 }
 
+// Stopped reports whether a committed stop covers the operation.
+func (w valueFreeWorker) Stopped(ctx context.Context, reference execution.EngineReference) (bool, error) {
+	return valueFree(w.authority.stopped(ctx, reference))
+}
+
 func (w valueFreeWorker) AdvanceRuntime(ctx context.Context, reference execution.RuntimeSequenceReference) (string, error) {
 	return valueFree(w.authority.AdvanceRuntime(ctx, reference))
 }
@@ -157,6 +162,10 @@ func (w *workerAuthority) Claim(ctx context.Context, reference execution.EngineR
 	if err != nil || accepted.capabilityDigest != pending.initially {
 		return execution.InvocationGrant{}, provider.ErrConflict
 	}
+	effect, err := w.grantInvocation(ctx, pending)
+	if err != nil {
+		return execution.InvocationGrant{}, err
+	}
 	consumed, err := p.consumeProviderClaim(ctx, pending.attempt, pending.claim, accepted.response)
 	if err != nil {
 		return execution.InvocationGrant{}, err
@@ -171,7 +180,39 @@ func (w *workerAuthority) Claim(ctx context.Context, reference execution.EngineR
 	if remaining < time.Millisecond {
 		return execution.InvocationGrant{}, provider.ErrConflict
 	}
-	return execution.InvocationGrant{Request: invocation.Request, RemainingBudget: remaining}, nil
+	return execution.InvocationGrant{Request: invocation.Request, RemainingBudget: remaining, Effect: effect}, nil
+}
+
+// grantInvocation gets the grant before the ledger consumes the invocation.
+// A stop settles the operation only if no other worker consumed it.
+func (w *workerAuthority) grantInvocation(ctx context.Context, pending providerDelivery) (execution.EffectGrant, error) {
+	p := w.owner
+	granted, _, err := p.grantEffects(ctx, pending.attempt.remaining(), []provider.OperationRecord{pending.claim})
+	if err == nil {
+		if grants := execution.EffectGrants(granted); len(grants) == 1 {
+			return grants[0], nil
+		}
+		return execution.EffectGrant{}, nil
+	}
+	if execution.IsEmergencyStop(err) {
+		uncancelled := context.WithoutCancel(ctx)
+		if settleErr := p.settleStoppedClaim(uncancelled, pending); settleErr != nil {
+			return execution.EffectGrant{}, settleErr
+		}
+	}
+	return execution.EffectGrant{}, err
+}
+
+func (w *workerAuthority) stopped(ctx context.Context, reference execution.EngineReference) (bool, error) {
+	record, _, err := w.invocation(ctx, reference)
+	if err != nil {
+		return false, err
+	}
+	err = w.owner.checkOperationStop(ctx, record)
+	if execution.IsEmergencyStop(err) {
+		return true, nil
+	}
+	return false, err
 }
 
 func (w *workerAuthority) Publish(ctx context.Context, reference execution.EngineReference,

@@ -121,7 +121,10 @@ func (p *runtimeOwner) unverifiedMountedRun() bool {
 }
 
 func (p *runtimeOwner) closeResources(ctx context.Context) error {
-	var dispatcher, lease func() error
+	var dispatcher, lease, stops func() error
+	if p.directory.root == p && p.directory.stops != nil {
+		stops = p.directory.stops.close
+	}
 	if componentPresent(p.distributed) {
 		dispatcher = p.distributed.Close
 	}
@@ -133,6 +136,7 @@ func (p *runtimeOwner) closeResources(ctx context.Context) error {
 		code  string
 	}{
 		{dispatcher, "runtime-dispatcher-close"},
+		{stops, "runtime-supervisor-close"},
 		{p.store.Close, "runtime-store-close"},
 		{p.adapter.Close, "runtime-adapter-close"},
 		{lease, "runtime-lease-close"},

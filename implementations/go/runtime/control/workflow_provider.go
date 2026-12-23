@@ -12,11 +12,11 @@ import (
 	"github.com/OpenRAE/runtime/implementations/go/runtime/result"
 )
 
-func (driver *workflowDriver) routeWorkflowDispatch(ctx context.Context, dispatch binding.WorkflowStepDispatchV1,
+func (driver *workflowDriver) routeWorkflowDispatch(ctx context.Context, claim provider.OperationRecord, dispatch binding.WorkflowStepDispatchV1,
 	deadline time.Time, budget time.Duration) (binding.WorkflowStepResponseV1, string, error) {
 	p := driver.owner
 	if !componentPresent(p.target.components.Operations) {
-		response, err := p.dispatchWorkflowStep(ctx, dispatch, deadline, budget)
+		response, err := p.dispatchWorkflowStep(ctx, claim, dispatch, deadline, budget)
 		return response, "", err
 	}
 	outcome, err := driver.runProviderWorkflowEffect(ctx, dispatch, deadline, nil)
@@ -49,6 +49,9 @@ func (driver *workflowDriver) runProviderWorkflowEffect(ctx context.Context, com
 	effect := effectRequest{kind: orchestrationDomain, base: &driver.state.Snapshot, revision: &driver.state.Revision,
 		commitment: commitment, plan: command, parentOperationID: &parent, nativeOutcome: &outcome, materialization: materialization}
 	receipt, err := p.submitProviderEffect(ctx, driver.identity, effect)
+	if execution.IsEmergencyStop(err) {
+		return settlement{}, &effectRefusedError{err}
+	}
 	if err != nil {
 		return settlement{}, err
 	}

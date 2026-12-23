@@ -49,6 +49,14 @@ type effectRequest struct {
 	trial               func(runtimecontract.ApplyResult) (json.RawMessage, error)
 	workflow            *workflowProgram
 	executionBudget     time.Duration
+	claimed             provider.OperationRecord
+}
+
+func (effect effectRequest) claims() []provider.OperationRecord {
+	if effect.claimed == nil {
+		return nil
+	}
+	return []provider.OperationRecord{effect.claimed}
 }
 
 func (p *runtimeOwner) Submit(ctx context.Context, identity Identity, request Request) (binding.OperationReceiptV1, error) {
@@ -293,6 +301,7 @@ func (p *runtimeOwner) executeClaimedEffect(ctx context.Context, baseline bindin
 	if err := p.prepareMaterializationAugmentation(ctx, request, baseline); err != nil {
 		return effectRefusal(stateFailed, "backend-augmentation-preparation-invalid", "The runtime refused the augmentation plan before dispatch.")
 	}
+	request.claimed = record
 	outcome := p.executeEffect(ctx, baseline, request)
 	outcome.diagnostics = append(request.preparationNotices, outcome.diagnostics...)
 	return outcome
@@ -312,7 +321,10 @@ func (p *runtimeOwner) claimEffect(ctx context.Context, candidate provider.Opera
 	if err != nil {
 		return nil, provider.SnapshotState{}, false, err
 	}
-	options, admissionErr := p.effectClaimOptions(ctx, request, baseline, stopped)
+	options, admissionErr := provider.ClaimOptions{NewClaimBlocked: provider.BlockCurrentState}, p.checkOperationStop(ctx, candidate)
+	if admissionErr == nil {
+		options, admissionErr = p.effectClaimOptions(ctx, request, baseline, stopped)
+	}
 	retained, err := storeCall(ctx, p, func(ctx context.Context) (provider.OperationRecord, error) {
 		return p.store.ClaimRecord(ctx, candidate, options)
 	})
@@ -402,9 +414,12 @@ func (p *runtimeOwner) executeEffect(ctx context.Context, baseline binding.Runti
 	if err != nil {
 		return effectRefusal(stateFailed, "snapshot-copy-failed", "The runtime could not prepare the predecessor.")
 	}
-	proposal, err := boundedCall(ctx, p, execution.Effect, p.supervision.Execution, func(ctx context.Context) (runtimecontract.ApplyResult, error) {
+	proposal, err := startEffect(ctx, p, p.supervision.Execution, request.claims(), func(ctx context.Context) (runtimecontract.ApplyResult, error) {
 		return request.apply(ctx, snapshot)
 	})
+	if refusal, refused := refusedEffect(err); refused {
+		return refusal
+	}
 	if err != nil {
 		return effectRefusal(stateIndeterminate, "backend-effect-unobservable", "The runtime could not establish the backend effect.")
 	}

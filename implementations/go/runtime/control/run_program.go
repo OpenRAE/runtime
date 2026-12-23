@@ -153,6 +153,9 @@ func (p *runtimeOwner) advancePlan(ctx context.Context, identity Identity, plan 
 			}
 			continue
 		}
+		if err := p.checkStop(ctx, p.runPath()...); err != nil {
+			return RunProgress{}, err
+		}
 		return p.advancePlanPhase(ctx, identity, program, runPhaseRow{
 			SchemaVersion: runPhaseVersion, RunScope: p.scope, ExecutionID: executionID, Phase: phase,
 			State: runPhaseStarted, OperationIDs: []string{},

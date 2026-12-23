@@ -31,6 +31,11 @@ func (l *memoryLedger) settleBatch(_ context.Context, settled runtimecontract.Ap
 	return nil
 }
 
+func (l *memoryLedger) withdraw(_ context.Context, before binding.RuntimeSnapshotV1, cause error) error {
+	l.current = before
+	return cause
+}
+
 func (l *memoryLedger) dispatches() []provider.OperationRecord { return nil }
 
 //nolint:ireturn // The operation record type is sealed.

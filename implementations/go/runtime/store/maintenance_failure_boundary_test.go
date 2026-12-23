@@ -68,7 +68,7 @@ func TestSQLiteMaintenanceRefusesUnavailableFilesAndConnections(t *testing.T) {
 	if _, err := restoreDestination(destination, true); err == nil {
 		t.Fatal("closed directory supplied a restore destination")
 	}
-	if _, err := retainPrevious(ctx, maintenanceArgs{}, destination, nil); err != nil {
+	if _, err := retainPrevious(ctx, maintenanceArgs{}, destination, "", nil); err != nil {
 		t.Fatal("absent previous image unexpectedly needed a connection", err)
 	}
 	absent := copyDirectory{path: filepath.Join(t.TempDir(), "missing")}

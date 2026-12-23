@@ -363,6 +363,10 @@ func (port *deliveryToolPort) dispatch(ctx context.Context, action string, proof
 	if !port.registry.reserve(port.invocation.id, action, entry.interaction) {
 		return runtimecontract.ToolActionReceipt{}, refuseSemanticConflict, nil
 	}
+	if err := port.ledger.grant(ctx, entry.record); err != nil {
+		port.registry.release(action)
+		return runtimecontract.ToolActionReceipt{}, refuseAdmissionClosed, nil //nolint:nilerr // The refusal is the portable result.
+	}
 	return port.grantDispatch(ctx, entry, *cut, governed, baseline)
 }
 

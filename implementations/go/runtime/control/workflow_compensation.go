@@ -36,6 +36,9 @@ func (driver *workflowDriver) advanceWorkflowCompensation(invocation *workflowIn
 	if invocation.compensates {
 		return driver.finishCompensationInvocation(invocation, updates)
 	}
+	if driver.stopped {
+		return updates, nil
+	}
 	policy := invocation.definition.Compensation
 	if policy.Mode != workflowAutomaticCompensation ||
 		(invocation.Compensation != workflowNoCompensation && invocation.Compensation != statePending) ||

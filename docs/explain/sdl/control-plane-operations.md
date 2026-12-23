@@ -158,6 +158,18 @@ responsibilities.
 
 ## Restore
 
+### Emergency stops after a restore
+
+The [stop journal](../../decisions/issue-6-emergency-stop.md) is in the root ledger.
+SQLite restore refuses a backup that is older than the journal in the replaced database.
+For a new destination or a PostgreSQL restore, open the ledger with `control.NewWithSupervisor`.
+The supervisor compares the journal with the last position that it retained.
+It retains the new position after each new owner epoch, so it can refuse a copy from before that owner.
+The owner does not open if the supervisor refuses the journal.
+The admission flag cannot show which executions stopped.
+
+### Restore the local database
+
 Restore only into an offline destination whose expected target and run scope
 are known independently:
 

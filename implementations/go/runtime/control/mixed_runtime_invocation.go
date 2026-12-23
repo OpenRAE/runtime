@@ -38,6 +38,8 @@ type mixedInvocation struct {
 	// nativeValidated records that an edge native result passed the
 	// participant action boundary. Only then may delivery and observation publish.
 	nativeValidated bool
+	// refused is the reason that an effect of this invocation did not start.
+	refused error
 	// action is the governed action carrier of an edge invocation. Its
 	// native result passes the participant action boundary of this carrier.
 	action runtimecontract.ParticipantActionRequest
@@ -307,6 +309,9 @@ func (p *runtimeOwner) runMixedInvocation(ctx context.Context, m *mixedInvocatio
 	} else if err = p.coordinateAndDispatchMixed(ctx, m); err != nil {
 		// A consumed or timed-out grant keeps its reservation and evidence.
 		m.state = stateFailed
+		if _, refused := refusedEffect(err); refused {
+			m.state, m.refused = stateCancelled, err
+		}
 		if m.dispatched || m.uncertain {
 			m.state = stateIndeterminate
 		}
@@ -416,7 +421,11 @@ func (p *runtimeOwner) coordinateMixed(ctx context.Context, m *mixedInvocation) 
 	if err = encodeTo(m.ledger.MixedTime, &timeState); err != nil {
 		return false, err
 	}
-	grant, err := mixedCall(ctx, p, m, execution.Effect, p.supervision.Admission, true, func(ctx context.Context) (binding.MixedBackendStageReportV1, error) {
+	granted, _, err := p.grantEffects(ctx, min(m.remaining(), p.supervision.Admission), []provider.OperationRecord{m.original})
+	if err != nil {
+		return false, err
+	}
+	grant, err := mixedCall(granted, p, m, execution.Effect, p.supervision.Admission, true, func(ctx context.Context) (binding.MixedBackendStageReportV1, error) {
 		return m.native.coordinator.Grant(ctx, request, timeState)
 	})
 	if err != nil {
@@ -443,8 +452,12 @@ func (p *runtimeOwner) dispatchMixed(ctx context.Context, m *mixedInvocation) er
 	if err := encodeTo(m.request, &detached); err != nil {
 		return err
 	}
+	granted, _, err := p.grantEffects(ctx, m.remaining(), []provider.OperationRecord{m.original})
+	if err != nil {
+		return err
+	}
 	m.dispatched = true
-	acknowledgement, err := mixedCall(ctx, p, m, execution.Effect, 0, true, func(ctx context.Context) (binding.BackendOperationResponseV1, error) {
+	acknowledgement, err := mixedCall(granted, p, m, execution.Effect, 0, true, func(ctx context.Context) (binding.BackendOperationResponseV1, error) {
 		return m.native.provider.StartOperation(ctx, detached)
 	})
 	if err != nil {

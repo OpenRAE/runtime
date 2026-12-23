@@ -10,6 +10,7 @@
   ],
   "overview": "docs/architecture.md",
   "sources": {
+    "docs/decisions/issue-6-emergency-stop.md": "64138dd8beed37ceb2fab92cc2e1b609e1d20c01bd3d30b57f16e87a7f7d7a2e",
     "docs/decisions/adrs/adr-121-go-engineering-standards.md": "49217f20d43a33c553797580f6cbc16fb4784e4f0ad207507c7f5dafafcaaae1",
     "docs/decisions/adrs/adr-122-go-architecture-model.md": "bb34edd9eb80bb56645ef57f4f48eb3113ac02e95b7af696f32de3bdb8d11fa6",
     "docs/decisions/issue-1891-runtime-repository-boundary.md": "e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406"
@@ -353,7 +354,7 @@
       "dir": "implementations/go/runtime/execution",
       "layer": "runtime",
       "public": true,
-      "doc": "Bounded local callbacks and portable worker authority interfaces.",
+      "doc": "Bounded callbacks, worker grants, emergency cause and supervisor interface.",
       "imports": [],
       "design": "docs/architecture.md",
       "api_files": {
@@ -366,7 +367,7 @@
       "dir": "implementations/go/runtime/provider",
       "layer": "runtime",
       "public": true,
-      "doc": "Portable scoped store, lease and atomic operation-record interfaces.",
+      "doc": "Scoped storage, ownership, operation records and execution stop records.",
       "imports": [
         "implementations/go/runtime/execution",
         "implementations/go/runtime/experiment",
@@ -403,7 +404,7 @@
       "dir": "implementations/go/runtime/control",
       "layer": "runtime",
       "public": true,
-      "doc": "One runtime authority for target admission, operation execution and publication.",
+      "doc": "Runtime authority for admission, execution, emergency stops and evidence.",
       "imports": [
         "implementations/go/internal/runtime/delivery",
         "implementations/go/runtime/execution",
@@ -438,8 +439,9 @@
       "dir": "implementations/go/runtime/store",
       "layer": "runtime",
       "public": true,
-      "doc": "Memory, SQLite and PostgreSQL ledgers and offline SQLite maintenance.",
+      "doc": "Memory, SQLite and PostgreSQL ledgers with atomic stop records and offline SQLite maintenance.",
       "imports": [
+        "implementations/go/runtime/execution",
         "implementations/go/runtime/profile",
         "implementations/go/runtime/provider"
       ],
@@ -458,6 +460,7 @@
       "public": true,
       "doc": "Shared behavioral contract for atomic runtime stores.",
       "imports": [
+        "implementations/go/runtime/execution",
         "implementations/go/runtime/profile",
         "implementations/go/runtime/provider"
       ],
@@ -489,7 +492,7 @@
       "dir": "implementations/go/runtime/temporal",
       "layer": "runtime",
       "public": true,
-      "doc": "Reference-only Temporal delivery, workflows, and bounded workers.",
+      "doc": "Reference-only Temporal delivery, emergency cause propagation and bounded workers.",
       "imports": [
         "implementations/go/internal/runtime/delivery",
         "implementations/go/runtime/execution"

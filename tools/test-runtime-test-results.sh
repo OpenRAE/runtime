@@ -6,7 +6,7 @@ trap 'rm -rf -- "$work"' EXIT
 fixture() {
   local item package name
   : > "$work/results.json"
-  for item in store:TestPostgreSQLContract store:TestPostgreSQLOwnership control:TestTemporalLedgerDelivery control:TestTemporalSequenceDelivery control:TestTemporalOperationProcessLoss; do
+  for item in store:TestPostgreSQLContract store:TestPostgreSQLOwnership control:TestTemporalLedgerDelivery control:TestTemporalSequenceDelivery control:TestTemporalOperationProcessLoss control:TestTemporalStopRecovery; do
     package="github.com/OpenRAE/runtime/implementations/go/runtime/${item%%:*}"
     name=${item#*:}
     for action in run pass; do

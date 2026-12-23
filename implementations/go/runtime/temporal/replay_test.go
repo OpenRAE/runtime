@@ -22,6 +22,8 @@ import (
 
 const replayPollingID = "replay-polling"
 
+const replayStoppedID = "replay-stopped"
+
 func TestTemporalReplay(t *testing.T) {
 	address := os.Getenv("RAES_TEST_TEMPORAL_ADDRESS")
 	if address == "" {
@@ -66,6 +68,7 @@ func TestTemporalReplay(t *testing.T) {
 	}
 	t.Run("rollover", func(t *testing.T) { replayRollover(ctx, t, engine.sdk, replayer, vectors.Starts[2]) })
 	t.Run("sequence polling", func(t *testing.T) { replaySequencePolling(ctx, t, engine.sdk, replayer, vectors.Starts[2]) })
+	t.Run("emergency stop", func(t *testing.T) { replayEmergencyStop(ctx, t, engine.sdk, replayer, vectors.Starts[2]) })
 	t.Run("activity failure", func(t *testing.T) { replayOperationFailure(ctx, t, engine, replayer, vectors) })
 }
 
@@ -172,6 +175,9 @@ func replayStateActivity() func(context.Context, json.RawMessage) (string, error
 		if reference.ExecutionID == replayPollingID {
 			return replayPollingResult(polls.Add(1))
 		}
+		if reference.ExecutionID == replayStoppedID {
+			return emergencyStopState, nil
+		}
 		if reference.Kind == "experiment" {
 			return "completed", nil
 		}
@@ -213,6 +219,25 @@ func replaySequencePolling(ctx context.Context, t *testing.T, engine sdkclient.C
 	history := workflowHistory(ctx, t, engine, run)
 	assertSequencePollHistory(t, history, time.Duration(value.PollInterval)*time.Millisecond)
 	replayExecution(t, replayer, run, history)
+}
+
+func replayEmergencyStop(ctx context.Context, t *testing.T, engine sdkclient.Client, replayer sdkworker.WorkflowReplayer, vector wireVector) {
+	t.Helper()
+	value, err := delivery.DecodeSequence(vector.Payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	value.ExecutionID = replayStoppedID
+	id, err := sequenceWorkflowID(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run, err := engine.ExecuteWorkflow(ctx, sdkclient.StartWorkflowOptions{ID: id, TaskQueue: vector.Queue}, runName, value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	readTerminalState(ctx, t, run, emergencyStopState)
+	replayExecution(t, replayer, run, workflowHistory(ctx, t, engine, run))
 }
 
 func assertSequencePollHistory(t *testing.T, history *historypb.History, interval time.Duration) {

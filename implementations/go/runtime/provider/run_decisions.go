@@ -14,6 +14,7 @@ const (
 	runGuaranteesVersion = "runtime-run-guarantees/v1"
 	runProgramVersion    = "runtime-run-program/v1"
 	runPhaseVersion      = "runtime-run-phase/v1"
+	runAncestryVersion   = "runtime-run-ancestry/v1"
 )
 
 type runScopeWire struct {
@@ -21,6 +22,16 @@ type runScopeWire struct {
 	RunScope      string `json:"run_scope"`
 	StoreDigest   string `json:"store_digest"`
 	Status        string `json:"status"`
+}
+
+// runAncestryWire binds a ledger to its root owner. A root ledger names its own scope as the root.
+type runAncestryWire struct {
+	SchemaVersion string `json:"schema_version"`
+	RunScope      string `json:"run_scope"`
+	RootScope     string `json:"root_scope"`
+	RootID        string `json:"root_id"`
+	// ParentID is empty for a run directly below the root. A record without the field is invalid.
+	ParentID *string `json:"parent_id"`
 }
 
 type runGuaranteesWire struct {
@@ -75,6 +86,13 @@ func decodeRunDecision(schema string, data []byte) (RuntimeDecision, error) {
 		return sealRunDecision(wire, schema, wire.RunScope, wire.ExecutionID)
 	case runPhaseVersion:
 		return decodeRunPhase(data)
+	case runAncestryVersion:
+		var wire runAncestryWire
+		if decodeDecisionFields(data, &wire) != nil || !validRunScope(wire.RunScope) || !validRunScope(wire.RootScope) ||
+			!validText(wire.RootID, 256) || wire.ParentID == nil || *wire.ParentID != "" && !validText(*wire.ParentID, 256) {
+			return nil, invalidRecord()
+		}
+		return sealRunDecision(wire, schema, wire.RunScope)
 	default:
 		return nil, invalidRecord()
 	}

@@ -86,12 +86,16 @@ type Dispatcher interface {
 type InvocationGrant struct {
 	Request         binding.BackendOperationRequestV1
 	RemainingBudget time.Duration
+	// Effect is the installed grant. It is empty if no supervisor is installed.
+	Effect EffectGrant
 }
 
 // ControlDeliveryGrant carries the authorized control and its remaining time.
 type ControlDeliveryGrant struct {
 	Control         binding.BackendOperationControlV1
 	RemainingBudget time.Duration
+	// Effect is the installed grant of a reconciliation. It is empty for other actions.
+	Effect EffectGrant
 }
 
 // WorkerAuthority gives effect and control workers separate scoped grants.

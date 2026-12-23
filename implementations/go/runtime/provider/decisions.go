@@ -142,7 +142,7 @@ func DecodeRuntimeDecision(data []byte) (RuntimeDecision, error) {
 	}
 	schema, _ := fields["schema_version"].(string)
 	switch schema {
-	case runScopeVersion, runGuaranteesVersion, runProgramVersion, runPhaseVersion:
+	case runScopeVersion, runGuaranteesVersion, runProgramVersion, runPhaseVersion, runAncestryVersion:
 		return decodeRunDecision(schema, data)
 	case sequenceDecisionVersion:
 	default:

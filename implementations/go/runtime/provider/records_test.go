@@ -348,6 +348,11 @@ func TestRecordRunPhaseSeparatesStartFromTheImmutableTerminalCut(t *testing.T) {
 func TestRetainedRunDecisionsRejectInvalidAuthority(t *testing.T) {
 	const program = `{"schema_version":"runtime-run-program/v1","run_scope":"run:default","execution_id":"one","actor_id":"operator","authorization_scope":["role:operator"],"plan_digest":"` + commitment + `",`
 	const guarantees = `{"schema_version":"runtime-run-guarantees/v1","run_scope":"run:default","required_guarantees":`
+	const ancestry = `{"schema_version":"runtime-run-ancestry/v1","run_scope":"run:child","root_scope":"run:default",`
+	if decision, err := provider.DecodeRuntimeDecision([]byte(ancestry + `"root_id":"root:one","parent_id":""}`)); err != nil ||
+		decision.ID() != digest.SHA256([]byte(`["runtime-run-ancestry/v1","run:child"]`)) {
+		t.Fatalf("a valid ancestry record = %v, %v", decision, err)
+	}
 	for _, row := range []struct{ name, wire string }{
 		{"unknown scope transition", `{"schema_version":"runtime-run-decision/v1","run_scope":"run:default","store_digest":"` + commitment + `","status":"reopened"}`},
 		{"repeated guarantee", guarantees + `["cancellation","cancellation"]}`},
@@ -358,6 +363,8 @@ func TestRetainedRunDecisionsRejectInvalidAuthority(t *testing.T) {
 		{"unknown preview phase", program + `"augmentation_previews":{"unrecognized":"` + commitment + `"}}`},
 		{"later preview without provisioning", program + `"augmentation_previews":{"evaluation":"` + commitment + `"}}`},
 		{"unrecognized phase state", `{"schema_version":"runtime-run-phase/v1","run_scope":"run:default","execution_id":"one","phase":0,"state":"restarted"}`},
+		{"ancestry without a root identity", ancestry + `"root_id":"","parent_id":""}`},
+		{"ancestry without a parent field", ancestry + `"root_id":"root:one"}`},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			if decision, err := provider.DecodeRuntimeDecision([]byte(row.wire)); err == nil || decision != nil {

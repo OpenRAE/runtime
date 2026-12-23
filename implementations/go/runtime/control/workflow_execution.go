@@ -61,6 +61,7 @@ type workflowDriver struct {
 	latest      map[string]*workflowInvocation
 	deadline    time.Time
 	installed   bool
+	stopped     bool
 	pending     provider.OperationRecord
 }
 
@@ -102,7 +103,7 @@ func (p *runtimeOwner) submitWorkflow(ctx context.Context, identity Identity, re
 	if err := prepareEffectObservations(ctx, &request); err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	outcome := driver.run(ctx, request)
+	outcome := driver.stoppedOutcome(ctx, driver.run(ctx, request))
 	p.mutation.Lock()
 	defer p.mutation.Unlock()
 	if _, err := p.commit(ctx, driver.state, root, outcome); err != nil {
@@ -110,6 +111,24 @@ func (p *runtimeOwner) submitWorkflow(ctx context.Context, identity Identity, re
 		return binding.OperationReceiptV1{}, err
 	}
 	return root.Receipt(), nil
+}
+
+// observeStop retains the stop, so the driver starts no compensation.
+func (driver *workflowDriver) observeStop(ctx context.Context) error {
+	err := driver.owner.checkOperationStop(context.WithoutCancel(ctx), driver.root)
+	driver.stopped = driver.stopped || err != nil
+	return err
+}
+
+// stoppedOutcome gives the emergency cause to an unsuccessful workflow after a stop.
+func (driver *workflowDriver) stoppedOutcome(ctx context.Context, outcome settlement) settlement {
+	if outcome.state == stateSucceeded || !execution.IsEmergencyStop(driver.observeStop(ctx)) {
+		return outcome
+	}
+	if outcome.state == stateCancelled {
+		return emergencySettlement(stateCancelled)
+	}
+	return emergencySettlement(stateIndeterminate)
 }
 
 func (driver *workflowDriver) run(ctx context.Context, request effectRequest) settlement {
@@ -182,7 +201,7 @@ func (driver *workflowDriver) install(ctx context.Context, request effectRequest
 		}
 		installed := driver.applyWorkflowInstallation(ctx, program.install, request.materialization, claim)
 		definitive := componentPresent(driver.owner.target.components.Operations) || request.materialization != nil
-		if definitive && (installed.state == stateFailed || installed.state == stateCancelled) {
+		if installed.state == stateCancelled || definitive && installed.state == stateFailed {
 			return installed.state, driver.checkpointCommit(ctx, claim, installed)
 		}
 		if installed.applied == nil || !installed.applied.Success {
@@ -248,6 +267,9 @@ func (driver *workflowDriver) stepAtBoundary(ctx context.Context, root string, w
 		return err
 	}
 	defer p.leaveWorkflowBoundary()
+	if err := driver.observeStop(ctx); err != nil {
+		return err
+	}
 	current, err := p.loadSnapshot(context.WithoutCancel(ctx))
 	if err != nil {
 		return err
@@ -371,12 +393,21 @@ func (driver *workflowDriver) finishWorkflowDispatch(ctx context.Context, claim 
 	step workflowStep, dispatch binding.WorkflowStepDispatchV1, deadline time.Time, budget time.Duration) (binding.WorkflowStepResponseV1, bool, error) {
 	p := driver.owner
 	p.leaveWorkflowBoundary()
-	response, terminal, callErr := driver.routeWorkflowDispatch(ctx, dispatch, deadline, budget)
+	response, terminal, callErr := driver.routeWorkflowDispatch(ctx, claim, dispatch, deadline, budget)
 	settlementCtx := context.WithoutCancel(ctx)
 	_ = p.enterWorkflowBoundary(settlementCtx)
+	// The driver keeps the result of a started step, but a stop prevents its compensation.
+	_ = driver.observeStop(settlementCtx)
 	current, err := p.loadSnapshot(settlementCtx)
 	if err != nil {
 		return response, false, err
+	}
+	if refusal, refused := refusedEffect(callErr); refused {
+		driver.state = current
+		if commitErr := driver.checkpointCommit(settlementCtx, claim, refusal); commitErr != nil {
+			return response, false, commitErr
+		}
+		return response, false, callErr
 	}
 	verified := callErr == nil && (terminal != "" || p.validateWorkflowAttempt(driver.state.Snapshot, step, dispatch, response))
 	if !verified {
@@ -444,9 +475,9 @@ func (driver *workflowDriver) publishWorkflowStep(ctx context.Context, root stri
 	return driver.commitWorkflowUpdates(ctx, claim, updates, &response)
 }
 
-func (p *runtimeOwner) dispatchWorkflowStep(ctx context.Context, dispatch binding.WorkflowStepDispatchV1,
+func (p *runtimeOwner) dispatchWorkflowStep(ctx context.Context, claim provider.OperationRecord, dispatch binding.WorkflowStepDispatchV1,
 	deadline time.Time, budget time.Duration) (binding.WorkflowStepResponseV1, error) {
-	response, err := boundedCall(ctx, p, execution.Effect, budget, func(ctx context.Context) (binding.WorkflowStepResponseV1, error) {
+	response, err := startEffect(ctx, p, budget, []provider.OperationRecord{claim}, func(ctx context.Context) (binding.WorkflowStepResponseV1, error) {
 		var detached binding.WorkflowStepDispatchV1
 		if encodeErr := encodeTo(dispatch, &detached); encodeErr != nil {
 			return binding.WorkflowStepResponseV1{}, encodeErr

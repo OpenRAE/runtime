@@ -167,9 +167,12 @@ func validateLedger(ctx context.Context, rows cells, meta catalog) error {
 	}); err != nil {
 		return err
 	}
-	return scanDecisions(ctx, rows, func(provider.RuntimeDecision) {
+	if err := scanDecisions(ctx, rows, func(provider.RuntimeDecision) {
 		// Admission validates each decision without delivering it.
-	})
+	}); err != nil {
+		return err
+	}
+	return validateStops(ctx, rows, meta)
 }
 
 type durableLedger struct {

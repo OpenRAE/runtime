@@ -8,6 +8,7 @@ import (
 	"go.temporal.io/sdk/workflow"
 
 	"github.com/OpenRAE/runtime/implementations/go/internal/runtime/delivery"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 )
 
 const (
@@ -15,6 +16,8 @@ const (
 	progressState            = "progress"
 	unavailableState         = "unavailable"
 	indeterminateState       = "indeterminate"
+	succeededState           = "succeeded"
+	emergencyStopState       = string(execution.EmergencyStop)
 	operationDeliveryWarning = "Operation delivery or observation could not be established"
 )
 
@@ -78,7 +81,7 @@ func operationActivityState(state string, err error) (string, error) {
 
 func validOperationState(state string) bool {
 	switch state {
-	case "accepted", "running", "failed", "succeeded", "cancelled", indeterminateState:
+	case "accepted", "running", "failed", succeededState, "cancelled", indeterminateState, emergencyStopState:
 		return true
 	}
 	return false
@@ -155,7 +158,7 @@ func advanceSequence(ctx workflow.Context, reference delivery.Sequence) (string,
 
 func validSequenceState(state string) bool {
 	switch state {
-	case progressState, "pending", unavailableState, "succeeded", "failed", "cancelled", indeterminateState, "cleanup-failed", "completed":
+	case progressState, "pending", unavailableState, succeededState, "failed", "cancelled", indeterminateState, "cleanup-failed", "completed", emergencyStopState:
 		return true
 	}
 	return false

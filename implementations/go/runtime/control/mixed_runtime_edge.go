@@ -352,6 +352,9 @@ func (p *runtimeOwner) finishMixedAction(ctx context.Context, authorized provide
 	}
 	address := cut.Intent.ParticipantAddress
 	outcome := settlement{state: m.state, release: m.release}
+	if refusal, refused := refusedEffect(m.refused); refused {
+		outcome.diagnostics = refusal.diagnostics
+	}
 	final := authorized.Snapshot
 	if result != nil {
 		final, outcome.applied = result.Snapshot, result

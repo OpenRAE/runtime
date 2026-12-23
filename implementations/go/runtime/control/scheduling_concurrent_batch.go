@@ -7,7 +7,6 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
-	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 )
 
 // concurrentBatch carries one dispatched batch through settlement.
@@ -51,6 +50,19 @@ func (p *runtimeOwner) settleConcurrentResults(ctx context.Context, batch *concu
 	}
 }
 
+// dispatchConcurrentBatch makes one native call for the batch.
+// Every port closes before any outer result is validated.
+func (p *runtimeOwner) dispatchConcurrentBatch(ctx context.Context, ports []*toolPort, ledger schedulingLedger,
+	admit func(context.Context) ([]runtimecontract.ParticipantActionApplyResult, error)) ([]runtimecontract.ParticipantActionApplyResult, error) {
+	defer closeToolPorts(ctx, ports)
+	for i, port := range ports {
+		if port != nil {
+			port.activate(toolParent(ledger, i))
+		}
+	}
+	return startEffect(ctx, p, p.supervision.Execution, ledger.dispatches(), admit)
+}
+
 // runConcurrentBatch reserves, claims, dispatches and settles one batch.
 // Work that fails before the native call restores the state before the batch.
 func (p *runtimeOwner) runConcurrentBatch(ctx context.Context, policy scheduledPolicy, peers []concurrentPeer, run *schedulingRun, ledger schedulingLedger) error {
@@ -81,16 +93,13 @@ func (p *runtimeOwner) runConcurrentBatch(ctx context.Context, policy scheduledP
 		closeToolPorts(ctx, ports)
 		return err
 	}
-	for i, port := range ports {
-		if port != nil {
-			port.activate(toolParent(ledger, i))
-		}
-	}
-	results, callErr := boundedCall(ctx, p, execution.Effect, p.supervision.Execution, func(ctx context.Context) ([]runtimecontract.ParticipantActionApplyResult, error) {
+	results, callErr := p.dispatchConcurrentBatch(ctx, ports, ledger, func(ctx context.Context) ([]runtimecontract.ParticipantActionApplyResult, error) {
 		return component.AdmitActionsConcurrently(ctx, requests, detached, len(requests))
 	})
-	// Every port closes before any outer result is validated.
-	closeToolPorts(ctx, ports)
+	if _, refused := refusedEffect(callErr); refused {
+		run.snapshot = batch.before
+		return ledger.withdraw(ctx, batch.before, callErr)
+	}
 	if err = p.settleConcurrentResults(ctx, batch, results, callErr, run, ledger); err != nil {
 		return err
 	}

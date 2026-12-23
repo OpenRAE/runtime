@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 )
 
 // valueFreeError gives the error that leaves a runtime entry point. A runtime
@@ -20,6 +21,10 @@ func valueFreeError(err error) error {
 		return err
 	}
 	switch {
+	case execution.IsEmergencyStop(err):
+		return execution.ErrEmergencyStop
+	case errors.Is(err, execution.ErrStopUnsupported):
+		return execution.ErrStopUnsupported
 	case errors.Is(err, context.Canceled):
 		return context.Canceled
 	case errors.Is(err, context.DeadlineExceeded):
