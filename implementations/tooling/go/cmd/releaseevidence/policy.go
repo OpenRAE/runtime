@@ -58,7 +58,7 @@ func workflowActions(repo string) ([]map[string]string, error) {
 }
 func policyIdentity(root *os.Root) (map[string]string, error) {
 	p := map[string]string{}
-	for _, name := range []string{profilePath, "implementations/tooling/release/toolchain-lock.json", "implementations/tooling/go/go.mod", "implementations/tooling/go/go.sum", "tools/build-release.sh", "tools/build-checks.sh", ".github/workflows/ci.yml", ".github/workflows/release-build.yml", nativeWorkflow} {
+	for _, name := range []string{profilePath, licenseListPath, licenseGrantsPath, "implementations/tooling/release/toolchain-lock.json", "implementations/tooling/go/go.mod", "implementations/tooling/go/go.sum", "tools/build-release.sh", "tools/build-checks.sh", ".github/workflows/ci.yml", ".github/workflows/release-build.yml", nativeWorkflow} {
 		data, e := readRegularBytes(root, name, evidenceLimit)
 		if e != nil {
 			return nil, e

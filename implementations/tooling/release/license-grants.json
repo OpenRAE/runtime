@@ -1,0 +1,912 @@
+{
+  "schema_version": "raes-license-grants/v1",
+  "modules": [
+    {
+      "path": "github.com/OpenRAE/rae/implementations/go",
+      "version": "v0.0.0-20261219173708-94bda4061fb7",
+      "sum": "h1:S0uPo0UrcfQastbapUZvxQUDS/tcWSoX5uAq4dQrnR0=",
+      "license": "MIT",
+      "components": [
+        {
+          "path": "sdl",
+          "license": "MIT",
+          "origin": "The model structure was adapted from Open Cyber Range SDL Parser v0.21.2.",
+          "notice": "Open Cyber Range SDL Parser"
+        },
+        {
+          "path": "contract/admission/python-regex-unicode16.json",
+          "license": "Unicode-3.0",
+          "origin": "The names come from NameAliases.txt in Unicode 16.0.0.",
+          "notice": "Unicode data"
+        }
+      ],
+      "findings": [
+        {
+          "path": "contract/admission/testdata/cpython-pattern-verdicts.json",
+          "license": "NONE",
+          "reason": "The test input contains the history text of the CPython licence. The text names the GPL. It does not grant terms for this module."
+        },
+        {
+          "path": "contract/admission/testdata/retained-model-inputs/inputs/b791c20de4667a976173171c773c9312da016fa6249d9a1f892fd1b502e10f7e",
+          "license": "NONE",
+          "reason": "The file is compressed test data. The match is not text."
+        },
+        {
+          "path": "internal/parity/testdata/inputs/b791c20de4667a976173171c773c9312da016fa6249d9a1f892fd1b502e10f7e",
+          "license": "NONE",
+          "reason": "The file is compressed test data. The match is not text."
+        }
+      ]
+    },
+    {
+      "path": "github.com/OpenRAE/rae/implementations/tooling/go",
+      "version": "v0.0.0-20261218230446-67d84de8d173",
+      "sum": "h1:us12+GdtRI7k8hrufrrUkdBYxOE4gKDC03wcoMimc1o=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/agnivade/levenshtein",
+      "version": "v1.2.1",
+      "sum": "h1:EHBY3UOn1gwdy/VbFwgo4cxecRznFk7fKWN1KOX7eoM=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/autonubil/go-wazuh",
+      "version": "v1.4.0",
+      "sum": "h1:YgVmxlAAvzjbEsShinkyq9R71aV0aQhC8Wn2NVDFekk=",
+      "license": "Apache-2.0",
+      "components": [
+        {
+          "path": "pkg/zlib",
+          "license": "Zlib",
+          "origin": "The package is a Go port of the zlib C source. The module has no zlib notice.",
+          "notice": "zlib"
+        }
+      ],
+      "findings": [
+        {
+          "path": "generator/spec.yaml",
+          "license": "GPL-2.0-only",
+          "reason": "The Wazuh API description declares GPL 2.0. The module supplies it as generator input. The product imports only pkg/zlib. No release file contains this file."
+        }
+      ]
+    },
+    {
+      "path": "github.com/cespare/xxhash/v2",
+      "version": "v2.3.0",
+      "sum": "h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/decred/dcrd/dcrec/secp256k1/v4",
+      "version": "v4.4.1",
+      "sum": "h1:5RVFMOWjMyRy8cARdy79nAmgYw3hK/4HUq48LQ6Wwqo=",
+      "license": "ISC"
+    },
+    {
+      "path": "github.com/facebookgo/clock",
+      "version": "v0.0.0-20150410010913-600d898af40a",
+      "sum": "h1:yDWHCSQ40h88yih2JAcL6Ls/kVkSE8GFACTGVnMPruw=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/github/go-spdx/v2",
+      "version": "v2.8.0",
+      "sum": "h1:WKCnF2Ee/x+zwSIEeQdm6+be0H6PiCNLQmSZ5CFmxMI=",
+      "license": "MIT",
+      "isolation": "The module contains the names of the SPDX licences. The release command and the developer checks use it. The product lock and the release files do not contain it."
+    },
+    {
+      "path": "github.com/gobwas/glob",
+      "version": "v0.2.3",
+      "sum": "h1:A4xDbljILXROh+kObIiy5kIaPYD8e96x1tgBhUI5J+Y=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/goccy/go-json",
+      "version": "v0.10.6",
+      "sum": "h1:p8HrPJzOakx/mn/bQtjgNjdTcN+/S6FcG2CTtQOrHVU=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/goccy/go-yaml",
+      "version": "v1.19.2",
+      "sum": "h1:PmFC1S6h8ljIz6gMRBopkjP1TVT7xuwrButHID66PoM=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/gogo/protobuf",
+      "version": "v1.3.2",
+      "sum": "h1:Ov1cvc58UF3b5XjBnZv7+opcTcQFZebYjWzi34vdm4Q=",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "path": "github.com/golang/mock",
+      "version": "v1.6.0",
+      "sum": "h1:ErTB+efbowRARo13NNdxyJji2egdxLGQhRaY+DUumQc=",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "github.com/google/go-cmp",
+      "version": "v0.7.0",
+      "sum": "h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "path": "github.com/google/uuid",
+      "version": "v1.6.0",
+      "sum": "h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "path": "github.com/gowebpki/jcs",
+      "version": "v1.0.2",
+      "sum": "h1:IY0Iv76ThSvocWinl2rphYmGLhMufS3ZD1giKqkI6ps=",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "github.com/grpc-ecosystem/go-grpc-middleware/v2",
+      "version": "v2.3.2",
+      "sum": "h1:sGm2vDRFUrQJO/Veii4h4zG2vvqG6uWNkBHSTqXOZk0=",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "github.com/grpc-ecosystem/grpc-gateway/v2",
+      "version": "v2.29.0",
+      "sum": "h1:5VipnvEpbqr2gA2VbM+nYVbkIF28c5ZQfqCBQ5g2xfk=",
+      "license": "BSD-3-Clause",
+      "components": [
+        {
+          "path": "internal/casing",
+          "license": "BSD-3-Clause",
+          "origin": "The package comes from Protocol Buffers for Go."
+        }
+      ]
+    },
+    {
+      "path": "github.com/jackc/pgpassfile",
+      "version": "v1.0.0",
+      "sum": "h1:/6Hmqy13Ss2zCq62VdNG8tM1wchn8zjSGOBJ6icpsIM=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/jackc/pgservicefile",
+      "version": "v0.0.0-20240606120523-5a60cdf6a761",
+      "sum": "h1:iCEnooe7UlwOQYpKFhBabPMi4aNAfoODPEFNiAnClxo=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/jackc/pgx/v5",
+      "version": "v5.13.0",
+      "sum": "h1:Hl08k64maU0nrRyVUEbwCnK6/gT0EhMrtAqBHz9/gA4=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/jackc/puddle/v2",
+      "version": "v2.2.3",
+      "sum": "h1:f8HoREISb3l5eO9coPgK7U3hKLhWGokOFVcThl5jrao=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/klauspost/cpuid/v2",
+      "version": "v2.2.4",
+      "sum": "h1:acbojRNwl3o09bUq+yDCtZFc1aiwaAAxtcn8YkZXnvk=",
+      "license": "MIT",
+      "components": [
+        {
+          "path": "os_linux_arm64.go",
+          "license": "BSD-3-Clause",
+          "origin": "The file copies code from the Go system package.",
+          "notice": "Go project source"
+        }
+      ]
+    },
+    {
+      "path": "github.com/knqyf263/go-rpm-version",
+      "version": "v0.0.0-20260811110310-1815e1f1b790",
+      "sum": "h1:2R0QOkcV/csVHDigcH1sMNP3fQLw4Wi1ZxG0oC+29Ts=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/lestrrat-go/blackmagic",
+      "version": "v1.0.4",
+      "sum": "h1:IwQibdnf8l2KoO+qC3uT4OaTWsW7tuRQXy9TRN9QanA=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/lestrrat-go/dsig",
+      "version": "v1.2.1",
+      "sum": "h1:MwxzZhE4+4fguHi+uDALKVlC3Cn+O1QU1Q/F8D7hVIc=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/lestrrat-go/dsig-secp256k1",
+      "version": "v1.0.0",
+      "sum": "h1:JpDe4Aybfl0soBvoVwjqDbp+9S1Y2OM7gcrVVMFPOzY=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/lestrrat-go/httpcc",
+      "version": "v1.0.1",
+      "sum": "h1:ydWCStUeJLkpYyjLDHihupbn2tYmZ7m22BGkcvZZrIE=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/lestrrat-go/httprc/v3",
+      "version": "v3.0.5",
+      "sum": "h1:S+Mb4L2I+bM6JGTibLmxExhyTOqnXjqx+zi9MoXw/TM=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/lestrrat-go/jwx/v3",
+      "version": "v3.1.1",
+      "sum": "h1:yd9AdPmZ4INnQ7k42IrzXYpnEG803+SrQ6hdMvzHJzw=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/lestrrat-go/option/v2",
+      "version": "v2.0.0",
+      "sum": "h1:XxrcaJESE1fokHy3FpaQ/cXW8ZsIdWcdFzzLOcID3Ss=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/ncruces/go-sqlite3",
+      "version": "v0.39.0",
+      "sum": "h1:5cwfq3dsCPAo0DZBKALA3r4KEaxjxTHwddi/Lqq3Bro=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/ncruces/go-sqlite3-wasm/v6",
+      "version": "v6.8.35500",
+      "sum": "h1:3OpU6umShLMvdcUlk5sCNDgr/Lb0p49kHeXXE9ZRu/Q=",
+      "license": "MIT-0",
+      "components": [
+        {
+          "path": "sqlite3.go",
+          "license": "blessing",
+          "origin": "The file is a Go translation of SQLite. The SQLite authors dedicated the source to the public domain.",
+          "notice": "SQLite"
+        },
+        {
+          "path": "parser",
+          "license": "MIT",
+          "origin": "The package is a translation of a table parser by Marco Bambini."
+        }
+      ]
+    },
+    {
+      "path": "github.com/ncruces/julianday",
+      "version": "v1.0.0",
+      "sum": "h1:fH0OKwa7NWvniGQtxdJRxAgkBMolni2BjDHaWTxqt7M=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/nexus-rpc/nexus-proto-annotations",
+      "version": "v0.1.1-0.20260629224316-835bd8d49cb4",
+      "sum": "h1:wAa/+xHX86PvLA6srCRhGm5Mzqvla7wxCJs++3rVzb8=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/nexus-rpc/sdk-go",
+      "version": "v0.8.0",
+      "sum": "h1:xQbsF3KHlCwbIt7fMkAk6gx2iE/NYsg9pHRTZgq95VQ=",
+      "license": "MIT",
+      "components": [
+        {
+          "path": "nexus/timestamp.go",
+          "license": "BSD-3-Clause",
+          "origin": "The file copies functions from Protocol Buffers for Go.",
+          "notice": "Protocol Buffers for Go"
+        }
+      ]
+    },
+    {
+      "path": "github.com/odvcencio/gotreesitter",
+      "version": "v0.56.0",
+      "sum": "h1:2cyxAbG9yAMs1d8xTAxq3HWrKh8m7mi7pAjRBZd1Pp8=",
+      "license": "MIT",
+      "isolation": "The module contains grammar data with GPL and MPL terms. The release command and the developer checks use it. The product lock and the release files do not contain it."
+    },
+    {
+      "path": "github.com/open-policy-agent/opa",
+      "version": "v1.20.0",
+      "sum": "h1:IoeLQRExkdB/lrs8nyP1GxxAPOrqWOUlIxn3L8E/I94=",
+      "license": "Apache-2.0",
+      "isolation": "The module contains packages with their own notices. The release command and the developer checks use it. The product lock and the release files do not contain it."
+    },
+    {
+      "path": "github.com/pelletier/go-toml/v2",
+      "version": "v2.4.3",
+      "sum": "h1:GTRvJQutkOSftxIFD5xw9aepkYNuPWmVJpffdDPYVpY=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/rcrowley/go-metrics",
+      "version": "v0.0.0-20250401214520-65e299d6c5c9",
+      "sum": "h1:bsUq1dX0N8AOIL7EB/X911+m4EHsnWEHeJ0c+3TTBrg=",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "path": "github.com/robfig/cron",
+      "version": "v1.2.0",
+      "sum": "h1:ZjScXvvxeQ63Dbyxy76Fj3AT3Ut0aKsyd2/tl3DTMuQ=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/santhosh-tekuri/jsonschema/v6",
+      "version": "v6.0.3",
+      "sum": "h1:1EYB5IzjZawrrnELUi78f9fPu57HuXjmddZPjrls/28=",
+      "license": "Apache-2.0",
+      "components": [
+        {
+          "path": "metaschemas",
+          "license": "BSD-3-Clause OR AFL-3.0",
+          "selected": "BSD-3-Clause",
+          "origin": "The files come from the JSON Schema specification.",
+          "notice": "JSON Schema"
+        }
+      ]
+    },
+    {
+      "path": "github.com/segmentio/asm",
+      "version": "v1.2.1",
+      "sum": "h1:DTNbBqs57ioxAD4PrArqftgypG4/qNpXoJx8TVXxPR0=",
+      "license": "MIT-0"
+    },
+    {
+      "path": "github.com/sirupsen/logrus",
+      "version": "v1.10.2",
+      "sum": "h1:G2SED73/qrAu6YwbdxOD6peLkCBI3z7L+ykJFTXJBBo=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/spf13/pflag",
+      "version": "v1.1.0",
+      "sum": "h1:6W6MbVUrnMb8PEhjkqwsVLY7ryuzRfFHF4mQd7L94ag=",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "path": "github.com/stretchr/objx",
+      "version": "v0.5.3",
+      "sum": "h1:jmXUvGomnU1o3W/V5h2VEradbpJDwGrzugQQvL0POH4=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/stretchr/testify",
+      "version": "v1.12.1",
+      "sum": "h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=",
+      "license": "MIT",
+      "components": [
+        {
+          "path": "internal/spew",
+          "license": "ISC",
+          "origin": "The package comes from go-spew."
+        },
+        {
+          "path": "internal/difflib",
+          "license": "BSD-3-Clause",
+          "origin": "The package comes from go-difflib."
+        }
+      ]
+    },
+    {
+      "path": "github.com/tchap/go-patricia/v2",
+      "version": "v2.3.3",
+      "sum": "h1:xfNEsODumaEcCcY3gI0hYPZ/PcpVv5ju6RMAhgwZDDc=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/valyala/fastjson",
+      "version": "v1.6.10",
+      "sum": "h1:/yjJg8jaVQdYR3arGxPE2X5z89xrlhS0eGXdv+ADTh4=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/vektah/gqlparser/v2",
+      "version": "v2.5.36",
+      "sum": "h1:CN9mKVHgMkc+XftdOWIhb4HEL8wKSYkFAqhf8booa7s=",
+      "license": "MIT",
+      "isolation": "The module contains packages with their own notices. The release command and the developer checks use it. The product lock and the release files do not contain it."
+    },
+    {
+      "path": "github.com/xeipuuv/gojsonpointer",
+      "version": "v0.0.0-20190905194746-02993c407bfb",
+      "sum": "h1:zGWFAtiMcyryUHoUjUJX0/lt1H2+i2Ka2n+D3DImSNo=",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "github.com/xeipuuv/gojsonreference",
+      "version": "v0.0.0-20180127040603-bd5ef7bd5415",
+      "sum": "h1:EzJWgHovont7NscjpAxXsDA8S8BMYve8Y5+7cuRE7R0=",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "github.com/yashtewari/glob-intersection",
+      "version": "v0.2.0",
+      "sum": "h1:8iuHdN88yYuCzCdjt0gDe+6bAhUwBeEWqThExu54RFg=",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "github.com/yuin/goldmark",
+      "version": "v1.8.7",
+      "sum": "h1:XT/tNqCIbabh0ln675w4x3dv04kQBKi8NwYqi9IJaxI=",
+      "license": "MIT"
+    },
+    {
+      "path": "github.com/zeebo/blake3",
+      "version": "v0.2.4",
+      "sum": "h1:KYQPkhpRtcqh0ssGYcKLG1JYvddkEA8QwCM/yBqhaZI=",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "go.temporal.io/api",
+      "version": "v1.64.3",
+      "sum": "h1:Q2oP9jVB5pSputb2j3BLAEjJsi8A2tSzMojqcSGyga0=",
+      "license": "MIT",
+      "components": [
+        {
+          "path": "internal/protojson",
+          "license": "BSD-3-Clause",
+          "origin": "The package comes from Protocol Buffers for Go."
+        }
+      ]
+    },
+    {
+      "path": "go.temporal.io/sdk",
+      "version": "v1.52.0",
+      "sum": "h1:JHkgwaVqDQ07nAQ+lIrwXEnTfcr83hFiJQTJ8av/AzY=",
+      "license": "MIT"
+    },
+    {
+      "path": "go.yaml.in/yaml/v2",
+      "version": "v2.4.4",
+      "sum": "h1:tuyd0P+2Ont/d6e2rl3be67goVK4R6deVxCUX5vyPaQ=",
+      "license": "Apache-2.0 AND MIT"
+    },
+    {
+      "path": "go.yaml.in/yaml/v3",
+      "version": "v3.0.5",
+      "sum": "h1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=",
+      "license": "MIT AND Apache-2.0"
+    },
+    {
+      "path": "golang.org/x/crypto",
+      "version": "v0.60.0",
+      "sum": "h1:ZZMKc4TJTB73XU6H3cfAlI5bOWTnn47DUwAop52Vv/I=",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "path": "golang.org/x/mod",
+      "version": "v0.42.0",
+      "sum": "h1:ICeL3t2L30ljSPHHxDnR4fqVcBt/zR2zJAb9juavmQg=",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "path": "golang.org/x/net",
+      "version": "v0.64.0",
+      "sum": "h1:53ifrhEzp+ONK30skBCpjs0ucZyn/eIpWUhqQQjrFNM=",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "path": "golang.org/x/sync",
+      "version": "v0.25.0",
+      "sum": "h1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "path": "golang.org/x/sys",
+      "version": "v0.50.0",
+      "sum": "h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=",
+      "license": "BSD-3-Clause",
+      "findings": [
+        {
+          "path": "windows/testdata/ev-signed-file.exe",
+          "license": "NONE",
+          "reason": "The file is a signature test input."
+        }
+      ]
+    },
+    {
+      "path": "golang.org/x/sys",
+      "version": "v0.51.0",
+      "sum": "h1:GiQbI5SIsPK6ijvHbEJTccHfVpu1NeUOzk2I0ojkU/s=",
+      "license": "BSD-3-Clause",
+      "findings": [
+        {
+          "path": "windows/testdata/ev-signed-file.exe",
+          "license": "NONE",
+          "reason": "The file is a signature test input."
+        }
+      ]
+    },
+    {
+      "path": "golang.org/x/text",
+      "version": "v0.44.0",
+      "sum": "h1:YItdp/mQNGnsmrgpcdA5yQ3bnRxCfo/Tj/iByGW9GGo=",
+      "license": "BSD-3-Clause",
+      "components": [
+        {
+          "path": "unicode",
+          "license": "Unicode-3.0",
+          "origin": "The tables derive from the Unicode Character Database.",
+          "notice": "Unicode data"
+        }
+      ]
+    },
+    {
+      "path": "golang.org/x/time",
+      "version": "v0.15.0",
+      "sum": "h1:bbrp8t3bGUeFOx08pvsMYRTCVSMk89u4tKbNOZbp88U=",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "path": "google.golang.org/genproto/googleapis/api",
+      "version": "v0.0.0-20260526163538-3dc84a4a5aaa",
+      "sum": "h1:Kjn0N0tCrDgiAFW+lGO4JZ3ck44CehvJQMAwj9QF0G8=",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "google.golang.org/genproto/googleapis/rpc",
+      "version": "v0.0.0-20260526163538-3dc84a4a5aaa",
+      "sum": "h1:mZHHdPZl0dbGHCflZgAq/Q468DWVFcU2whhB2KAo8fk=",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "google.golang.org/grpc",
+      "version": "v1.83.2",
+      "sum": "h1:EManeRomTObA0BU7I8vXgg/78uE5MJ9M8B39EX2WscU=",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "google.golang.org/protobuf",
+      "version": "v1.36.12",
+      "sum": "h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "path": "sigs.k8s.io/yaml",
+      "version": "v1.6.0",
+      "sum": "h1:G8fkbMSAFqgEFgh4b1wmtzDnioxFCUgTZhlbj5P9QYs=",
+      "license": "MIT AND Apache-2.0 AND BSD-3-Clause"
+    },
+    {
+      "path": "std",
+      "version": "go1.27.5",
+      "sum": "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91",
+      "license": "BSD-3-Clause",
+      "components": [
+        {
+          "path": "unicode",
+          "license": "Unicode-3.0",
+          "origin": "The tables derive from the Unicode Character Database.",
+          "notice": "Unicode data"
+        },
+        {
+          "path": "vendor/golang.org/x",
+          "license": "BSD-3-Clause",
+          "origin": "The packages come from the Go project modules."
+        },
+        {
+          "path": "crypto/internal/boring",
+          "license": "BSD-3-Clause AND OpenSSL AND ISC",
+          "origin": "The object files come from BoringSSL. Supported builds do not select them."
+        },
+        {
+          "path": "runtime/testdata/testgoroutineleakprofile/goker",
+          "license": "MIT",
+          "origin": "The test programs come from the GoKer benchmark."
+        }
+      ],
+      "findings": [
+        {
+          "path": "hash/crc32/crc32_ppc64le.s",
+          "license": "BSD-3-Clause",
+          "reason": "The original has a choice between GPL and Apache 2. The Go authors have permission to use the Go licence. Supported builds do not select it."
+        },
+        {
+          "path": "hash/crc32/gen_const_ppc64le.go",
+          "license": "BSD-3-Clause",
+          "reason": "The original has a choice between GPL and Apache 2. The file is a generator. Supported builds do not select it."
+        },
+        {
+          "path": "crypto/internal/boring/syso/goboringcrypto_linux_amd64.syso",
+          "license": "BSD-3-Clause AND OpenSSL AND ISC",
+          "reason": "The object file supports only GOEXPERIMENT=boringcrypto. A supported build does not select it."
+        },
+        {
+          "path": "crypto/internal/boring/syso/goboringcrypto_linux_arm64.syso",
+          "license": "BSD-3-Clause AND OpenSSL AND ISC",
+          "reason": "The object file supports only GOEXPERIMENT=boringcrypto. A supported build does not select it."
+        },
+        {
+          "path": "go/internal/gcimporter/testdata/versions/test_go1.11_0i.a",
+          "license": "NONE",
+          "reason": "The file is a test input."
+        },
+        {
+          "path": "go/internal/gcimporter/testdata/versions/test_go1.7_0.a",
+          "license": "NONE",
+          "reason": "The file is a test input."
+        },
+        {
+          "path": "go/internal/gcimporter/testdata/versions/test_go1.11_999b.a",
+          "license": "NONE",
+          "reason": "The file is a test input."
+        },
+        {
+          "path": "go/internal/gcimporter/testdata/versions/test_go1.11_6b.a",
+          "license": "NONE",
+          "reason": "The file is a test input."
+        },
+        {
+          "path": "go/internal/gcimporter/testdata/versions/test_go1.7_1.a",
+          "license": "NONE",
+          "reason": "The file is a test input."
+        },
+        {
+          "path": "go/internal/gcimporter/testdata/versions/test_go1.8_5.a",
+          "license": "NONE",
+          "reason": "The file is a test input."
+        },
+        {
+          "path": "go/internal/gcimporter/testdata/versions/test_go1.11_999i.a",
+          "license": "NONE",
+          "reason": "The file is a test input."
+        },
+        {
+          "path": "go/internal/gcimporter/testdata/versions/test_go1.8_4.a",
+          "license": "NONE",
+          "reason": "The file is a test input."
+        },
+        {
+          "path": "go/internal/gccgoimporter/testdata/libimportsar.a",
+          "license": "NONE",
+          "reason": "The file is a test input."
+        },
+        {
+          "path": "runtime/race/race_linux_s390x.syso",
+          "license": "Apache-2.0",
+          "reason": "The object file is the LLVM race detector. LLVM uses Apache-2.0 with an additional permission. A supported release build does not select it."
+        },
+        {
+          "path": "runtime/race/race_darwin_arm64.syso",
+          "license": "Apache-2.0",
+          "reason": "The object file is the LLVM race detector. LLVM uses Apache-2.0 with an additional permission. A supported release build does not select it."
+        },
+        {
+          "path": "runtime/race/race_linux_loong64.syso",
+          "license": "Apache-2.0",
+          "reason": "The object file is the LLVM race detector. LLVM uses Apache-2.0 with an additional permission. A supported release build does not select it."
+        },
+        {
+          "path": "runtime/race/race_linux_arm64.syso",
+          "license": "Apache-2.0",
+          "reason": "The object file is the LLVM race detector. LLVM uses Apache-2.0 with an additional permission. A supported release build does not select it."
+        },
+        {
+          "path": "runtime/race/race_linux_riscv64.syso",
+          "license": "Apache-2.0",
+          "reason": "The object file is the LLVM race detector. LLVM uses Apache-2.0 with an additional permission. A supported release build does not select it."
+        },
+        {
+          "path": "runtime/race/race_linux_ppc64le.syso",
+          "license": "Apache-2.0",
+          "reason": "The object file is the LLVM race detector. LLVM uses Apache-2.0 with an additional permission. A supported release build does not select it."
+        },
+        {
+          "path": "runtime/race/internal/amd64v1/race_openbsd.syso",
+          "license": "Apache-2.0",
+          "reason": "The object file is the LLVM race detector. LLVM uses Apache-2.0 with an additional permission. A supported release build does not select it."
+        },
+        {
+          "path": "runtime/race/internal/amd64v1/race_linux.syso",
+          "license": "Apache-2.0",
+          "reason": "The object file is the LLVM race detector. LLVM uses Apache-2.0 with an additional permission. A supported release build does not select it."
+        },
+        {
+          "path": "runtime/race/internal/amd64v1/race_windows.syso",
+          "license": "Apache-2.0",
+          "reason": "The object file is the LLVM race detector. LLVM uses Apache-2.0 with an additional permission. A supported release build does not select it."
+        },
+        {
+          "path": "runtime/race/internal/amd64v1/race_darwin.syso",
+          "license": "Apache-2.0",
+          "reason": "The object file is the LLVM race detector. LLVM uses Apache-2.0 with an additional permission. A supported release build does not select it."
+        },
+        {
+          "path": "runtime/race/internal/amd64v1/race_freebsd.syso",
+          "license": "Apache-2.0",
+          "reason": "The object file is the LLVM race detector. LLVM uses Apache-2.0 with an additional permission. A supported release build does not select it."
+        },
+        {
+          "path": "runtime/race/internal/amd64v1/race_netbsd.syso",
+          "license": "Apache-2.0",
+          "reason": "The object file is the LLVM race detector. LLVM uses Apache-2.0 with an additional permission. A supported release build does not select it."
+        },
+        {
+          "path": "runtime/race/internal/amd64v3/race_linux.syso",
+          "license": "Apache-2.0",
+          "reason": "The object file is the LLVM race detector. LLVM uses Apache-2.0 with an additional permission. A supported release build does not select it."
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "kind": "product software and test data",
+      "paths": [
+        "implementations/go"
+      ],
+      "license": "MIT",
+      "origin": "The original files come from OpenRAE/rae. The extraction record identifies the revision."
+    },
+    {
+      "kind": "release tools and policy",
+      "paths": [
+        "implementations/tooling",
+        "implementations/architecture.json",
+        "implementations/architecture-api",
+        "implementations/.golangci.yml",
+        "implementations/.gremlins.yaml",
+        "tools",
+        "Makefile",
+        ".github",
+        ".gitignore",
+        ".ground-control.yaml",
+        ".mcp.json",
+        ".gc",
+        "sonar-project.properties"
+      ],
+      "license": "MIT",
+      "origin": "The files come from this repository and OpenRAE/rae."
+    },
+    {
+      "kind": "documentation",
+      "paths": [
+        "docs",
+        "styles",
+        ".vale.ini",
+        "AGENTS.md",
+        "CONTRIBUTING.md",
+        "README.md",
+        "LICENSE",
+        "THIRD_PARTY_NOTICES.md"
+      ],
+      "license": "MIT",
+      "origin": "The files come from this repository and OpenRAE/rae."
+    },
+    {
+      "kind": "licence list",
+      "paths": [
+        "implementations/tooling/release/blue-oak-v16.json"
+      ],
+      "license": "CC0-1.0",
+      "origin": "The file is https://blueoakcouncil.org/list.json. The publisher declares CC0-1.0 for the npm package @blueoak/list."
+    }
+  ],
+  "tools": [
+    {
+      "name": "Go commands",
+      "license": "BSD-3-Clause",
+      "use": "Compile, test and link the software."
+    },
+    {
+      "name": "actions/attest-build-provenance",
+      "license": "MIT",
+      "use": "Sign the release subjects."
+    },
+    {
+      "name": "actions/checkout",
+      "license": "MIT",
+      "use": "Get the source."
+    },
+    {
+      "name": "actions/download-artifact",
+      "license": "MIT",
+      "use": "Move files between CI jobs."
+    },
+    {
+      "name": "actions/setup-python",
+      "license": "MIT",
+      "use": "Install Python for the workflow tests."
+    },
+    {
+      "name": "actions/upload-artifact",
+      "license": "MIT",
+      "use": "Move files between CI jobs."
+    },
+    {
+      "name": "apparmor-profiles",
+      "license": "GPL-2.0-only",
+      "use": "Permit the sandbox on the CI host.",
+      "isolation": "CI runs it as a separate process. No release file contains it or its output."
+    },
+    {
+      "name": "bash",
+      "license": "GPL-3.0-or-later",
+      "use": "Run the scripts.",
+      "isolation": "CI runs it as a separate process. No release file contains it or its output."
+    },
+    {
+      "name": "bubblewrap",
+      "license": "LGPL-2.0-or-later",
+      "use": "Isolate the installed command and the test consumer.",
+      "isolation": "CI runs it as a separate process. No release file contains it or its output."
+    },
+    {
+      "name": "docker.io/library/postgres",
+      "license": "PostgreSQL",
+      "use": "Test the PostgreSQL store. The image also contains Debian packages with other terms.",
+      "isolation": "CI tests connect to it over a network protocol. No release file contains it."
+    },
+    {
+      "name": "git",
+      "license": "GPL-2.0-only",
+      "use": "Read the source objects.",
+      "isolation": "CI runs it as a separate process. No release file contains it or its output."
+    },
+    {
+      "name": "github.com/OpenRAE/rae/implementations/tooling/go",
+      "license": "MIT",
+      "use": "Check the architecture and regression tests."
+    },
+    {
+      "name": "github.com/go-gremlins/gremlins",
+      "license": "Apache-2.0",
+      "use": "Run the mutation tests."
+    },
+    {
+      "name": "github.com/golangci/golangci-lint/v2",
+      "license": "GPL-3.0-only",
+      "use": "Check the Go source.",
+      "isolation": "CI runs it as a separate process. No release file contains it or its output."
+    },
+    {
+      "name": "github.com/google/osv-scanner",
+      "license": "Apache-2.0",
+      "use": "Find known vulnerabilities."
+    },
+    {
+      "name": "github.com/temporalio/cli",
+      "license": "MIT",
+      "use": "Test the Temporal adapter."
+    },
+    {
+      "name": "github.com/vale-cli/vale",
+      "license": "MIT",
+      "use": "Check the documents."
+    },
+    {
+      "name": "github.com/zricethezav/gitleaks/v8",
+      "license": "MIT",
+      "use": "Find secrets."
+    },
+    {
+      "name": "github/codeql-action",
+      "license": "MIT",
+      "use": "Analyze the source."
+    },
+    {
+      "name": "ossf/scorecard-action",
+      "license": "Apache-2.0",
+      "use": "Check the repository controls."
+    },
+    {
+      "name": "SonarSource/sonarqube-scan-action",
+      "license": "LGPL-3.0-only",
+      "use": "Analyze the source.",
+      "isolation": "CI runs it as a separate process. No release file contains it or its output."
+    },
+    {
+      "name": "step-security/harden-runner",
+      "license": "Apache-2.0",
+      "use": "Check network access from a CI job."
+    },
+    {
+      "name": "util-linux",
+      "license": "GPL-2.0-or-later",
+      "use": "Supply system commands on the CI host.",
+      "isolation": "CI runs it as a separate process. No release file contains it or its output."
+    }
+  ]
+}

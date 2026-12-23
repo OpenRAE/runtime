@@ -62,7 +62,7 @@ func checkCompiledNoticeAdapter(t *testing.T, kind string) {
 	if kind == "total" {
 		original = []byte(strings.Repeat("a", evidenceLimit))
 	}
-	got, err := compiledNotices(t.Context(), t.TempDir(), info, original)
+	got, err := compiledNotices(t.Context(), t.TempDir(), info, original, nil)
 	if kind == "valid" {
 		if err != nil || !strings.Contains(string(got), "module license") || !strings.HasPrefix(string(got), "original") {
 			t.Fatal("wrong compiled notices", err)

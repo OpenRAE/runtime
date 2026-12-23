@@ -292,7 +292,7 @@ func checkAdmissionInputs(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, e := compiledNotices(ctx, t.TempDir(), &debug.BuildInfo{}, nil); failureCode(e) != "release-build-failed" {
+	if _, e := compiledNotices(ctx, t.TempDir(), &debug.BuildInfo{}, nil, nil); failureCode(e) != "release-build-failed" {
 		t.Fatal(e)
 	}
 	if e := verifyGitZip(filepath.Join(t.TempDir(), "missing"), nil, p.SDL); failureCode(e) != outputUnavailableCode {

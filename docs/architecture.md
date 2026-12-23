@@ -47,6 +47,9 @@ The split adds no credential, endpoint or execution capability.
 
 ## Release boundary
 
+The [consumer license design](decisions/issue-17-consumer-licenses.md) specifies the proposed grant checks.
+It includes the data flow for the two archives and the Go module.
+
 The [release design](decisions/issue-14-runtime-verification-release-design.md) defines the verification and release controls.
 The organization secret `SONAR_TOKEN` is shared with this repository, as with SDL.
 Only `sonar-scan` reads it after runtime checks.
@@ -146,10 +149,10 @@ flowchart BT
 | `docs/decisions/adrs/adr-121-go-engineering-standards.md` | `49217f20d43a33c553797580f6cbc16fb4784e4f0ad207507c7f5dafafcaaae1` |
 | `docs/decisions/adrs/adr-122-go-architecture-model.md` | `bb34edd9eb80bb56645ef57f4f48eb3113ac02e95b7af696f32de3bdb8d11fa6` |
 | `docs/decisions/issue-1891-runtime-repository-boundary.md` | `e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406` |
-<!-- go-component runtime 64dd1924d96ac9d778a4f84a6548976bd3cec74f72c84af4330c631e1c237948 -->
+<!-- go-component runtime 9e9d00ced225c6505e6348a03e90865b326275891228767dd221126a5f6eeed0 -->
 <!-- go-component adapter ccd41715d0ddbe9acbb2f7fcf482910e587b2092ec3d1e195c8bb45ec95db6b6 -->
 <!-- go-component command 66b6d2883ba4425610ffbb4c84b3b0a6ef369b27cf74e3dc08a531fbdc180692 -->
 <!-- go-component parity eae661682be6f23dfcd90df9b7f9b8878c9c7fdd1576123a883ba651dfea5532 -->
-<!-- go-component tooling 3072cd36ad846768293bfe28248464b60cdb66ebae9f00a1182a5a79f8cc5b4e -->
+<!-- go-component tooling 6d67e5d1b408fd741e82eb85641769f120f88611fc3264ee04d5bbe12860ce58 -->
 
 <!-- /go-view -->

@@ -202,6 +202,9 @@ func retainPrevious(ctx context.Context, request maintenanceArgs, destination co
 	if previous == nil {
 		return "", nil
 	}
+	if sidecarErr := preparePrivateSidecars(destination.root, databaseName); sidecarErr != nil {
+		return "", sidecarErr
+	}
 	conn, err := openSQLite(ctx, filepath.Join(destination.path, databaseName), "rw")
 	if err != nil {
 		return "", err

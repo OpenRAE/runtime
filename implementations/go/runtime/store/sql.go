@@ -7,6 +7,8 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"github.com/ncruces/go-sqlite3"
+
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
@@ -133,14 +135,11 @@ func sqlFailure(ctx context.Context, err error) error {
 	if cause := ctx.Err(); cause != nil {
 		return cause
 	}
-	var sqliteError interface{ Code() int }
-	if errors.As(err, &sqliteError) {
-		switch sqliteError.Code() & 255 {
-		case 11, 26:
-			return errCorruptStore // SQLITE_CORRUPT and SQLITE_NOTADB.
-		case 5, 6:
-			return provider.ErrConflict // SQLITE_BUSY and SQLITE_LOCKED.
-		}
+	if errors.Is(err, sqlite3.CORRUPT) || errors.Is(err, sqlite3.NOTADB) {
+		return errCorruptStore
+	}
+	if errors.Is(err, sqlite3.BUSY) || errors.Is(err, sqlite3.LOCKED) {
+		return provider.ErrConflict
 	}
 	var pgError interface{ SQLState() string }
 	if errors.As(err, &pgError) {

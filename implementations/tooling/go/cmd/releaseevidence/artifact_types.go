@@ -3,6 +3,11 @@ package main
 const (
 	versionKey               = "version"
 	valueKey                 = "value"
+	bomReferenceKey          = "bom-ref"
+	licensesKey              = "licenses"
+	trimPaths                = "-trimpath"
+	typeKey                  = "type"
+	noVCSStamp               = "-buildvcs=false"
 	nameKey                  = "name"
 	sourceRole               = "source"
 	linuxAMD64Role           = "linux-amd64"

@@ -1,0 +1,63 @@
+// Command consumer uses the public runtime module as another Go project does.
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+
+	"github.com/OpenRAE/runtime/implementations/go/runtime/store"
+	_ "github.com/OpenRAE/runtime/implementations/go/runtime/temporal"
+)
+
+const (
+	target = "target:consumer"
+	run    = "run:consumer"
+)
+
+var _ = store.NewPostgreSQL
+
+func main() {
+	if err := use(context.Background(), os.Args[1]); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	fmt.Println("snapshot read")
+}
+
+func use(ctx context.Context, directory string) error {
+	written, err := visit(ctx, directory, true)
+	if err != nil {
+		return err
+	}
+	read, err := visit(ctx, directory, false)
+	if err != nil {
+		return err
+	}
+	if written == 0 || read != written {
+		return errors.New("the second reader has a different revision")
+	}
+	return nil
+}
+
+func visit(ctx context.Context, directory string, write bool) (revision int64, err error) {
+	ledger, err := store.NewSQLite(directory)
+	if err != nil {
+		return 0, err
+	}
+	lease, err := ledger.Acquire(ctx, target)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { err = errors.Join(err, ledger.Close(), lease.Close()) }()
+	if err = ledger.AdmitRuntime(ctx, target, run); err != nil {
+		return 0, err
+	}
+	state, err := ledger.LoadSnapshotState(ctx)
+	if err != nil || !write {
+		return state.Revision, err
+	}
+	state, err = ledger.SaveSnapshot(ctx, state.Snapshot, state.Revision)
+	return state.Revision, err
+}

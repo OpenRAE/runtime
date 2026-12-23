@@ -21,7 +21,8 @@ func noticeName(name string) bool {
 	return strings.HasPrefix(upper, "LICENSE") || strings.HasPrefix(upper, "COPYING") || strings.HasPrefix(upper, "NOTICE") || upper == "COPYRIGHT" || upper == "AUTHORS" || upper == "PATENTS"
 }
 
-func moduleNotices(directory, label string) ([]byte, error) {
+// moduleNotices returns the root notices and the nested notices that the licence check found.
+func moduleNotices(directory, label string, nested ...string) ([]byte, error) {
 	root, err := openDirectory(directory)
 	if err != nil {
 		return nil, refuse(licenseUnavailableCode)
@@ -40,6 +41,9 @@ func moduleNotices(directory, label string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	names = append(names, nested...)
+	slices.Sort(names)
+	names = slices.Compact(names)
 	var output bytes.Buffer
 	_, _ = output.WriteString("\n\n## " + label + "\n")
 	for _, name := range names {
@@ -57,7 +61,7 @@ func moduleNotices(directory, label string) ([]byte, error) {
 	return output.Bytes(), nil
 }
 
-func compiledNotices(ctx context.Context, moduleRoot string, info *debug.BuildInfo, original []byte) ([]byte, error) {
+func compiledNotices(ctx context.Context, moduleRoot string, info *debug.BuildInfo, original []byte, licenses []licenseResult) ([]byte, error) {
 	data, err := goCommand(ctx, moduleRoot, "env", "-json", "GOROOT", "GOMODCACHE")
 	if err != nil {
 		return nil, err
@@ -85,7 +89,7 @@ func compiledNotices(ctx context.Context, moduleRoot string, info *debug.BuildIn
 		if err != nil {
 			return nil, refuse(licenseUnavailableCode)
 		}
-		document, err := moduleNotices(filepath.Join(locations.ModuleCache, modulePath+"@"+version), dependency.Path+"@"+dependency.Version)
+		document, err := moduleNotices(filepath.Join(locations.ModuleCache, modulePath+"@"+version), dependency.Path+"@"+dependency.Version, noticeNames(licenses, dependency.Path)...)
 		if err != nil {
 			return nil, err
 		}
@@ -112,4 +116,57 @@ func noticeFiles(entries []os.DirEntry) ([]string, error) {
 	}
 	slices.Sort(names)
 	return names, nil
+}
+
+func noticeNames(licenses []licenseResult, module string) []string {
+	names := []string{}
+	for _, result := range licenses {
+		if result.Path == module {
+			for _, notice := range result.Notices {
+				names = append(names, notice.Path)
+			}
+		}
+	}
+	return names
+}
+
+// checkDeliveredNotices reads the extracted archive. It does not use the bytes that packaging made.
+func checkDeliveredNotices(installed string, profile releaseProfile, info *debug.BuildInfo, licenses []licenseResult) error {
+	root, err := openDirectory(installed)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+	want := map[string]bool{profile.Binary: true, licenseName: true, noticesFilename: true}
+	if err = exactDirectory(root, want, archiveInvalidCode); err != nil {
+		return err
+	}
+	delivered, err := readRegularBytes(root, noticesFilename, evidenceLimit)
+	if err != nil {
+		return err
+	}
+	for _, dependency := range info.Deps {
+		index := slices.IndexFunc(licenses, func(result licenseResult) bool { return result.Path == dependency.Path })
+		if index < 0 {
+			return refuseLicense(licenseMissingCode, dependency.Path)
+		}
+		if err = licenses[index].checkDelivered(delivered); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (result licenseResult) checkDelivered(delivered []byte) error {
+	for _, notice := range result.Notices {
+		if notice.text == nil || !bytes.Contains(delivered, notice.text) {
+			return refuseLicense(licenseNoticeCode, result.Path+"/"+notice.Path)
+		}
+	}
+	for _, component := range result.Components {
+		if component.Notice != "" && !hasNoticeSection(delivered, component.Notice) {
+			return refuseLicense(licenseNoticeCode, result.Path+"/"+component.Path)
+		}
+	}
+	return nil
 }

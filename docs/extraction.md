@@ -56,6 +56,11 @@ It reads product files as data and has separate dependency locks.
 
 Issue 14 updates the indirect product dependency `github.com/grpc-ecosystem/grpc-gateway/v2` from `v2.22.0` to `v2.29.0` in `go.mod` and `go.sum` to fix GHSA-6gx8-r37x-4vw8.
 
+Issue 17 replaces the SQLite driver `modernc.org/sqlite` with `github.com/ncruces/go-sqlite3`.
+It also pins a licensed revision of `github.com/nexus-rpc/nexus-proto-annotations`.
+The [licence decision](decisions/issue-17-consumer-licenses.md) gives the reasons.
+The ledger format and the public Go API stay the same.
+
 ## Later SDL changes
 
 Issue 24 applies the runtime changes from OpenRAE/sdl#2175.

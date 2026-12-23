@@ -56,7 +56,7 @@ func extractArchive(ctx context.Context, data []byte, destination string) error 
 	return nil
 }
 
-func packageExecutable(ctx context.Context, binary, sourceRoot string, profile releaseProfile, info *debug.BuildInfo) ([]byte, asset, error) {
+func packageExecutable(ctx context.Context, binary, sourceRoot string, profile releaseProfile, info *debug.BuildInfo, licenses []licenseResult) ([]byte, asset, error) {
 	name := profile.Binary
 	parent, err := openDirectory(filepath.Dir(binary))
 	if err != nil {
@@ -80,7 +80,12 @@ func packageExecutable(ctx context.Context, binary, sourceRoot string, profile r
 	if err != nil {
 		return nil, asset{}, err
 	}
-	notices, err = compiledNotices(ctx, filepath.Join(sourceRoot, profile.ModuleDir), info, notices)
+	supplement, err := readRegularBytes(root, profile.ModuleDir+"/"+noticesFilename, evidenceLimit)
+	if err != nil {
+		return nil, asset{}, refuseLicense(licenseNoticeCode, profile.ModuleDir)
+	}
+	notices = append(append(notices, '\n'), supplement...)
+	notices, err = compiledNotices(ctx, filepath.Join(sourceRoot, profile.ModuleDir), info, notices, licenses)
 	if err != nil {
 		return nil, asset{}, err
 	}

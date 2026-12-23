@@ -7,16 +7,27 @@ import (
 	"time"
 )
 
-func smokeSandbox(binary string) []string {
+const sandboxState = "/state"
+
+func smokeSandbox(binary, state string) []string {
 	const setenv = "--setenv"
 	const scratch = "/tmp"
-	return []string{"--unshare-all", "--unshare-user", "--disable-userns", "--die-with-parent", "--new-session", "--clearenv", "--cap-drop", "ALL", "--ro-bind", binary, "/candidate/raes", "--proc", "/proc", "--dev", "/dev", "--tmpfs", scratch, "--chdir", scratch, setenv, "PATH", "/nonexistent", setenv, "HOME", scratch, setenv, "TMPDIR", scratch, setenv, "LANG", "C", setenv, "LC_ALL", "C", "--", "/candidate/raes"}
+	args := []string{"--unshare-all", "--unshare-user", "--disable-userns", "--die-with-parent", "--new-session", "--clearenv", "--cap-drop", "ALL", "--ro-bind", binary, "/candidate/raes", "--proc", "/proc", "--dev", "/dev", "--tmpfs", scratch, "--chdir", scratch, setenv, "PATH", "/nonexistent", setenv, "HOME", scratch, setenv, "TMPDIR", scratch, setenv, "LANG", "C", setenv, "LC_ALL", "C"}
+	if state != "" {
+		args = append(args, "--bind", state, sandboxState)
+	}
+	return append(args, "--", "/candidate/raes")
 }
 func sandboxRun(ctx context.Context, binary string, args ...string) ([]byte, error) {
+	return sandboxRunState(ctx, binary, "", args...)
+}
+
+// sandboxRunState gives the process one private directory from the host.
+func sandboxRunState(ctx context.Context, binary, state string, args ...string) ([]byte, error) {
 	child, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(child, "/usr/bin/bwrap")
-	cmd.Args = append(cmd.Args, smokeSandbox(binary)...)
+	cmd.Args = append(cmd.Args, smokeSandbox(binary, state)...)
 	cmd.Args = append(cmd.Args, args...)
 	cmd.Env = []string{"PATH=/nonexistent", "LANG=C", "LC_ALL=C"}
 	configureProcessGroup(cmd)

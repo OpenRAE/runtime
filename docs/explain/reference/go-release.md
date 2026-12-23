@@ -22,6 +22,7 @@ Release commands require neither Python nor uv nor a sibling checkout.
 | `check` | Common flags; rebuilds from Git objects, compares all files and runs sandbox checks; writes no admission |
 | `predicate` | Common flags and `--output FILE`; checks the six files and SDL inputs, then writes a new SLSA v1 predicate; runs no candidate |
 | `verify` | Common flags and `--emit-admission FILE`; checks unsigned contents, producers and all six attestations, then writes admission |
+| `licenses` | `--repo-root DIRECTORY`; checks the grants for both module locks, the CI tools and the tracked files |
 | `publish` | `--admission FILE --authorization FILE --retained-root DIR`; uses retained `dist` and `evidence` files after separate authorization |
 
 Common flags are `--repo-root DIR`, `--candidate-root DIR`, `--source-sha SHA`,
@@ -85,10 +86,10 @@ VERSION is the validated tag without `implementations/go/v`.
 | Directory | File | Contents |
 | --- | --- | --- |
 | `dist` | `runtime-VERSION-source.tar.gz` | Exact Git selection of `implementations/go`, `LICENSE` and `THIRD_PARTY_NOTICES.md` |
-| `dist` | `raes-VERSION-linux-amd64.tar.gz` | Executable, project terms, Go licence and linked module terms |
-| `evidence` | `runtime-VERSION-source.tar.gz.cdx.json` | CycloneDX 1.6 source subject, digest and module graph |
-| `evidence` | `raes-VERSION-linux-amd64.tar.gz.cdx.json` | CycloneDX 1.6 executable subject, digest and linked dependencies |
-| `evidence` | `build-inventory.json` | Runtime and SDL identities, toolchain, flags, locks, action pins, policy and smoke results |
+| `dist` | `raes-VERSION-linux-amd64.tar.gz` | Executable, project terms, module notices, Go licence and linked module terms |
+| `evidence` | `runtime-VERSION-source.tar.gz.cdx.json` | CycloneDX 1.6 source subject, digest, module graph and grants |
+| `evidence` | `raes-VERSION-linux-amd64.tar.gz.cdx.json` | CycloneDX 1.6 executable subject, digest, linked dependencies and grants |
+| `evidence` | `build-inventory.json` | Runtime and SDL identities, toolchain, flags, locks, action pins, policy, licence decisions, module checksum and smoke results |
 | `evidence` | `release-evidence-index.json` | Run identity, policy, archive and sidecar hashes and sizes, executable digest |
 
 No SDL archive, `raes-mcp`, tooling, fixtures or automatic GitHub source download is a release subject.
@@ -107,6 +108,8 @@ See the [prepared publication instructions](../../../implementations/tooling/rel
 | SDL identity | Exact module version, ZIP and metadata sums, RAE revision, corpus and schema hashes | A corpus digest identifies bytes; it is not a corpus version |
 | Source and binary | Exact owned Git tree, repeat build with identical executable bytes, linked module identity | Reproducibility does not establish product correctness |
 | Sandbox smoke | Version and required command help work in isolation | No live production backend is tested |
+| Licences | A permissive grant for each module and tool record, and all recorded notices in the archive | A record is a reviewed decision. It is not proof of authorship |
+| Module consumer | An external Go project writes and reads a snapshot. The installed command reads the same ledger | PostgreSQL and Temporal packages compile. The consumer does not connect to these services |
 | SBOM and index | Exact subjects, dependency graph, sizes and hashes | Unsigned files do not establish origin |
 | Predicate | Source, SDL, policy, workflow and invocation bindings from checked inputs | Predicate output alone has no signature |
 | Admission | Successful producers and six verified subjects with matching certificates and predicates | Local fixtures cannot establish GitHub signing readiness |

@@ -61,6 +61,8 @@ jobs:
           echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
       - name: Check the complete module inventory
         run: make module-inventory
+      - name: Check the consumer licenses
+        run: make licenses
       - name: Scan the Go dependency closure
         run: |
           set -euo pipefail

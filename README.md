@@ -22,3 +22,9 @@ For local checks, see [Contribute](CONTRIBUTING.md).
 The [extraction record](docs/extraction.md) identifies the source and test inputs.
 The [release reference](docs/explain/reference/go-release.md) describes the six files and dry run.
 Publication stays disabled until [the coordinated Go launch](https://github.com/OpenRAE/rae/issues/1804).
+
+## Licence
+
+The runtime software has the [MIT licence](LICENSE).
+Other software keeps its own terms.
+See [the consumer licence reference](docs/explain/reference/consumer-licenses.md).

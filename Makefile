@@ -55,10 +55,15 @@ policy: architecture
 	git diff --check
 	jq -r '.files[] | "\(.sha256)  \(.destination_path)"' docs/source-manifest.json | sha256sum --check --strict
 
+# Check the grants for the product, the release tools and the repository files.
+.PHONY: licenses
+licenses:
+	bash tools/build-release.sh licenses --repo-root "$(CURDIR)"
+
 docs:
 	$(VALE) README.md AGENTS.md CONTRIBUTING.md THIRD_PARTY_NOTICES.md .gc/plan-rules.md docs/architecture.md docs/extraction.md \
 	  docs/public/guides/*.md docs/public/api/*.md docs/explain/sdl/*.md docs/migration/*.md \
-	  docs/explain/reference/go-release.md implementations/tooling/release/README.md docs/decisions/issue-14-*.md
+	  docs/explain/reference/go-release.md implementations/tooling/release/README.md docs/explain/reference/consumer-licenses.md docs/decisions/issue-14-*.md docs/decisions/issue-17-*.md
 
 check: module-inventory build lint policy docs
 	@for module in $(MODULE_DIRS); do mkdir -p ".tools/reports/$$module"; $(GO) -C "$$module" mod verify 2>&1 | tee ".tools/reports/$$module/verify.txt"; done

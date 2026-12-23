@@ -22,6 +22,8 @@ The first two commands obtain pinned tools and test data.
 Use explicit test cases locally.
 Use `make build`, `make lint`, `make architecture` and `make docs` for the relevant checks.
 `make lint` includes `go mod tidy -diff` for both modules without changing their locks.
+Run `make licenses` after a change to a dependency, a CI tool or a top-level file.
+It requires a [grant record](docs/explain/reference/consumer-licenses.md#change-an-input) for each input.
 Run `make wiring` to see the dependency graph.
 The command `make design-acceptance` accepts a JSON test selection on standard input.
 

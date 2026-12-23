@@ -66,7 +66,7 @@ func packageFixtureBinary(t *testing.T, build artifactBuild) ([]byte, asset) {
 	if err = rebuildSource(t.Context(), build.source, workspace, profile, opts.sdlSource, build.args, build.binary); err != nil {
 		t.Fatal(err)
 	}
-	archive, executable, err := packageExecutable(t.Context(), build.binary, build.sourceRoot, profile, build.result.info)
+	archive, executable, err := packageExecutable(t.Context(), build.binary, build.sourceRoot, profile, build.result.info, build.result.licenses.Modules)
 	if err != nil {
 		t.Fatal(err)
 	}

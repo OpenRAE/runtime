@@ -162,6 +162,22 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertIn("make fuzz-ci", ci)
         self.assertNotIn("if-no-files-found: warn", ci)
 
+    def test_license_release_checks(self):
+        job = self.release_job("ci.yml", "supply-chain")
+        step = job.split("      - name: Check the consumer licenses\n", 1)[1].split("      - name:", 1)[0]
+        self.assertEqual(step, "        run: make licenses\n")
+        self.assertNotIn("continue-on-error", job)
+        for name in ["release-build", "release-admit"]:
+            self.assertIn("&& needs.supply-chain.result == 'success'", self.release_job("ci.yml", name))
+        for status in [0, 1]:
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
+                shutil.copy(ROOT / "Makefile", directory)
+                script = Path(directory) / "tools/build-release.sh"
+                script.parent.mkdir()
+                script.write_text('test "$1 $2" = "licenses --repo-root" || exit 9\nexit ' + str(status) + "\n")
+                result = subprocess.run(["make", "licenses"], cwd=directory, capture_output=True, check=False)
+                self.assertEqual(result.returncode == 0, status == 0, result.stderr)
+
     def test_every_go_install_checks_the_locked_archive(self):
         for name in ["ci.yml", "codeql.yml"]:
             with self.subTest(workflow=name):
