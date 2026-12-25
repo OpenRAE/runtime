@@ -26,6 +26,23 @@ check_go_archive() {
     }
 }
 
+# Install the locked Go in this checkout when PATH supplies another version.
+install_go() {
+  local lock=$1 version filename work
+  version=$(jq -er .go.version "$lock") || return 1
+  [[ "$(go env GOVERSION 2>/dev/null)" != "$version" && "$(uname -sm)" = 'Linux x86_64' ]] || return 0
+  filename=$(jq -er .go.filename "$lock") || return 1
+  mkdir -p .tools
+  work=$(mktemp -d "$PWD/.tools/go-install.XXXXXXXX") || return 1
+  if curl --fail --location --silent --show-error --output "$work/$filename" "https://dl.google.com/go/$filename" &&
+    check_go_archive "$lock" "$work/$filename" && tar -C "$work" -xzf "$work/$filename"; then
+    rm -rf -- .tools/go
+    mv "$work/go" .tools/go
+  fi
+  rm -rf -- "$work"
+  export PATH="$PWD/.tools/go/bin:$PATH"
+}
+
 locked_build() {
   local source=$1
   shift
@@ -44,6 +61,7 @@ build_checks() {
   local root=$PWD bin="$PWD/.tools/bin" lock="$PWD/implementations/tooling/release/toolchain-lock.json"
   local key record source_dir arch_dir rae_dir gitleaks_dir work
   export GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS=-mod=readonly
+  install_go "$lock"
   [[ "$(go env GOVERSION)" = "$(jq -er .go.version "$lock")" ]] || {
     echo 'Go version differs from the reviewed version.' >&2; return 1;
   }

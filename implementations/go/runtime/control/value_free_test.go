@@ -87,3 +87,33 @@ func TestParticipantExecutionStateHidesBackendErrorText(t *testing.T) {
 	_, _, err := owner.ParticipantExecutionState(t.Context(), startupIdentity("operator"), executionFixtureScope)
 	requireValueFree(t, err, component.readbackErr, fault.Authorization)
 }
+
+type answeringAuthority struct{ err error }
+
+func (a answeringAuthority) Authorize(context.Context, Identity, string, string) error { return a.err }
+
+// TestRefusalKeepsOnlyAnExpiredBudgetAsItsCause shows that an expired budget
+// stays visible to an adapter while the refusal still fails closed.
+func TestRefusalKeepsOnlyAnExpiredBudgetAsItsCause(t *testing.T) {
+	expired, foreign := fmt.Errorf("%s: %w", backendSecret, context.DeadlineExceeded), errors.New(backendSecret)
+	owner, _ := emptyOwner(t)
+	for name, refuse := range map[string]func(error) error{
+		"authority": func(err error) error {
+			owner.authority = answeringAuthority{err}
+			_, got := owner.Snapshot(t.Context(), startupIdentity("operator"))
+			return got
+		},
+		"crossing transformation": crossingTransformRefusal,
+	} {
+		t.Run(name, func(t *testing.T) {
+			category := fault.Conflict
+			if name == "authority" {
+				category = fault.Authorization
+			}
+			requireValueFree(t, refuse(expired), context.DeadlineExceeded, category)
+			if got := refuse(foreign); !isCategory(got, category) || errors.Unwrap(got) != nil {
+				t.Fatalf("a foreign refusal kept its cause: %v", got)
+			}
+		})
+	}
+}

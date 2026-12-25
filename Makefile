@@ -5,6 +5,8 @@ SHELL := /bin/bash
 GO ?= go
 VALE ?= vale
 TOOLS_BIN := $(CURDIR)/.tools/bin
+# Prefer the Go version that "make tools" installs in this checkout.
+export PATH := $(CURDIR)/.tools/go/bin:$(PATH)
 export GOENV := off
 export GOTOOLCHAIN := local
 export GOWORK := off

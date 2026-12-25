@@ -32,6 +32,16 @@ func valueFreeError(err error) error {
 	return fault.New(category, "runtime-foreign-failure", err)
 }
 
+// expiryCause gives the cause that a refusal keeps when the time budget of the
+// refused call expired. The refusal keeps its category, so the runtime still
+// fails closed. Any other error is discarded, because its text can be foreign.
+func expiryCause(err error) error {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return context.DeadlineExceeded
+	}
+	return nil
+}
+
 // valueFree passes a result through and makes its error value-free.
 //
 //nolint:ireturn // The type parameter preserves the concrete result type.

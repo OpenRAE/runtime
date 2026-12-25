@@ -536,7 +536,7 @@ func (p *runtimeOwner) authorize(ctx context.Context, identity Identity, action 
 		return struct{}{}, p.authority.Authorize(ctx, identity, action, p.targetRef())
 	})
 	if err != nil {
-		return fault.New(fault.Authorization, "runtime-action-forbidden", nil)
+		return fault.New(fault.Authorization, "runtime-action-forbidden", expiryCause(err))
 	}
 	return nil
 }

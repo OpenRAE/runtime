@@ -91,6 +91,9 @@ func planRoute(phase control.PlanPhase) routeFunc {
 		}
 
 		command, err := control.PlanDocumentCommand(r.Context(), f.plane, phase, normalized)
+		if budgetExpired(err) {
+			return nil, "", 0, err
+		}
 		if err != nil {
 			category, _ := fault.CategoryOf(err)
 			if category == fault.Authorization {
@@ -143,6 +146,9 @@ func resolveOperation(f routeContext, r *http.Request, raw []byte) (any, string,
 		return nil, "", 422, nil
 	}
 	receipt, err := f.plane.ResolveIndeterminateOperation(r.Context(), f.identity, control.ResolutionRequest{OperationID: r.PathValue("operation_id"), Disposition: control.ResolutionDisposition(body.Disposition), IdempotencyKey: r.Header.Get(idempotencyKeyHeader)})
+	if budgetExpired(err) {
+		return nil, "", 0, err
+	}
 	status := 200
 	if err != nil {
 		status = 409

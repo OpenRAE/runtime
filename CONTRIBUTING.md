@@ -8,7 +8,9 @@ Explain the change and its verification.
 
 ## Check a change
 
-Install Go 1.27.5, Git, jq, Bash and Vale 3.15.2.
+Install Git, jq, Bash, curl and Vale 3.15.2.
+The checks use Go 1.27.5. On Linux x86-64, `make tools` installs it in `.tools/go` if `PATH` has another version.
+On other systems, install Go 1.27.5.
 Run these commands from the repository root.
 
 ```sh
