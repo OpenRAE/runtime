@@ -43,6 +43,7 @@ func TestSecurityRefusesAmbiguousHeadersAndOverscopedPrincipals(t *testing.T) {
 	for _, change := range []func(*Security){
 		func(s *Security) { s.IdentityHeader = s.VerifiedHeader }, func(s *Security) { s.VerifiedHeader = "Authorization" },
 		func(s *Security) { s.IdentityHeader = "bad\nheader" }, func(s *Security) { s.MaxRequestBytes = 0 },
+		func(s *Security) { s.MaxRequestBytes = maxRequestBytes + 1 },
 		func(s *Security) { s.BearerTokens = map[string]Principal{" token ": {Identity: "actor"}} },
 		func(s *Security) {
 			s.BearerTokens = map[string]Principal{"token": {Identity: "actor", Roles: []Role{"wrong"}}}

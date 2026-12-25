@@ -106,6 +106,40 @@ func TestHandlerAdmissionOrderNoStoreAndSealedMethodInventory(t *testing.T) {
 	}
 }
 
+func TestHandlerRefusesRequestLimitAboveRouteLimit(t *testing.T) {
+	const maximum = 1_000_000
+	plane := testPlane(t)
+	security := httpapi.DefaultSecurity()
+	security.BearerTokens = map[string]httpapi.Principal{"operator": {Identity: "operator", TargetName: "stub", Roles: []httpapi.Role{httpapi.Operator}}}
+	for _, limit := range []int64{maximum + 1, 3_000_000} {
+		security.MaxRequestBytes = limit
+		if _, err := httpapi.New(plane, httpapi.Options{Security: &security}); err == nil {
+			t.Fatalf("limit %d was admitted", limit)
+		}
+	}
+	security.MaxRequestBytes = maximum
+	handler, err := httpapi.New(plane, httpapi.Options{Security: &security})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := handler.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	plan := `{"operations":[],"realization_authority":[]}`
+	for _, row := range []struct{ size, status int }{{maximum, 200}, {maximum + 1, 413}} {
+		body := strings.Repeat(" ", row.size-len(plan)) + plan
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/operations/provisioning", strings.NewReader(body))
+		request.Header.Set("Authorization", "Bearer operator")
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != row.status {
+			t.Fatalf("size=%d: status=%d body=%s", row.size, response.Code, response.Body.String())
+		}
+	}
+}
+
 func TestHTTPValidationFailureRetainsRedactedAudit(t *testing.T) {
 	ledger := store.NewMemory()
 	fixture, err := openParticipantFixtureWithStore(t.Context(), ledger)

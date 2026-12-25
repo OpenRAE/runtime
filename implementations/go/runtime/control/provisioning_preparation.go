@@ -38,9 +38,7 @@ func (p *runtimeOwner) selectPreparedProvisioning(ctx context.Context, effect *e
 	effect.plan = selection.plan
 	effect.prepared = selection.selection
 	effect.preparationNotices = selection.notices
-	effect.apply = func(ctx context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
-		return preparation.component.Apply(ctx, selection.plan, snapshot)
-	}
+	effect.apply = applyDetached(selection.plan, preparation.component.Apply)
 	return nil
 }
 
@@ -86,7 +84,11 @@ func (p *runtimeOwner) prepareProvisioning(ctx context.Context, preparation prov
 	if err != nil {
 		return preparedProvisioning{}, err
 	}
-	proposal, err := preparation.component.Prepare(ctx, plan, before)
+	var requested binding.ProvisioningPlanV1
+	if encodeErr := encodeTo(plan, &requested); encodeErr != nil {
+		return preparedProvisioning{}, encodeErr
+	}
+	proposal, err := preparation.component.Prepare(ctx, requested, before)
 	if err != nil || !proposal.Success || proposal.RequestDigest != request || proposal.PredecessorDigest != predecessor || !cleanPreparationDiagnostics(proposal.Diagnostics) {
 		return preparedProvisioning{}, invalidCommand()
 	}
@@ -108,7 +110,7 @@ func (p *runtimeOwner) prepareProvisioning(ctx context.Context, preparation prov
 	if profileErr != nil {
 		return preparedProvisioning{}, profileErr
 	}
-	findings, err := preparation.component.Validate(ctx, bound)
+	findings, err := validateDetached(ctx, bound, preparation.component.Validate)
 	if err != nil || !cleanPreparationDiagnostics(findings) {
 		return preparedProvisioning{}, invalidCommand()
 	}
@@ -125,7 +127,7 @@ func validatePreparedProfiles(ctx context.Context, component backend.PreparingPr
 		if !ok || !componentPresent(profiles) || expected == nil || !sameCarrier(profiles.DomainProfileContext(), *expected) {
 			return nil, invalidCommand()
 		}
-		findings, profileErr := profiles.ValidateProfiles(ctx, selected)
+		findings, profileErr := validateDetached(ctx, selected, profiles.ValidateProfiles)
 		if profileErr != nil || !cleanPreparationDiagnostics(findings) {
 			return nil, invalidCommand()
 		}

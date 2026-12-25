@@ -145,13 +145,9 @@ func (p *runtimeOwner) bindEffectOperation(effect *effectRequest, record provide
 		}
 		return p.bindProvisioningEffect(planCommand{refresh: phase.refresh}, plan, effect)
 	case binding.OrchestrationPlanV1:
-		effect.apply = func(ctx context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
-			return p.target.components.Orchestrator.Start(ctx, plan, snapshot)
-		}
+		effect.apply = applyDetached(plan, p.target.components.Orchestrator.Start)
 	case binding.EvaluationPlanV1:
-		effect.apply = func(ctx context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
-			return p.target.components.Evaluator.Start(ctx, plan, snapshot)
-		}
+		effect.apply = applyDetached(plan, p.target.components.Evaluator.Start)
 	default:
 		return invalidCommand()
 	}

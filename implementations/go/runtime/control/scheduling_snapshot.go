@@ -13,7 +13,7 @@ func schedulingSnapshotOwner(field string) string {
 		return "runtime"
 	case "entries", evaluationHistoryKey, evaluationResultsKey, "information_state_history", "joint_action_records", "metadata", orchestrationHistoryKey, orchestrationResultsKey, "participant_behavior_history", "participant_control_history", crossingHistory, "participant_episode_closure_records", "participant_episode_history", "participant_episode_results", propositionTruthResultsKey, "shared_state_history", "shared_state_records", "time_management_contexts":
 		return "mapping"
-	case "realization_envelope", "realization_observations", realizationProvenanceKey:
+	case realizationEnvelopeKey, "realization_observations", realizationProvenanceKey:
 		return "value"
 	default:
 		return ""

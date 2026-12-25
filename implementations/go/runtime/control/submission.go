@@ -156,9 +156,7 @@ func (p *runtimeOwner) bindPlanEffect(command planCommand, effect *effectRequest
 		if !componentPresent(p.target.components.Evaluator) {
 			return invalidCommand()
 		}
-		effect.apply = func(ctx context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
-			return p.target.components.Evaluator.Start(ctx, plan, snapshot)
-		}
+		effect.apply = applyDetached(plan, p.target.components.Evaluator.Start)
 	default:
 		return invalidCommand()
 	}
@@ -175,9 +173,7 @@ func (p *runtimeOwner) bindOrchestrationEffect(plan binding.OrchestrationPlanV1,
 		return err
 	}
 	effect.workflow = program
-	effect.apply = func(ctx context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
-		return p.target.components.Orchestrator.Start(ctx, plan, snapshot)
-	}
+	effect.apply = applyDetached(plan, p.target.components.Orchestrator.Start)
 	return nil
 }
 
@@ -217,10 +213,10 @@ func (p *runtimeOwner) bindProvisioningEffect(command planCommand, plan binding.
 		effect.preparation = &provisioningPreparation{original: command.plan.plan, component: preparer}
 		return nil
 	}
-	effect.validate = func(ctx context.Context) ([]diagnostic.Diagnostic, error) { return component.Validate(ctx, plan) }
-	effect.apply = func(ctx context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
-		return component.Apply(ctx, plan, snapshot)
+	effect.validate = func(ctx context.Context) ([]diagnostic.Diagnostic, error) {
+		return validateDetached(ctx, plan, component.Validate)
 	}
+	effect.apply = applyDetached(plan, component.Apply)
 	return nil
 }
 
@@ -235,9 +231,7 @@ func bindInventoryRefresh(component backend.Provisioner, plan binding.Provisioni
 		return invalidCommand()
 	}
 	effect.checkAdmission = source.admitPredecessor
-	effect.apply = func(ctx context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
-		return reporter.RefreshInventory(ctx, plan, snapshot)
-	}
+	effect.apply = applyDetached(plan, reporter.RefreshInventory)
 	return nil
 }
 

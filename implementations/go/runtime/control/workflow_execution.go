@@ -219,7 +219,7 @@ func (driver *workflowDriver) applyWorkflowInstallation(ctx context.Context, pla
 		if !clock.Read(p.clock).Before(driver.deadline) {
 			return runtimecontract.ApplyResult{}, workflowUnavailable()
 		}
-		return p.target.components.Orchestrator.Start(ctx, plan, snapshot)
+		return applyDetached(plan, p.target.components.Orchestrator.Start)(ctx, snapshot)
 	}}
 	return p.executeClaimedEffect(ctx, driver.state.Snapshot, checkpoint, effect)
 }

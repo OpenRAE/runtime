@@ -1,5 +1,7 @@
 # Runtime
 
+To get started and run a scenario, use [LilRÆ](https://github.com/openrae/lilrae).
+
 This repository contains the Go reference runtime for OpenRÆ scenarios and backends.
 It owns the control plane, HTTP adapter, execution, stores, workers and combined `raes` command.
 [OpenRAE/rae](https://github.com/OpenRAE/rae) owns SDL, the processor, shared contracts, portable backends and `raes-mcp`.
