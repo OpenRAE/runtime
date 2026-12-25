@@ -34,7 +34,7 @@ func RunMaintenance(ctx context.Context, args []string, output, diagnostics io.W
 		return 0
 	}
 	if err := maintain(ctx, request); err != nil {
-		if _, known := fault.CategoryOf(err); !known {
+		if _, known := fault.CategoryOf(err); !known && !errors.Is(err, context.Canceled) {
 			return maintenanceOutputFailure(ctx)
 		}
 		if _, err := fmt.Fprintln(diagnostics, "control-plane-store-"+request.verb+"-failed"); err != nil {
