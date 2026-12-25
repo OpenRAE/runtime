@@ -120,7 +120,7 @@ func phaseRequestDocument(raw []byte, phase control.PlanPhase) ([]byte, int, err
 	if err != nil {
 		return nil, 500, err
 	}
-	if schemas.CheckSchema(string(phase)+"-plan-v1", normalized, requestLimits()) != nil {
+	if schemas.CheckSchema(string(phase)+"-plan-v1", normalized, normalizedLimits()) != nil {
 		return nil, 422, nil //nolint:nilerr // Validation refusal is carried by the fixed HTTP status.
 	}
 	if !compatibleIngress(raw) {
