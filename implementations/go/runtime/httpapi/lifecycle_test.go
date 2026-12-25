@@ -92,8 +92,8 @@ func TestCancelledCallerKeepsCapacityUntilCallbackSettlesAndCloseDrains(t *testi
 	}
 	rejected := httptest.NewRecorder()
 	handler.ServeHTTP(rejected, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/effect", nil))
-	if rejected.Code != 503 || rejected.Header().Get("Retry-After") != "1" {
-		t.Fatalf("capacity reused early: %d", rejected.Code)
+	if rejected.Code != 503 || rejected.Header().Get("Retry-After") != "1" || rejected.Body.String() != `{"detail":"control-plane capacity unavailable"}` {
+		t.Fatalf("capacity reused early: status=%d body=%s", rejected.Code, rejected.Body)
 	}
 	read := httptest.NewRecorder()
 	handler.ServeHTTP(read, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/read", nil))

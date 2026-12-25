@@ -5,6 +5,8 @@ SHELL := /bin/bash
 GO ?= go
 VALE ?= vale
 TOOLS_BIN := $(CURDIR)/.tools/bin
+# make tools installs the reviewed Go here when PATH has a different version.
+export PATH := $(CURDIR)/.tools/go/bin:$(PATH)
 export GOENV := off
 export GOTOOLCHAIN := local
 export GOWORK := off

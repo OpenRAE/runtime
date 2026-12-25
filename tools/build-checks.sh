@@ -26,6 +26,28 @@ check_go_archive() {
     }
 }
 
+# Put a checked Go in this checkout when PATH does not have the reviewed version.
+select_go() {
+  local root=$1 lock=$2 version filename work
+  version=$(jq -er .go.version "$lock") || return 1
+  [[ "$(go env GOVERSION 2>/dev/null)" != "$version" ]] || return 0
+  if [[ "$("$root/.tools/go/bin/go" env GOVERSION 2>/dev/null)" != "$version" ]]; then
+    filename=$(jq -er .go.filename "$lock") || return 1
+    work=$(mktemp -d "$root/.tools/go-install.XXXXXXXX") || return 1
+    if curl --fail --silent --show-error --location --output "$work/go.tar.gz" "https://dl.google.com/go/$filename" &&
+      check_go_archive "$lock" "$work/go.tar.gz" &&
+      tar -xzf "$work/go.tar.gz" -C "$work" &&
+      { [[ ! -e "$root/.tools/go" ]] || mv "$root/.tools/go" "$work/previous"; } &&
+      mv "$work/go" "$root/.tools/go"; then
+      rm -rf -- "$work"
+    else
+      rm -rf -- "$work"
+      return 1
+    fi
+  fi
+  export PATH="$root/.tools/go/bin:$PATH"
+}
+
 locked_build() {
   local source=$1
   shift
@@ -44,10 +66,11 @@ build_checks() {
   local root=$PWD bin="$PWD/.tools/bin" lock="$PWD/implementations/tooling/release/toolchain-lock.json"
   local key record source_dir arch_dir rae_dir gitleaks_dir work
   export GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS=-mod=readonly
+  mkdir -p "$bin"
+  select_go "$root" "$lock"
   [[ "$(go env GOVERSION)" = "$(jq -er .go.version "$lock")" ]] || {
     echo 'Go version differs from the reviewed version.' >&2; return 1;
   }
-  mkdir -p "$bin"
   # Admit every tool before building any tool.
   for key in arch rae gitleaks; do
     record="$root/.tools/$key-module.json"
