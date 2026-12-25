@@ -147,7 +147,7 @@ func (p *runtimeOwner) deliverFreshInject(ctx context.Context, identity Identity
 		return p.delivery.resolver.ResolveDelivery(ctx, spec.fragment, detached, witness, snapshot)
 	})
 	if err != nil {
-		return binding.ParticipantInjectDeliveryReceiptV1{}, fault.New(fault.Conflict, "runtime-inject-delivery-unavailable", nil)
+		return binding.ParticipantInjectDeliveryReceiptV1{}, fault.New(fault.Conflict, "runtime-inject-delivery-unavailable", expiryCause(err))
 	}
 	intent, raw, err := p.admitDeliveryProjection(baseline, application, spec, *correlation, resolved)
 	if err != nil {

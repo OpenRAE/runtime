@@ -61,7 +61,7 @@ func participantRuntimeStatus(err error, invalid int) (int, error) {
 		return http.StatusOK, nil
 	}
 	category, classified := fault.CategoryOf(err)
-	if !classified {
+	if !classified || budgetExpired(err) {
 		return 0, err
 	}
 	switch category {
@@ -196,7 +196,7 @@ func participantControl(f routeContext, r *http.Request, raw []byte) (any, strin
 		return nil, "", http.StatusUnprocessableEntity, nil //nolint:nilerr // The HTTP result carries the body refusal.
 	}
 	receipt, err := f.plane.RecordParticipantControl(r.Context(), f.identity, r.PathValue("participant_address"), intent, nil, r.Header.Get(idempotencyKeyHeader))
-	if category, _ := fault.CategoryOf(err); err != nil && category == fault.Authorization {
+	if category, _ := fault.CategoryOf(err); category == fault.Authorization && !budgetExpired(err) {
 		return routeRefusal{detail: forbiddenDetail, audit: control.AdmissionAudit{Action: "record_participant_control", Identity: f.identity.ActorRef(), Reason: "forbidden-subject"}}, "", 403, nil
 	}
 	status, err := participantRuntimeStatus(err, http.StatusConflict)
@@ -377,7 +377,7 @@ func participantCancellationDispatch(f routeContext, r *http.Request, _ []byte) 
 }
 
 func participantCancellationHTTPStatus(err error) (int, error) {
-	if category, _ := fault.CategoryOf(err); category == fault.Authorization {
+	if category, _ := fault.CategoryOf(err); category == fault.Authorization && !budgetExpired(err) {
 		return http.StatusNotFound, nil
 	}
 	return participantRefusalStatus(err)
@@ -436,6 +436,8 @@ func executionState(f routeContext, r *http.Request, _ []byte) (any, string, int
 	switch category, _ := fault.CategoryOf(err); {
 	case err == nil:
 		return state, strconv.FormatInt(revision, 10), http.StatusOK, nil
+	case budgetExpired(err):
+		return nil, "", 0, err
 	case category == fault.Authorization || category == fault.Operational:
 		status, statusErr := participantRefusalStatus(err)
 		return nil, "", status, statusErr

@@ -48,7 +48,7 @@ func (p *runtimeOwner) participantExecutionState(ctx context.Context, identity I
 	readback, err := boundedCall(ctx, p, execution.Control, p.supervision.Observation, func(ctx context.Context) (binding.ParticipantExecutionServiceStateV1, error) {
 		return component.ExecutionState(ctx, scope, detached)
 	})
-	if category, _ := fault.CategoryOf(err); category == fault.Operational || category == fault.Authorization {
+	if category, _ := fault.CategoryOf(err); category == fault.Operational || category == fault.Authorization || expiryCause(err) != nil {
 		return none, 0, err
 	}
 	if err != nil || !sameCarrier(binding.ParticipantExecutionServiceStateV1(stored), readback) {

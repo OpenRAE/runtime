@@ -18,37 +18,28 @@ import (
 type httpExecutionParticipant struct {
 	backend.ControlledAutonomousParticipantRuntime
 
-	state binding.ParticipantExecutionServiceStateV1
+	state   binding.ParticipantExecutionServiceStateV1
+	stalled bool
 }
 
-func (p *httpExecutionParticipant) ExecutionState(context.Context, string, binding.RuntimeSnapshotV1) (binding.ParticipantExecutionServiceStateV1, error) {
+func (p *httpExecutionParticipant) ExecutionState(ctx context.Context, _ string, _ binding.RuntimeSnapshotV1) (binding.ParticipantExecutionServiceStateV1, error) {
+	if p.stalled {
+		<-ctx.Done()
+		return binding.ParticipantExecutionServiceStateV1{}, ctx.Err()
+	}
 	return p.state, nil
 }
 
 func TestHTTPExecutionStateRetainsExactlyOneAudit(t *testing.T) {
 	const scope = "participant.execution-policy.operator"
 	ctx := t.Context()
-	target, state := httpExecutionTarget(t, scope)
+	target, state := httpExecutionTarget(t, scope, false)
 	ledger := store.NewMemory()
 	plane, err := control.New(target, control.Options{Store: ledger, Clock: participantFixtureClock, Authority: participantFixtureAuthority{}, EnforceFinalSinkFlowControl: new(false)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	cut, err := ledger.LoadSnapshotState(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	services, err := json.Marshal(map[string]binding.ParticipantExecutionServiceStateV1{scope: state})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = json.Unmarshal(services, &cut.Snapshot.ParticipantExecutionServices); err != nil {
-		t.Fatal(err)
-	}
-	cut, err = ledger.SaveSnapshot(ctx, cut.Snapshot, cut.Revision)
-	if err != nil {
-		t.Fatal(err)
-	}
+	saveExecutionState(t, ledger, scope, state)
 	security := httpapi.DefaultSecurity()
 	security.BearerTokens = map[string]httpapi.Principal{"reader": {Identity: "operator", TargetName: "stub", Roles: []httpapi.Role{httpapi.Operator}}}
 	handler, err := httpapi.New(plane, httpapi.Options{Security: &security})
@@ -83,7 +74,7 @@ func TestHTTPExecutionStateRetainsExactlyOneAudit(t *testing.T) {
 }
 
 //nolint:ireturn // Boundary fixture uses the sealed native target.
-func httpExecutionTarget(t *testing.T, scope string) (control.Target, binding.ParticipantExecutionServiceStateV1) {
+func httpExecutionTarget(t *testing.T, scope string, stalled bool) (control.Target, binding.ParticipantExecutionServiceStateV1) {
 	t.Helper()
 	manifest, err := participantFixtureManifest()
 	if err != nil {
@@ -101,7 +92,7 @@ func httpExecutionTarget(t *testing.T, scope string) (control.Target, binding.Pa
 	if err != nil {
 		t.Fatal(err)
 	}
-	component := &httpExecutionParticipant{}
+	component := &httpExecutionParticipant{stalled: stalled}
 	raw, err := os.ReadFile("../../../../.tools/fixtures/contracts/fixtures/participant-runtime/participant-execution-service-state-v1/valid/running-ready.json")
 	if err != nil {
 		t.Fatal(err)

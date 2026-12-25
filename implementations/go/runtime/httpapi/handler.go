@@ -205,14 +205,22 @@ func (s *handlerState) serveRoute(w http.ResponseWriter, r *http.Request, raw []
 	}()
 	select {
 	case response := <-result:
+		if budgetExpired(response.err) {
+			response = routeResponse{status: http.StatusServiceUnavailable, body: routeRefusal{detail: deadlineDetail}}
+		}
 		s.auditResponse(r.Context(), response)
 		s.writeResponse(w, *selected, response)
 	case <-ctx.Done():
-		writeError(w, 503, unavailableDetail)
+		writeError(w, 503, deadlineDetail)
 	case <-r.Context().Done():
 		return
 	}
 }
+
+// budgetExpired reports a call that a runtime time budget ended. A route returns
+// this error unchanged, also when a refusal category wraps it, so serveRoute
+// gives the one deadline response of the reference.
+func budgetExpired(err error) bool { return errors.Is(err, context.DeadlineExceeded) }
 
 func (s *handlerState) admitRequest(w http.ResponseWriter, r *http.Request, selected *route) (Principal, bool) {
 	var principal Principal

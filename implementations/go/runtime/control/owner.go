@@ -491,7 +491,7 @@ func (p *runtimeOwner) readyForRequest(ctx context.Context) error {
 		return err
 	}
 	if err := p.boundedLeaseCheck(ctx); err != nil {
-		return fault.New(fault.Conflict, ownerLeaseLost, nil)
+		return fault.New(fault.Conflict, ownerLeaseLost, expiryCause(err))
 	}
 	return nil
 }
@@ -536,7 +536,7 @@ func (p *runtimeOwner) authorize(ctx context.Context, identity Identity, action 
 		return struct{}{}, p.authority.Authorize(ctx, identity, action, p.targetRef())
 	})
 	if err != nil {
-		return fault.New(fault.Authorization, "runtime-action-forbidden", nil)
+		return fault.New(fault.Authorization, "runtime-action-forbidden", expiryCause(err))
 	}
 	return nil
 }

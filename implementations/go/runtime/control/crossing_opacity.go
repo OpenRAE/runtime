@@ -153,10 +153,12 @@ func (p *runtimeOwner) verifyRetainedCrossingOpacity(ctx context.Context, snapsh
 		return crossingHistoryUnverified()
 	}
 	resolution, err := p.resolveCrossingPolicy(ctx, snapshot, intent)
-	if err != nil {
-		return provider.ErrIdempotencyConflict
+	if err == nil {
+		resolution, err = p.bindCrossingOpacity(ctx, snapshot, participant, resolution)
 	}
-	resolution, err = p.bindCrossingOpacity(ctx, snapshot, participant, resolution)
+	if expiryCause(err) != nil {
+		return err
+	}
 	if err != nil || resolution.OpacityEnforcement == nil {
 		return provider.ErrIdempotencyConflict
 	}

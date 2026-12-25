@@ -21,9 +21,13 @@ type opacityPolicyFixture struct {
 
 	visibility string
 	selected   admission.Fragment
+	failure    error
 }
 
 func (f *opacityPolicyFixture) Resolve(ctx context.Context, intent CrossingIntent, snapshot binding.RuntimeSnapshotV1) (CrossingResolution, error) {
+	if f.failure != nil {
+		return CrossingResolution{}, f.failure
+	}
 	resolution, err := f.serviceCrossingSubjects.Resolve(ctx, intent, snapshot)
 	if f.visibility != "" {
 		resolution.Gates.Visibility = f.visibility
@@ -253,6 +257,16 @@ func checkRetainedOpacityRetry(t *testing.T, owner *runtimeOwner, actor Identity
 	if category, _ := fault.CategoryOf(err); category != fault.Authorization || result.ViewId.Present() {
 		t.Fatalf("unchanged opacity retry did not reuse the refusal: %v", err)
 	}
+	for _, row := range []struct{ failure, want error }{
+		{context.DeadlineExceeded, context.DeadlineExceeded}, {errors.New("policy failure"), provider.ErrIdempotencyConflict},
+	} {
+		resolver.failure = row.failure
+		result, err = owner.DeliverParticipantDirectedView(t.Context(), actor, participant, view, evidence, "opaque-view")
+		if !errors.Is(err, row.want) || result.ViewId.Present() {
+			t.Fatalf("opacity retry with policy failure %v = %v", row.failure, err)
+		}
+	}
+	resolver.failure = nil
 	updated := staleRuntimeOpacitySupport(t, owner, support)
 	changed, _ := updated.Document().(map[string]any)
 	resolver.opacity = []admission.Fragment{support, updated}
