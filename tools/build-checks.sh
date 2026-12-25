@@ -34,7 +34,7 @@ select_go() {
   if [[ "$("$root/.tools/go/bin/go" env GOVERSION 2>/dev/null)" != "$version" ]]; then
     filename=$(jq -er .go.filename "$lock") || return 1
     work=$(mktemp -d "$root/.tools/go-install.XXXXXXXX") || return 1
-    if curl --fail --silent --show-error --location --output "$work/go.tar.gz" "https://dl.google.com/go/$filename" &&
+    if curl --proto "=https" --fail --silent --show-error --location --output "$work/go.tar.gz" "https://dl.google.com/go/$filename" &&
       check_go_archive "$lock" "$work/go.tar.gz" &&
       tar -xzf "$work/go.tar.gz" -C "$work" &&
       { [[ ! -e "$root/.tools/go" ]] || mv "$root/.tools/go" "$work/previous"; } &&
