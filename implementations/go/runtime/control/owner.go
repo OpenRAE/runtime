@@ -491,7 +491,7 @@ func (p *runtimeOwner) readyForRequest(ctx context.Context) error {
 		return err
 	}
 	if err := p.boundedLeaseCheck(ctx); err != nil {
-		return fault.New(fault.Conflict, ownerLeaseLost, nil)
+		return fault.New(fault.Conflict, ownerLeaseLost, expiryCause(err))
 	}
 	return nil
 }

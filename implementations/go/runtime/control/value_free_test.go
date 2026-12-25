@@ -8,6 +8,10 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
+	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/experiment"
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 const backendSecret = "tenant-7 request payload"
@@ -88,6 +92,35 @@ func TestParticipantExecutionStateHidesBackendErrorText(t *testing.T) {
 	requireValueFree(t, err, component.readbackErr, fault.Authorization)
 }
 
+// refusingTransformer answers each action and control transformation with one error.
+type refusingTransformer struct {
+	crossingFixture
+
+	err error
+}
+
+//nolint:ireturn // Implements the runtime transformation interface.
+func (f *refusingTransformer) TransformAction(context.Context, CrossingIntent, admission.Fragment, runtimecontract.ParticipantActionRequest) (runtimecontract.ParticipantActionRequest, error) {
+	return nil, f.err
+}
+
+//nolint:ireturn // Implements the runtime transformation interface.
+func (f *refusingTransformer) TransformControl(context.Context, CrossingIntent, admission.Fragment, admission.Fragment) (admission.Fragment, error) {
+	return nil, f.err
+}
+
+// unleasedTrialStore answers each lease request with one error.
+type unleasedTrialStore struct {
+	*startupStore
+
+	err error
+}
+
+//nolint:ireturn // The store returns the provider-owned lease interface.
+func (s *unleasedTrialStore) Acquire(context.Context, string) (provider.OwnerLease, error) {
+	return nil, s.err
+}
+
 type answeringAuthority struct{ err error }
 
 func (a answeringAuthority) Authorize(context.Context, Identity, string, string) error { return a.err }
@@ -96,22 +129,43 @@ func (a answeringAuthority) Authorize(context.Context, Identity, string, string)
 // stays visible to an adapter while the refusal still fails closed.
 func TestRefusalKeepsOnlyAnExpiredBudgetAsItsCause(t *testing.T) {
 	expired, foreign := fmt.Errorf("%s: %w", backendSecret, context.DeadlineExceeded), errors.New(backendSecret)
-	owner, _ := emptyOwner(t)
-	for name, refuse := range map[string]func(error) error{
-		"authority": func(err error) error {
+	owner, store := emptyOwner(t)
+	control := controlWitnessObject(t, legacyControlIntentFixture(t, owner, proposalKind).Document())
+	mount := func(open func() (provider.AtomicStore, error)) error {
+		host := &trialHost{owner: owner, storeFactory: func(context.Context, string) (provider.AtomicStore, error) { return open() }}
+		_, err := host.mountedRun(t.Context(), experiment.Trial{RunID: "run-a"})
+		return err
+	}
+	for _, row := range []struct {
+		name     string
+		category fault.Category
+		refuse   func(error) error
+	}{
+		{"authority", fault.Authorization, func(err error) error {
 			owner.authority = answeringAuthority{err}
 			_, got := owner.Snapshot(t.Context(), startupIdentity("operator"))
 			return got
-		},
-		"crossing transformation": crossingTransformRefusal,
+		}},
+		{"action transformation", fault.Conflict, func(err error) error {
+			owner.crossing = &refusingTransformer{err: err}
+			_, _, got := owner.transformCrossingAction(t.Context(), CrossingCut{}, nil)
+			return got
+		}},
+		{"control transformation", fault.Conflict, func(err error) error {
+			owner.crossing = &refusingTransformer{err: err}
+			_, got := owner.transformCrossingControl(t.Context(), CrossingCut{}, control)
+			return got
+		}},
+		{"trial store", fault.InvalidInput, func(err error) error {
+			return mount(func() (provider.AtomicStore, error) { return nil, err })
+		}},
+		{"trial lease", fault.Conflict, func(err error) error {
+			return mount(func() (provider.AtomicStore, error) { return &unleasedTrialStore{store, err}, nil })
+		}},
 	} {
-		t.Run(name, func(t *testing.T) {
-			category := fault.Conflict
-			if name == "authority" {
-				category = fault.Authorization
-			}
-			requireValueFree(t, refuse(expired), context.DeadlineExceeded, category)
-			if got := refuse(foreign); !isCategory(got, category) || errors.Unwrap(got) != nil {
+		t.Run(row.name, func(t *testing.T) {
+			requireValueFree(t, row.refuse(expired), context.DeadlineExceeded, row.category)
+			if got := row.refuse(foreign); !isCategory(got, row.category) || errors.Unwrap(got) != nil {
 				t.Fatalf("a foreign refusal kept its cause: %v", got)
 			}
 		})

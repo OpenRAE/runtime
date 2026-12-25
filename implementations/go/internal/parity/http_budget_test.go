@@ -55,6 +55,22 @@ func (a *stalledAuthority) Authorize(ctx context.Context, identity control.Ident
 	return a.participantFixtureAuthority.Authorize(ctx, identity, action, target)
 }
 
+// stalledLease does not confirm its owner until the test releases it.
+type stalledLease struct {
+	stalled atomic.Bool
+	confirm chan struct{}
+}
+
+func (l *stalledLease) AssertOwner() error {
+	if l.stalled.Load() {
+		<-l.confirm
+	}
+	return nil
+}
+
+func (*stalledLease) Closed() bool { return false }
+func (*stalledLease) Close() error { return nil }
+
 func TestHTTPExpiredRuntimeBudgetReturnsTheReferenceDeadlineResponse(t *testing.T) {
 	for _, row := range []struct{ name, stalled, method, path, body string }{
 		{"plain read", "store", "GET", "/operations/none", ""},
@@ -69,6 +85,11 @@ func TestHTTPExpiredRuntimeBudgetReturnsTheReferenceDeadlineResponse(t *testing.
 		{"execution state authority", "authority", "GET", "/participant-executions/" + budgetExecutionScope, ""},
 		{"resolution authority", "authority", "POST", "/operations/none/resolution", `{"disposition":"accept-current-snapshot"}`},
 		{"plan authority", "authority", "POST", "/operations/provisioning", `{"operations":[],"realization_authority":[]}`},
+		{"plain read lease", "lease", "GET", "/operations/none", ""},
+		{"supervision lease", "lease", "GET", "/operations/none/controls/c", ""},
+		{"execution state lease", "lease", "GET", "/participant-executions/" + budgetExecutionScope, ""},
+		{"resolution lease", "lease", "POST", "/operations/none/resolution", `{"disposition":"accept-current-snapshot"}`},
+		{"plan lease", "lease", "POST", "/operations/provisioning", `{"operations":[],"realization_authority":[]}`},
 		{"execution state readback", "readback", "GET", "/participant-executions/" + budgetExecutionScope, ""},
 	} {
 		t.Run(row.name, func(t *testing.T) {
@@ -128,7 +149,13 @@ func requireDeadlineResponse(t *testing.T, handler *httpapi.Handler, method, pat
 func checkExpiredBudget(t *testing.T, stalled, method, path, body string) {
 	t.Helper()
 	ledger, authority := &stalledStore{AtomicStore: store.NewMemory()}, &stalledAuthority{}
-	handler := expiredBudgetHandler(t, ledger, authority)
+	lease := &stalledLease{confirm: make(chan struct{})}
+	handler := expiredBudgetHandler(t, ledger, authority, lease)
+	t.Cleanup(func() {
+		lease.stalled.Store(false)
+		close(lease.confirm)
+	})
+	lease.stalled.Store(stalled == "lease")
 	ledger.stalled.Store(stalled == "store")
 	authority.stalled.Store(stalled == "authority")
 	requireDeadlineResponse(t, handler, method, path, body)
@@ -143,10 +170,10 @@ func checkExpiredBudget(t *testing.T, stalled, method, path, body string) {
 	}
 }
 
-func expiredBudgetHandler(t *testing.T, ledger *stalledStore, authority control.Authority) *httpapi.Handler {
+func expiredBudgetHandler(t *testing.T, ledger *stalledStore, authority control.Authority, lease provider.OwnerLease) *httpapi.Handler {
 	t.Helper()
 	target, state := httpExecutionTarget(t, budgetExecutionScope, true)
-	plane, err := control.New(target, control.Options{Store: ledger, Clock: participantFixtureClock, Authority: authority, EnforceFinalSinkFlowControl: new(false)})
+	plane, err := control.New(target, control.Options{Store: ledger, Lease: lease, Clock: participantFixtureClock, Authority: authority, EnforceFinalSinkFlowControl: new(false)})
 	if err != nil {
 		t.Fatal(err)
 	}
