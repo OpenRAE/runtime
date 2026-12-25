@@ -179,6 +179,11 @@ If you cannot verify it, keep the service unready.
 Follow the steps for an indeterminate result.
 Never infer success from the restored snapshot.
 
+An interrupt or termination signal cancels a check, backup or restore.
+The cancelled command prints its fixed failure code and returns exit status 1.
+A cancelled backup or restore removes its temporary files and keeps the previous destination file.
+A cancelled restore can leave a completed `pre-restore-*.sqlite3` copy.
+
 After publication, start normally with the same explicit scope. Runtime
 admission repeats schema, integrity, codec, lease, and reconciliation checks
 before readiness. Preserve the supplied backup and any pre-restore copy until

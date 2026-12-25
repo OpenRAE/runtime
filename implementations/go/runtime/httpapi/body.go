@@ -13,6 +13,13 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 )
 
+// maxRequestBytes is the default request limit and the largest one that every route can apply.
+const maxRequestBytes = 1_000_000
+
+func requestLimits() ingress.Limits {
+	return ingress.Limits{MaxBytes: maxRequestBytes, MaxDepth: 64}
+}
+
 func decodeBody(raw []byte, body any) bool {
 	if !utf8.Valid(raw) {
 		return false
@@ -39,7 +46,7 @@ func portableBody(raw []byte, contract string, body any) bool {
 	if err != nil {
 		return false
 	}
-	return validator.CheckPortable(contract, normalized, ingress.Limits{MaxBytes: 1_000_000, MaxDepth: 64}) == nil && json.Unmarshal(normalized, body) == nil
+	return validator.CheckPortable(contract, normalized, requestLimits()) == nil && json.Unmarshal(normalized, body) == nil
 }
 func portableCarrier(contract string, value any) bool {
 	raw, err := json.Marshal(value)

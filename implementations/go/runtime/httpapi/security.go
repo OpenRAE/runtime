@@ -13,13 +13,13 @@ import (
 
 // DefaultSecurity denies authentication until the host configures credentials.
 func DefaultSecurity() Security {
-	return Security{RequireVerifiedIdentity: true, VerifiedHeader: "x-raes-client-verified", IdentityHeader: "x-raes-client-identity", MaxRequestBytes: 1_000_000, MaxPendingMutations: 32, MaxPendingRejectionAudits: 8, TrustedIdentities: map[string]Principal{}, BearerTokens: map[string]Principal{}}
+	return Security{RequireVerifiedIdentity: true, VerifiedHeader: "x-raes-client-verified", IdentityHeader: "x-raes-client-identity", MaxRequestBytes: maxRequestBytes, MaxPendingMutations: 32, MaxPendingRejectionAudits: 8, TrustedIdentities: map[string]Principal{}, BearerTokens: map[string]Principal{}}
 }
 
 func invalidConfig() error { return fault.New(fault.InvalidInput, "http-configuration-invalid", nil) }
 
 func freezeSecurity(config Security) (Security, error) {
-	if !headerName(config.VerifiedHeader) || !headerName(config.IdentityHeader) || strings.EqualFold(config.VerifiedHeader, config.IdentityHeader) || strings.EqualFold(config.VerifiedHeader, "Authorization") || strings.EqualFold(config.IdentityHeader, "Authorization") || config.MaxRequestBytes <= 0 || config.MaxPendingMutations <= 0 || config.MaxPendingRejectionAudits <= 0 {
+	if !headerName(config.VerifiedHeader) || !headerName(config.IdentityHeader) || strings.EqualFold(config.VerifiedHeader, config.IdentityHeader) || strings.EqualFold(config.VerifiedHeader, "Authorization") || strings.EqualFold(config.IdentityHeader, "Authorization") || config.MaxRequestBytes <= 0 || config.MaxRequestBytes > maxRequestBytes || config.MaxPendingMutations <= 0 || config.MaxPendingRejectionAudits <= 0 {
 		return Security{}, invalidConfig()
 	}
 	var err error
