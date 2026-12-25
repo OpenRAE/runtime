@@ -493,11 +493,16 @@ func clonePlanWithOpMutation(
 		t.Fatal(err)
 	}
 	rawOps, _ := doc["operations"].([]any)
+	mutated := false
 	for _, item := range rawOps {
 		op, _ := item.(map[string]any)
 		if op["address"] == targetAddress {
 			mutate(op)
+			mutated = true
 		}
+	}
+	if !mutated {
+		t.Fatalf("no plan operation with address %q to mutate", targetAddress)
 	}
 	var out binding.OrchestrationPlanV1
 	if err := encodeTo(doc, &out); err != nil {
