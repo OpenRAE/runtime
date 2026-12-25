@@ -148,7 +148,8 @@ The adapter checks the size of every HTTP request before it routes,
 authenticates, or parses it. The check covers every method and path: the
 public probes, the API description routes, and paths that match no route.
 `Security.MaxRequestBytes` sets the limit. The default is
-1,000,000 bytes.
+1,000,000 bytes, which is also the maximum. `httpapi.New` returns an error for a
+limit that is not from 1 through 1,000,000 bytes.
 
 - **Declared length.** A request gets `400` with `invalid content-length` when
   it has more than one `Content-Length` header or a value that is not plain

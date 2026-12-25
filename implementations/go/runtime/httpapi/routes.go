@@ -117,7 +117,7 @@ func phaseRequestDocument(raw []byte, phase control.PlanPhase) ([]byte, int, err
 	if err != nil {
 		return nil, 500, err
 	}
-	if schemas.CheckSchema(string(phase)+"-plan-v1", normalized, ingress.Limits{MaxBytes: 1_000_000, MaxDepth: 64}) != nil {
+	if schemas.CheckSchema(string(phase)+"-plan-v1", normalized, requestLimits()) != nil {
 		return nil, 422, nil //nolint:nilerr // Validation refusal is carried by the fixed HTTP status.
 	}
 	if !compatibleIngress(raw) {
@@ -127,7 +127,7 @@ func phaseRequestDocument(raw []byte, phase control.PlanPhase) ([]byte, int, err
 }
 
 func compatibleIngress(raw []byte) bool {
-	_, err := ingress.Parse(raw, ingress.Limits{MaxBytes: 1_000_000, MaxDepth: 64}, ingress.Object)
+	_, err := ingress.Parse(raw, requestLimits(), ingress.Object)
 	if err == nil {
 		return true
 	}
