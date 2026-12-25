@@ -8,7 +8,7 @@ Explain the change and its verification.
 
 ## Check a change
 
-Install Git, jq, curl, Bash and Vale 3.15.2.
+Install Go 1.27.5, Git, jq, Bash and Vale 3.15.2.
 Run these commands from the repository root.
 
 ```sh
@@ -18,9 +18,6 @@ make test PACKAGE=./runtime/httpapi TEST='^TestSecurityCopiesAuthorityAndNeverFa
 ```
 
 The first two commands obtain pinned tools and test data.
-The repository uses Go 1.27.5.
-If `go` has a different version, `make tools` installs the reviewed Linux AMD64 archive in `.tools/go`.
-The `make` targets use that copy. Your own Go installation does not change.
 `make fixtures` refreshes the ignored test inputs under `.tools/fixtures`.
 Use explicit test cases locally.
 Use `make build`, `make lint`, `make architecture` and `make docs` for the relevant checks.
