@@ -31,6 +31,7 @@ type Security struct {
 	TrustProxyIdentityHeaders bool
 	VerifiedHeader            string
 	IdentityHeader            string
+	// MaxRequestBytes must be from 1 through 1,000,000.
 	MaxRequestBytes           int64
 	MaxPendingMutations       int
 	MaxPendingRejectionAudits int
