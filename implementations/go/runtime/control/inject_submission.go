@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strconv"
 
@@ -53,7 +54,11 @@ func (p *runtimeOwner) submitInject(ctx context.Context, identity Identity, requ
 	}
 	effect, err := p.buildInjectEffect(ctx, request, candidate, commitment)
 	if err != nil {
-		return p.refusedInjectReceipt(candidate)
+		var unresolved unresolvedInjectBindingError
+		if errors.As(err, &unresolved) {
+			return p.refusedInjectReceipt(candidate, unresolved.binding)
+		}
+		return p.refusedInjectReceipt(candidate, "")
 	}
 	return p.submitProviderEffect(ctx, identity, effect)
 }
@@ -118,6 +123,9 @@ func (p *runtimeOwner) buildInjectEffect(ctx context.Context, request binding.In
 	if err != nil {
 		return effectRequest{}, err
 	}
+	if err := requireInjectPlanTargets(plan.Orchestration(), request); err != nil {
+		return effectRequest{}, err
+	}
 	id, _ := candidate.Receipt().OperationId.Value()
 	proposed, err := boundedCall(ctx, p, execution.Effect, p.supervision.Admission, func(ctx context.Context) (InjectAdmission, error) {
 		var detached binding.InjectTriggerRequestV1
@@ -178,8 +186,7 @@ func (p *runtimeOwner) checkInjectAdmission(request binding.InjectTriggerRequest
 	}
 	purpose, specified := plan.Purpose.Value()
 	augmentation, _ := plan.AugmentationScopeRequired.Value()
-	if (specified && purpose != executionPhase) || declared(plan.MaterializationSource) || augmentation ||
-		!injectPlanSelectsTargets(plan, request) {
+	if (specified && purpose != executionPhase) || declared(plan.MaterializationSource) || augmentation {
 		return invalidCommand()
 	}
 	data := provider.OperationData(candidate)
@@ -212,38 +219,87 @@ func matchesInjectScenario(plan planning.ExecutionPlan, occurrence binding.Injec
 	return err == nil && contract == "instantiated-scenario-v1" && name == view.Name && pin == digest
 }
 
-func injectPlanSelectsTargets(plan binding.OrchestrationPlanV1, request binding.InjectTriggerRequestV1) bool {
+type unresolvedInjectBindingError struct {
+	binding string
+}
+
+func (e unresolvedInjectBindingError) Error() string {
+	return "runtime-inject-binding-unrecorded"
+}
+
+func requireInjectPlanTargets(plan binding.OrchestrationPlanV1, request binding.InjectTriggerRequestV1) error {
+	ok, unresolved := resolveInjectPlanTargets(plan, request)
+	if ok {
+		return nil
+	}
+	if unresolved != "" {
+		return unresolvedInjectBindingError{binding: unresolved}
+	}
+	return invalidCommand()
+}
+
+func resolveInjectPlanTargets(plan binding.OrchestrationPlanV1, request binding.InjectTriggerRequestV1) (bool, string) {
 	inject, _ := request.Inject.Value()
 	refs, _ := request.Bindings.Value()
-	bindings := make(map[string]string, len(refs))
+	wanted := make(map[string]struct{}, len(refs))
+	for _, ref := range refs {
+		address, _ := ref.Binding.Value()
+		wanted[address] = struct{}{}
+	}
+	foundInject, matchedNodes := collectPlanInjectTargets(plan, inject, wanted)
 	for _, ref := range refs {
 		address, _ := ref.Binding.Value()
 		node, _ := ref.Node.Value()
-		bindings[address] = node
+		if recordedNode, ok := matchedNodes[address]; !ok || recordedNode != node {
+			return false, address
+		}
 	}
+	return foundInject, ""
+}
+
+func collectPlanInjectTargets(plan binding.OrchestrationPlanV1, inject string, wanted map[string]struct{}) (bool, map[string]string) {
 	foundInject := false
+	matchedNodes := make(map[string]string, len(wanted))
 	operations, _ := plan.Operations.Value()
 	for _, op := range operations {
 		address, _ := op.Address.Value()
 		kind, _ := op.ResourceType.Value()
 		payload, _ := op.Payload.Value()
-		var spec struct {
-			Source any    `json:"source"`
-			Inject string `json:"inject_address"`
-		}
 		if address == inject {
-			foundInject = kind == "inject" && json.Unmarshal(payload["spec"], &spec) == nil && spec.Source != nil
+			foundInject = planOpHasInjectSource(kind, payload)
 		}
-		if node, selected := bindings[address]; selected {
-			var selectedNode string
-			if kind != "inject-binding" || json.Unmarshal(payload["node_address"], &selectedNode) != nil || selectedNode != node ||
-				json.Unmarshal(payload["spec"], &spec) != nil || spec.Inject != inject {
-				return false
+		if _, selected := wanted[address]; selected {
+			if selectedNode, ok := planOpBindingNode(kind, payload, inject); ok {
+				matchedNodes[address] = selectedNode
 			}
-			delete(bindings, address)
 		}
 	}
-	return foundInject && len(bindings) == 0
+	return foundInject, matchedNodes
+}
+
+func planOpHasInjectSource(kind string, payload map[string]json.RawMessage) bool {
+	if kind != "inject" {
+		return false
+	}
+	var spec struct {
+		Source any `json:"source"`
+	}
+	return json.Unmarshal(payload["spec"], &spec) == nil && spec.Source != nil
+}
+
+func planOpBindingNode(kind string, payload map[string]json.RawMessage, inject string) (string, bool) {
+	if kind != "inject-binding" {
+		return "", false
+	}
+	var selectedNode string
+	var spec struct {
+		Inject string `json:"inject_address"`
+	}
+	if json.Unmarshal(payload["node_address"], &selectedNode) != nil ||
+		json.Unmarshal(payload["spec"], &spec) != nil || spec.Inject != inject {
+		return "", false
+	}
+	return selectedNode, true
 }
 
 func (p *runtimeOwner) revalidateInject(ctx context.Context, occurrence binding.InjectOccurrenceV1, attempt providerAttempt) error {
@@ -276,12 +332,16 @@ func normalizedInjectOccurrence(occurrence binding.InjectOccurrenceV1) (any, err
 	return schemas.Defaulted("inject-occurrence-v1", raw, snapshotLimits())
 }
 
-func (p *runtimeOwner) refusedInjectReceipt(candidate provider.OperationRecord) (binding.OperationReceiptV1, error) {
+func (p *runtimeOwner) refusedInjectReceipt(candidate provider.OperationRecord, unresolvedBinding string) (binding.OperationReceiptV1, error) {
 	receipt := candidate.Receipt()
 	if err := setField(&receipt.Accepted, false); err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	finding := portableDiagnostic{"runtime.inject.admission-refused", runtimeDomain, "/runtime.control-plane.inject",
+	address := "/runtime.control-plane.inject"
+	if unresolvedBinding != "" {
+		address = pointerAddress(unresolvedBinding)
+	}
+	finding := portableDiagnostic{"runtime.inject.admission-refused", runtimeDomain, address,
 		"The authored inject, target, admission or execution contract could not be admitted.", severityError}
 	if err := setField(&receipt.Diagnostics, []portableDiagnostic{finding}); err != nil {
 		return binding.OperationReceiptV1{}, err
