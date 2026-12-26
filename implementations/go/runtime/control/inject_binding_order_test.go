@@ -175,6 +175,27 @@ func assertNoInjectDispatchOrMutation(
 	}
 }
 
+// orderHeadFixture holds a runtime with one admitted inject claim.
+type orderHeadFixture struct {
+	owner              *runtimeOwner
+	store              *startupStore
+	resolver           *releaseResolverFixture
+	operations         *releaseProviderFixture
+	actor              Identity
+	base               binding.InjectTriggerRequestV1
+	firstID            string
+	firstRecordJSON    []byte
+	revisionAfterFirst int64
+}
+
+// orderHeadClaim identifies a later claim and the head that it expects.
+type orderHeadClaim struct {
+	requestKey  string
+	occurrence  string
+	slot        string
+	predecessor string
+}
+
 func TestRuntimeInjectRejectsStaleOrForkedHead(t *testing.T) {
 	owner, store, plan := plannerRuntimeSource(t, releaseFixtureSource)
 	fixture, firstReq := prepareReleaseFixture(t, owner, plan)
@@ -186,40 +207,42 @@ func TestRuntimeInjectRejectsStaleOrForkedHead(t *testing.T) {
 	}
 
 	firstID, firstRecordJSON := admitFirstInjectClaim(t, owner, store, actor, providerFixture, firstReq)
-	revisionAfterFirst := store.snapshot.Revision
+	claims := orderHeadFixture{
+		owner: owner, store: store, resolver: fixture, operations: providerFixture, actor: actor, base: firstReq,
+		firstID: firstID, firstRecordJSON: firstRecordJSON, revisionAfterFirst: store.snapshot.Revision,
+	}
 	headAfterFirst := expectedInjectOrderHead(t, firstReq, 1)
 
 	for _, tc := range []struct {
-		name        string
-		requestKey  string
-		occurrence  string
-		slot        string
-		predecessor string
+		name  string
+		claim orderHeadClaim
 	}{
 		{
-			name:        "unrelated opaque predecessor at next position",
-			requestKey:  "stale-head-request",
-			occurrence:  "stale-head-occurrence",
-			slot:        "notice-slot-stale",
-			predecessor: "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+			name: "unrelated opaque predecessor at next position",
+			claim: orderHeadClaim{
+				requestKey:  "stale-head-request",
+				occurrence:  "stale-head-occurrence",
+				slot:        "notice-slot-stale",
+				predecessor: "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+			},
 		},
 		{
-			name:        "forked claim reusing consumed genesis head",
-			requestKey:  "forked-genesis-request",
-			occurrence:  "forked-genesis-occurrence",
-			slot:        "notice-slot-fork",
-			predecessor: injectOrderGenesis,
+			name: "forked claim reusing consumed genesis head",
+			claim: orderHeadClaim{
+				requestKey:  "forked-genesis-request",
+				occurrence:  "forked-genesis-occurrence",
+				slot:        "notice-slot-fork",
+				predecessor: injectOrderGenesis,
+			},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			assertRejectedOrderHead(t, owner, store, fixture, providerFixture, actor, firstReq,
-				firstID, firstRecordJSON, revisionAfterFirst, tc.requestKey, tc.occurrence, tc.slot, tc.predecessor)
+			claims.assertRejected(t, tc.claim)
 		})
 	}
 
 	t.Run("valid successor succeeds after rejected heads", func(t *testing.T) {
-		assertValidOrderSuccessor(t, owner, store, fixture, providerFixture, actor, firstReq,
-			firstID, firstRecordJSON, headAfterFirst)
+		claims.assertValidSuccessor(t, headAfterFirst)
 	})
 }
 
@@ -246,49 +269,28 @@ func admitFirstInjectClaim(
 	return firstID, append([]byte(nil), store.records[firstID].JSON()...)
 }
 
-func assertRejectedOrderHead(
-	t *testing.T,
-	owner *runtimeOwner,
-	store *startupStore,
-	fixture *releaseResolverFixture,
-	providerFixture *releaseProviderFixture,
-	actor Identity,
-	base binding.InjectTriggerRequestV1,
-	firstID string,
-	firstRecordJSON []byte,
-	revisionAfterFirst int64,
-	requestKey, occurrence, slot, predecessor string,
-) {
+func (f orderHeadFixture) assertRejected(t *testing.T, claim orderHeadClaim) {
 	t.Helper()
-	fixture.cut["order"] = map[string]any{"predecessor": predecessor, "position": 2}
-	req := nextOrderInjectRequest(t, base, requestKey, occurrence, slot, predecessor)
-	_, err := owner.SubmitInject(t.Context(), actor, req)
+	f.resolver.cut["order"] = map[string]any{"predecessor": claim.predecessor, "position": 2}
+	req := nextOrderInjectRequest(t, f.base, claim)
+	_, err := f.owner.SubmitInject(t.Context(), f.actor, req)
 	if !errors.Is(err, provider.ErrConflict) {
 		t.Fatalf("got err=%v, want provider.ErrConflict", err)
 	}
-	if len(store.records) != 1 || !bytes.Equal(store.records[firstID].JSON(), firstRecordJSON) ||
-		store.snapshot.Revision != revisionAfterFirst || providerFixture.starts != 1 {
+	if len(f.store.records) != 1 || !bytes.Equal(f.store.records[f.firstID].JSON(), f.firstRecordJSON) ||
+		f.store.snapshot.Revision != f.revisionAfterFirst || f.operations.starts != 1 {
 		t.Fatalf("rejected head claim altered state or dispatched: records=%d rev=%d starts=%d",
-			len(store.records), store.snapshot.Revision, providerFixture.starts)
+			len(f.store.records), f.store.snapshot.Revision, f.operations.starts)
 	}
 }
 
-func assertValidOrderSuccessor(
-	t *testing.T,
-	owner *runtimeOwner,
-	store *startupStore,
-	fixture *releaseResolverFixture,
-	providerFixture *releaseProviderFixture,
-	actor Identity,
-	base binding.InjectTriggerRequestV1,
-	firstID string,
-	firstRecordJSON []byte,
-	headAfterFirst string,
-) {
+func (f orderHeadFixture) assertValidSuccessor(t *testing.T, headAfterFirst string) {
 	t.Helper()
-	fixture.cut["order"] = map[string]any{"predecessor": headAfterFirst, "position": 2}
-	nextReq := nextOrderInjectRequest(t, base, "valid-second-request", "valid-second-occurrence", "notice-slot-2", headAfterFirst)
-	secondReceipt, err := owner.SubmitInject(t.Context(), actor, nextReq)
+	f.resolver.cut["order"] = map[string]any{"predecessor": headAfterFirst, "position": 2}
+	nextReq := nextOrderInjectRequest(t, f.base, orderHeadClaim{
+		requestKey: "valid-second-request", occurrence: "valid-second-occurrence", slot: "notice-slot-2", predecessor: headAfterFirst,
+	})
+	secondReceipt, err := f.owner.SubmitInject(t.Context(), f.actor, nextReq)
 	if err != nil {
 		t.Fatalf("valid successor failed: %v", err)
 	}
@@ -296,31 +298,27 @@ func assertValidOrderSuccessor(
 		t.Fatalf("valid successor was refused: %+v", secondReceipt)
 	}
 	secondID, _ := secondReceipt.OperationId.Value()
-	if secondID == "" || secondID == firstID || len(store.records) != 2 || providerFixture.starts != 2 {
+	if secondID == "" || secondID == f.firstID || len(f.store.records) != 2 || f.operations.starts != 2 {
 		t.Fatalf("valid successor did not persist and dispatch cleanly: id=%q records=%d starts=%d",
-			secondID, len(store.records), providerFixture.starts)
+			secondID, len(f.store.records), f.operations.starts)
 	}
-	if !bytes.Equal(store.records[firstID].JSON(), firstRecordJSON) {
+	if !bytes.Equal(f.store.records[f.firstID].JSON(), f.firstRecordJSON) {
 		t.Fatal("valid successor altered the first retained record")
 	}
-	state, _ := store.records[secondID].Status().State.Value()
+	state, _ := f.store.records[secondID].Status().State.Value()
 	if state != stateSucceeded {
 		t.Fatalf("valid successor state=%q, want %q", state, stateSucceeded)
 	}
 }
 
-func nextOrderInjectRequest(
-	t *testing.T,
-	base binding.InjectTriggerRequestV1,
-	requestKey, occurrence, slot, predecessor string,
-) binding.InjectTriggerRequestV1 {
+func nextOrderInjectRequest(t *testing.T, base binding.InjectTriggerRequestV1, claim orderHeadClaim) binding.InjectTriggerRequestV1 {
 	t.Helper()
 	return cloneInjectRequest(t, base, func(raw map[string]any) {
-		raw["request_key"] = requestKey
-		raw["occurrence_id"] = occurrence
-		raw["expected_head"] = predecessor
+		raw["request_key"] = claim.requestKey
+		raw["occurrence_id"] = claim.occurrence
+		raw["expected_head"] = claim.predecessor
 		placement, _ := raw["placement"].(map[string]any)
-		placement["slot"] = slot
+		placement["slot"] = claim.slot
 	})
 }
 
