@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-const recordedReleaseVersion = "12.0.0"
+const recordedReleaseVersion = "0.15.0"
 
 // commandRunner invokes the combined binary for recorded backend conformance cases.
 func commandRunner() Runner {

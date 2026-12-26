@@ -14,12 +14,6 @@ func TestRuntimeCommandFailureBoundaries(t *testing.T) {
 	for _, kind := range []string{"profile-root", "profile", "tag", "identity", "policy", "build", "check"} {
 		t.Run(kind, func(t *testing.T) { checkCommandFailure(t, opts, identity, kind) })
 	}
-	if _, err := sourceModuleInfo(nil, []byte("invalid"), nil); failureCode(err) != "runtime-dependency-unlocked" {
-		t.Fatal("wrong module refusal", err)
-	}
-	if _, err := sourceModuleInfo(nil, []byte("go 1.27.5\n"), nil); failureCode(err) != "runtime-dependency-unlocked" {
-		t.Fatal("wrong missing module refusal", err)
-	}
 	if _, err := expectedNames(profile, "invalid"); failureCode(err) != "admission-release-tag-malformed" {
 		t.Fatal("wrong tag refusal", err)
 	}

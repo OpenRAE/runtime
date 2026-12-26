@@ -162,22 +162,6 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertIn("make fuzz-ci", ci)
         self.assertNotIn("if-no-files-found: warn", ci)
 
-    def test_license_release_checks(self):
-        job = self.release_job("ci.yml", "supply-chain")
-        step = job.split("      - name: Check the consumer licenses\n", 1)[1].split("      - name:", 1)[0]
-        self.assertEqual(step, "        run: make licenses\n")
-        self.assertNotIn("continue-on-error", job)
-        for name in ["release-build", "release-admit"]:
-            self.assertIn("&& needs.supply-chain.result == 'success'", self.release_job("ci.yml", name))
-        for status in [0, 1]:
-            with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
-                shutil.copy(ROOT / "Makefile", directory)
-                script = Path(directory) / "tools/build-release.sh"
-                script.parent.mkdir()
-                script.write_text('test "$1 $2" = "licenses --repo-root" || exit 9\nexit ' + str(status) + "\n")
-                result = subprocess.run(["make", "licenses"], cwd=directory, capture_output=True, check=False)
-                self.assertEqual(result.returncode == 0, status == 0, result.stderr)
-
     def test_every_go_install_checks_the_locked_archive(self):
         for name in ["ci.yml", "codeql.yml"]:
             with self.subTest(workflow=name):
@@ -458,6 +442,23 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertIn("build-release.sh predicate", attest)
         self.assertNotRegex(attest, r"build-release.sh (build|check)")
         self.assertNotIn(": write", self.release_job("go-release.yml", "admit"))
+
+    def test_every_release_rebuild_installs_the_pinned_sbom_tools(self):
+        for name in [".github/workflows/release-build.yml", ".github/workflows/go-release.yml",
+                     "implementations/tooling/release/go-release.yml"]:
+            workflow = (ROOT / name).read_text()
+            rebuilds = list(re.finditer(r"build-release\.sh (?:build|check|verify) ", workflow))
+            self.assertTrue(rebuilds)
+            for rebuild in rebuilds:
+                with self.subTest(workflow=name, command=rebuild[0]):
+                    job = re.split(r"\n  [a-z-]+:\n", workflow[:rebuild.start()])[-1]
+                    self.assertIn("bash tools/build-checks.sh --sbom-tools", job)
+
+    def test_release_check_examines_source_licences_and_consumer_use(self):
+        check = self.release_job("release-build.yml", "check")
+        self.assertIn("grant check --config implementations/tooling/release/grant.yaml", check)
+        self.assertIn("bash tools/check-source-licenses.sh", check)
+        self.assertIn("bash tools/check-consumer.sh", check)
 
     def test_release_candidate_guard_checks_the_actual_checkout(self):
         job = self.release_job("release-build.yml", "build")

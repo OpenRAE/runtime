@@ -9,6 +9,7 @@ export GOENV := off
 export GOTOOLCHAIN := local
 export GOWORK := off
 export GOFLAGS := -mod=readonly
+export PATH := $(TOOLS_BIN):$(PATH)
 MODULE_DIRS = $(shell jq -er '.[].dir' .tools/verification-modules.json)
 # Tooling packages can use PACKAGE=./implementations/tooling/go/cmd/releaseevidence.
 TEST_MODULE = $(if $(filter ./implementations/tooling/go/% implementations/tooling/go/%,$(PACKAGE)),implementations/tooling/go,implementations/go)
@@ -55,10 +56,13 @@ policy: architecture
 	git diff --check
 	jq -r '.files[] | "\(.sha256)  \(.destination_path)"' docs/source-manifest.json | sha256sum --check --strict
 
-# Check the grants for the product, the release tools and the repository files.
+# Refuse product dependencies with a licence outside the permitted list.
 .PHONY: licenses
 licenses:
-	bash tools/build-release.sh licenses --repo-root "$(CURDIR)"
+	$(GO) -C implementations/go mod download
+	SYFT_GOLANG_LOCAL_MOD_CACHE_DIR="$$($(GO) env GOMODCACHE)" "$(TOOLS_BIN)/syft" scan dir:implementations/go \
+	  --config implementations/tooling/release/syft.yaml --quiet --output cyclonedx-json=.tools/licenses.cdx.json
+	"$(TOOLS_BIN)/grant" check --config implementations/tooling/release/grant.yaml .tools/licenses.cdx.json
 
 docs:
 	$(VALE) README.md AGENTS.md CONTRIBUTING.md THIRD_PARTY_NOTICES.md .gc/plan-rules.md docs/architecture.md docs/extraction.md \

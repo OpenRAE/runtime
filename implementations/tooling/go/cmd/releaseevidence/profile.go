@@ -29,7 +29,7 @@ func loadProfile(root *os.Root) (releaseProfile, error) {
 		return releaseProfile{}, err
 	}
 	var p releaseProfile
-	if decodeDocument(data, &p) != nil || p.Schema != "raes-go-release-profile/v1" || p.Repository != runtimeRepository || p.ModulePath != "github.com/OpenRAE/runtime/implementations/go" || p.ModuleDir != "implementations/go" || p.TagPrefix != "implementations/go/" || p.Binary != "raes" || len(p.Targets) != 1 || p.Targets[0] != (target{OS: releaseOS, Arch: publicationArch}) || len(p.Producers) == 0 || !validSDL(p.SDL) {
+	if decodeDocument(data, &p) != nil || p.Schema != "raes-go-release-profile/v1" || p.Repository != runtimeRepository || p.ModulePath != "github.com/OpenRAE/runtime/implementations/go" || p.ModuleDir != "implementations/go" || p.TagPrefix != "implementations/go/" || p.Binary != "raes" || len(p.Targets) != 1 || p.Targets[0] != (target{OS: releaseOS, Arch: "amd64"}) || len(p.Producers) == 0 || !validSDL(p.SDL) {
 		return releaseProfile{}, refuse(profileInvalidCode)
 	}
 	seen := map[string]bool{}

@@ -14,12 +14,12 @@ import (
 )
 
 type buildResult struct {
-	subjects  []subject
-	info      *debug.BuildInfo
-	mod, sum  []byte
-	graph     []string
-	toolchain string
-	licenses  licenseReport
+	subjects []subject
+	info     *debug.BuildInfo
+	mod, sum []byte
+	// moduleRoot and binary are the inputs of the two SBOMs.
+	moduleRoot, binary string
+	toolchain          string
 }
 
 type outputDirectory struct {
@@ -100,20 +100,20 @@ func buildRelease(ctx context.Context, opts options, identity releaseIdentity, p
 	if err != nil {
 		return err
 	}
-	if err = writeReleaseEvidence(opts, identity, profile, policy, evidence, result); err != nil {
+	if err = writeReleaseEvidence(ctx, opts, identity, profile, policy, evidence, result); err != nil {
 		return err
 	}
 	ok = true
 	return nil
 }
 
-func writeReleaseEvidence(opts options, identity releaseIdentity, profile releaseProfile, policy map[string]string, evidence *os.Root, result buildResult) error {
+func writeReleaseEvidence(ctx context.Context, opts options, identity releaseIdentity, profile releaseProfile, policy map[string]string, evidence *os.Root, result buildResult) error {
 	index := releaseIndex{Schema: indexSchema, Release: identity, Policy: policy, Subjects: result.subjects}
 	version, err := releaseVersion(identity.Tag, profile)
 	if err != nil {
 		return err
 	}
-	if err = writeSubjectSBOMs(evidence, result, version); err != nil {
+	if err = writeSubjectSBOMs(ctx, opts.repo, evidence, result); err != nil {
 		return err
 	}
 	actions, err := workflowActions(opts.repo)
@@ -124,7 +124,7 @@ func writeReleaseEvidence(opts options, identity releaseIdentity, profile releas
 	if err != nil {
 		return err
 	}
-	inventory := buildInventory{Schema: "raes-go-build-inventory/v1", Release: identity, Policy: policy, Subjects: result.subjects, Smokes: map[string]string{"source-rebuild": passedStatus, "cli-version": passedStatus, "cli-help": passedStatus, "runtime-help": passedStatus, "module-consumer": passedStatus, "store-check": passedStatus}, BuildInputs: map[string]any{"sdl": profile.SDL, "go_version": result.toolchain, "go_toolchain": toolchain, "goos": releaseOS, "goarch": publicationArch, "cgo_enabled": false, "flags": []string{trimPaths, noVCSStamp, "-mod=readonly"}, "ldflags": "-X " + profile.ModulePath + "/runtime/release.version=" + version, "module_locks": map[string]string{"go_mod_sha256": digestBytes(result.mod), "go_sum_sha256": digestBytes(result.sum)}, "actions": actions, "native_inputs": []string{}, licensesKey: result.licenses, "runner": map[string]any{"selected": "ubuntu-24.04", "observed": false}}}
+	inventory := buildInventory{Schema: "raes-go-build-inventory/v1", Release: identity, Policy: policy, Subjects: result.subjects, Smokes: map[string]string{"source-rebuild": passedStatus, "cli-version": passedStatus, "cli-help": passedStatus, "runtime-help": passedStatus}, BuildInputs: map[string]any{"sdl": profile.SDL, "go_version": result.toolchain, "go_toolchain": toolchain, "goos": releaseOS, "goarch": "amd64", "cgo_enabled": false, "flags": []string{"-trimpath", "-buildvcs=false", "-mod=readonly"}, "ldflags": "-X " + profile.ModulePath + "/runtime/release.version=" + version, "module_locks": map[string]string{"go_mod_sha256": digestBytes(result.mod), "go_sum_sha256": digestBytes(result.sum)}, "actions": actions, "native_inputs": []string{}, "runner": map[string]any{"selected": "ubuntu-24.04", "observed": false}}}
 	if checkErr := writeNewJSON(evidence, inventoryFilename, inventory); checkErr != nil {
 		return checkErr
 	}
@@ -149,17 +149,13 @@ func writeReleaseEvidence(opts options, identity releaseIdentity, profile releas
 	return nil
 }
 
-func writeSubjectSBOMs(evidence *os.Root, result buildResult, version string) error {
-	var err error
+func writeSubjectSBOMs(ctx context.Context, repo string, evidence *os.Root, result buildResult) error {
 	for _, record := range result.subjects {
-		info := result.info
+		scheme, target := "file", result.binary
 		if record.Role == sourceRole {
-			info, err = sourceModuleInfo(info, result.mod, result.sum)
-			if err != nil {
-				return err
-			}
+			scheme, target = "dir", result.moduleRoot
 		}
-		data, err := renderSBOM(record, version, info, result.mod, result.sum, result.graph, result.licenses.expressions(record.Role))
+		data, err := scanSBOM(ctx, repo, scheme, target, record)
 		if err != nil {
 			return err
 		}
@@ -244,21 +240,14 @@ func (build *artifactBuild) compile(ctx context.Context) error {
 	if _, checkErr := build.opts.sdlSource.goCommand(ctx, moduleRoot, "mod", "verify"); checkErr != nil {
 		return checkErr
 	}
-	graph, err := build.opts.sdlSource.goCommand(ctx, moduleRoot, "mod", "graph")
-	if err != nil {
-		return err
-	}
-	build.result.graph = strings.Split(strings.TrimSpace(string(graph)), "\n")
-	if build.result.licenses, err = reviewLicenses(ctx, build.opts, build.profile, moduleRoot, build.result.mod); err != nil {
-		return err
-	}
 	binary := filepath.Join(build.workspace, build.profile.Binary)
 	linker := "-X " + build.profile.ModulePath + "/runtime/release.version=" + build.version
-	args := []string{buildOperation, "-mod=readonly", trimPaths, noVCSStamp, "-ldflags", linker, "-o", binary, "./cmd/" + build.profile.Binary}
+	args := []string{buildOperation, "-mod=readonly", "-trimpath", "-buildvcs=false", "-ldflags", linker, "-o", binary, "./cmd/" + build.profile.Binary}
 	if _, checkErr := build.opts.sdlSource.goCommand(ctx, moduleRoot, args...); checkErr != nil {
 		return checkErr
 	}
 	build.binary = binary
+	build.result.moduleRoot, build.result.binary = moduleRoot, binary
 	build.args = args
 	return build.inspect()
 }
@@ -292,7 +281,7 @@ func (build *artifactBuild) inspect() error {
 	if build.result.info.GoVersion != "go"+build.result.toolchain {
 		return refuse(toolchainUnavailableCode)
 	}
-	if _, checkErr := lockedModules(build.result.info, build.result.mod, build.result.sum); checkErr != nil {
+	if checkErr := checkLockedModules(build.result.info, build.result.mod, build.result.sum); checkErr != nil {
 		return checkErr
 	}
 	if checkErr := buildSettings(build.result.info, linuxAMD64Role); checkErr != nil {
@@ -305,7 +294,7 @@ func (build *artifactBuild) packageAndSmoke(ctx context.Context) error {
 	if checkErr := rebuildSource(ctx, build.source, build.workspace, build.profile, build.opts.sdlSource, build.args, build.binary); checkErr != nil {
 		return checkErr
 	}
-	archive, executable, err := packageExecutable(ctx, build.binary, build.sourceRoot, build.profile, build.result.info, build.result.licenses.Modules)
+	archive, executable, err := packageExecutable(ctx, build.binary, build.sourceRoot, build.profile, build.result.info)
 	if err != nil {
 		return err
 	}
@@ -316,13 +305,7 @@ func (build *artifactBuild) packageAndSmoke(ctx context.Context) error {
 	if checkErr := extractArchive(ctx, archive, extracted); checkErr != nil {
 		return checkErr
 	}
-	if checkErr := checkDeliveredNotices(extracted, build.profile, build.result.info, build.result.licenses.Modules); checkErr != nil {
-		return checkErr
-	}
 	if checkErr := smokeCLI(ctx, filepath.Join(extracted, build.profile.Binary), build.version); checkErr != nil {
-		return checkErr
-	}
-	if checkErr := build.checkConsumer(ctx, filepath.Join(extracted, build.profile.Binary)); checkErr != nil {
 		return checkErr
 	}
 	expected := []subject{
@@ -372,25 +355,6 @@ func rebuildSource(ctx context.Context, source []byte, workspace string, profile
 	return nil
 }
 
-func sourceModuleInfo(binary *debug.BuildInfo, modData, sumData []byte) (*debug.BuildInfo, error) {
-	mod, err := modfile.Parse(goModFilename, modData, nil)
-	if err != nil || mod.Module == nil {
-		return nil, refuse("runtime-dependency-unlocked")
-	}
-	sums := map[string]string{}
-	for line := range strings.SplitSeq(string(sumData), "\n") {
-		fields := strings.Fields(line)
-		if len(fields) == 3 {
-			sums[fields[0]+" "+fields[1]] = fields[2]
-		}
-	}
-	info := &debug.BuildInfo{GoVersion: binary.GoVersion, Main: binary.Main}
-	for _, entry := range mod.Require {
-		info.Deps = append(info.Deps, &debug.Module{Path: entry.Mod.Path, Version: entry.Mod.Version, Sum: sums[entry.Mod.Path+" "+entry.Mod.Version]})
-	}
-	return info, nil
-}
-
 func sourceMetadata(root *os.Root, profile releaseProfile) ([]byte, []byte, error) {
 	modData, err := readRegularBytes(root, goModFilename, evidenceLimit)
 	if err != nil {
@@ -416,13 +380,9 @@ func goCommand(ctx context.Context, root string, args ...string) ([]byte, error)
 }
 
 func (source sdlSource) goCommand(ctx context.Context, root string, args ...string) ([]byte, error) {
-	return source.goCommandFor(ctx, root, target{OS: releaseOS, Arch: publicationArch}, args...)
-}
-
-func (source sdlSource) goCommandFor(ctx context.Context, root string, platform target, args ...string) ([]byte, error) {
 	child, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
-	data, err := execute(child, "go", root, args, append(releaseEnvironment(false), "GOOS="+platform.OS, "GOARCH="+platform.Arch, "GOPROXY="+source.Proxy), evidenceLimit)
+	data, err := execute(child, "go", root, args, append(releaseEnvironment(false), "GOOS=linux", "GOARCH=amd64", "GOPROXY="+source.Proxy), evidenceLimit)
 	if err != nil {
 		return nil, refuse("release-build-failed")
 	}

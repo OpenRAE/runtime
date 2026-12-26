@@ -8,7 +8,6 @@ The [bootstrap manifest](docs/source-manifest.json) identifies the earlier confi
 The [module file](implementations/go/go.mod) and [checksums](implementations/go/go.sum) identify Go dependencies.
 Each module keeps its own licence.
 The [module notices](implementations/go/THIRD_PARTY_NOTICES.md) contain the terms that the archives and the Go module need.
-The [grant records](implementations/tooling/release/license-grants.json) identify the terms of each dependency, tool and file group.
 
 ## Runtime verification and release helpers
 
@@ -57,7 +56,6 @@ The other test files provide runtime fixtures and failure checks.
 `source_sbom_test.go` retains SBOM reconciliation cases from the upstream release tests.
 `admission_test.go` and `producers_test.go` retain corresponding admission, verifier and handoff controls.
 These files combine adapted checks with runtime-specific cases; their names do not imply a byte copy.
-`licenses.go`, `license_repository.go`, `consumer.go`, `consumer/main.go.txt` and `licenses_test.go` are local additions.
 `main.go`, `sdl.go`, `revision.go`, `corpus.go`, `sdl_test.go` and `boundaries_test.go`
 provide the runtime split inputs and fixtures.
 `publisher.go` and `publisher_authority_test.go` add separate runtime authorization and command wiring.
@@ -68,7 +66,7 @@ before tag creation, immediately before publication and after publication.
 including one statement with six subjects and refusals for changed subjects.
 `sandbox_build_test.go` uses runtime fixtures and includes the bootstrap script in policy inputs.
 
-The licence list `implementations/tooling/release/blue-oak-v16.json` comes from the [Blue Oak Council](https://blueoakcouncil.org/list).
+The licence names in `implementations/tooling/release/grant.yaml` come from the [Blue Oak Council](https://blueoakcouncil.org/list).
 The publisher declares CC0-1.0 for the same list in the npm package `@blueoak/list`.
 
 Under `implementations/tooling/release/`, `profile.json`, `release-please-config.json`,

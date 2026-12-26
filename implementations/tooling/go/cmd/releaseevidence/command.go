@@ -28,12 +28,9 @@ func runCommandUsing(ctx context.Context, args []string, stdout, stderr io.Write
 	if len(args) > 0 && args[0] == "identity" {
 		return runIdentityUsing(ctx, args, stdout, stderr, source)
 	}
-	if len(args) > 0 && args[0] == licensesOperation {
-		return runLicenses(ctx, args[1:], stdout, stderr, source)
-	}
 	opts, err := parseOptions(args)
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "usage: releaseevidence identity|licenses|build|check|predicate|verify [options]")
+		_, _ = fmt.Fprintln(stderr, "usage: releaseevidence identity|build|check|predicate|verify [options]")
 		return 2
 	}
 	opts.sdlSource = source

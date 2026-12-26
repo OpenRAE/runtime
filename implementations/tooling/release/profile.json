@@ -25,13 +25,13 @@
   ],
   "sdl": {
     "module": "github.com/OpenRAE/rae/implementations/go",
-    "version": "v0.0.0-20261219173708-94bda4061fb7",
-    "revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
-    "sum": "h1:S0uPo0UrcfQastbapUZvxQUDS/tcWSoX5uAq4dQrnR0=",
-    "go_mod_sum": "h1:LodtQNBR03ycYS0j7LzK19zf9jt/k9i5CSejtO5xn4Q=",
-    "corpus_sha256": "f9d9a4e3fdf46a111c9c53c1937a8d4c4926ee821c3d7a0c154d1418bab14825",
+    "version": "v0.0.0-20261225044039-1a39a27cbb1a",
+    "revision": "1a39a27cbb1a4c23e4b1810fdeca27526915a325",
+    "sum": "h1:xoZ0eBzNVyLz4AlBbBvxB7MvxcO1fC6mM1pnH9RvBfw=",
+    "go_mod_sum": "h1:m6AQ9+SxprtXHd6NB4+s62VXlEM0agAOH4db7KinKHg=",
+    "corpus_sha256": "bde29a2a248a6b0edcf0782defeb613f645b654a3c1b0328a61ff7ef746c6774",
     "contract_id": "sdl-authoring-input-v1",
     "schema_path": "schemas/sdl/sdl-authoring-input-v1.json",
-    "schema_sha256": "a5a66b65c9ec158258cf5ca86e2c084febfee60806fc17a0f9b267bde9670928"
+    "schema_sha256": "e0511a1c123eeaee0552913e36ddf64b3e8528b45652a0918d38fe9b16687b5a"
   }
 }

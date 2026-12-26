@@ -40,7 +40,7 @@ func TestRuntimeFixtureCompileOffline(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = evidence.Close() }()
-	if err = writeReleaseEvidence(opts, identity, profile, policy, evidence, build.result); err != nil {
+	if err = writeReleaseEvidence(t.Context(), opts, identity, profile, policy, evidence, build.result); err != nil {
 		t.Fatal(err)
 	}
 	var index releaseIndex
@@ -66,7 +66,7 @@ func packageFixtureBinary(t *testing.T, build artifactBuild) ([]byte, asset) {
 	if err = rebuildSource(t.Context(), build.source, workspace, profile, opts.sdlSource, build.args, build.binary); err != nil {
 		t.Fatal(err)
 	}
-	archive, executable, err := packageExecutable(t.Context(), build.binary, build.sourceRoot, profile, build.result.info, build.result.licenses.Modules)
+	archive, executable, err := packageExecutable(t.Context(), build.binary, build.sourceRoot, profile, build.result.info)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,7 +12,7 @@ import (
 )
 
 func TestNativePackagingRefusesMissingRequiredInputs(t *testing.T) {
-	for _, kind := range []string{"valid", "binary-parent", "binary", "source", "license", "notices", "module-notices", "toolchain"} {
+	for _, kind := range []string{"valid", "binary-parent", "binary", "source", "license", "notices", "toolchain"} {
 		t.Run(kind, func(t *testing.T) {
 			checkPackagingInput(t, kind)
 		})
@@ -27,10 +27,10 @@ func checkPackagingInput(t *testing.T, kind string) {
 	writeFixture(t, binary, []byte("executable"))
 	writeFixture(t, filepath.Join(root, "LICENSE"), []byte("license"))
 	writeFixture(t, filepath.Join(root, "THIRD_PARTY_NOTICES.md"), []byte("notices"))
-	writeFixture(t, filepath.Join(root, p.ModuleDir, noticesFilename), []byte("module notices"))
+	writeFixture(t, filepath.Join(root, p.ModuleDir, "THIRD_PARTY_NOTICES.md"), []byte("module notices"))
 	writeFixture(t, filepath.Join(root, p.ModuleDir, "go.mod"), []byte("module example.org/fixture\ngo 1.27.5\n"))
 	binary, root = removePackagingInput(t, kind, binary, root)
-	data, record, err := packageExecutable(t.Context(), binary, root, p, &debug.BuildInfo{}, nil)
+	data, record, err := packageExecutable(t.Context(), binary, root, p, &debug.BuildInfo{})
 	if kind == "valid" {
 		if err != nil || len(data) == 0 || record.Filename != p.Binary || record.Size != int64(len("executable")) {
 			t.Fatal("valid packaging input refused", err)
@@ -38,11 +38,8 @@ func checkPackagingInput(t *testing.T, kind string) {
 		return
 	}
 	want := pathUnsafeCode
-	switch kind {
-	case "toolchain":
+	if kind == "toolchain" {
 		want = "release-build-failed"
-	case "module-notices":
-		want = licenseNoticeCode
 	}
 	if failureCode(err) != want || len(data) != 0 || record != (asset{}) {
 		t.Fatalf("missing %s accepted: %v", kind, err)
@@ -63,8 +60,6 @@ func removePackagingInput(t *testing.T, kind, binary, root string) (string, stri
 		remove = filepath.Join(root, "LICENSE")
 	case "notices":
 		remove = filepath.Join(root, "THIRD_PARTY_NOTICES.md")
-	case "module-notices":
-		remove = filepath.Join(root, reviewedProfile(t).ModuleDir, noticesFilename)
 	case "toolchain":
 		t.Setenv("PATH", t.TempDir())
 	}

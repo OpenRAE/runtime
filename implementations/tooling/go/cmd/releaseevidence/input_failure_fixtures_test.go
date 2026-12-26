@@ -172,7 +172,7 @@ func TestRuntimeSourceCountFixtures(t *testing.T) {
 }
 
 func TestRuntimeNoticeFailureFixtures(t *testing.T) {
-	if _, err := moduleNotices(filepath.Join(t.TempDir(), "missing"), "fixture"); failureCode(err) != licenseUnavailableCode {
+	if _, err := moduleNotices(filepath.Join(t.TempDir(), "missing"), "fixture", true); failureCode(err) != licenseUnavailableCode {
 		t.Fatal(err)
 	}
 	for _, kind := range []string{"encoding", "total"} {
@@ -183,7 +183,7 @@ func TestRuntimeNoticeFailureFixtures(t *testing.T) {
 				data = bytes.Repeat([]byte("a"), evidenceLimit-10)
 			}
 			writeFixture(t, filepath.Join(dir, "LICENSE"), data)
-			if _, err := moduleNotices(dir, "fixture"); failureCode(err) != licenseUnavailableCode {
+			if _, err := moduleNotices(dir, "fixture", true); failureCode(err) != licenseUnavailableCode {
 				t.Fatal(err)
 			}
 		})

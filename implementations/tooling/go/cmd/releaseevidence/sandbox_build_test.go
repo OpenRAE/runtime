@@ -111,33 +111,6 @@ func main(){if len(os.Args)>1{time.Sleep(time.Hour);return};c:=exec.Command(os.A
 	}
 }
 
-// storeFixture has the part of the public store interface that the release consumer uses.
-const storeFixture = `package store
-import ("context"; "os"; "path/filepath")
-type Ledger struct{ directory string }
-type State struct{ Snapshot string; Revision int64 }
-type Lease struct{}
-func (Lease) Close() error { return nil }
-func NewSQLite(directory string) (*Ledger, error) { return &Ledger{directory}, nil }
-func NewPostgreSQL() {}
-func (l *Ledger) name() string { return filepath.Join(l.directory, "ledger") }
-func (l *Ledger) Acquire(context.Context, string) (Lease, error) { return Lease{}, nil }
-func (l *Ledger) AdmitRuntime(context.Context, string, string) error { return nil }
-func (l *Ledger) Close() error { return nil }
-func (l *Ledger) LoadSnapshotState(context.Context) (State, error) {
- data, err := os.ReadFile(l.name())
- if os.IsNotExist(err) { return State{}, nil }
- return State{Revision: int64(len(data))}, err
-}
-func (l *Ledger) SaveSnapshot(context.Context, string, int64) (State, error) {
- return State{Revision: 8}, os.WriteFile(l.name(), []byte("snapshot"), 0600)
-}
-func Check(directory, target, run string) bool {
- data, err := os.ReadFile(filepath.Join(directory, "ledger"))
- return err == nil && string(data) == "snapshot" && target == "consumer" && run == "run:consumer"
-}
-`
-
 func releaseBuildFixture(t *testing.T) (options, releaseIdentity, releaseProfile, map[string]string) {
 	t.Helper()
 	root, err := filepath.Abs("../../../../..")
@@ -149,13 +122,13 @@ func releaseBuildFixture(t *testing.T) (options, releaseIdentity, releaseProfile
 	profile.SDL = sdl
 	writeFixture(t, filepath.Join(candidate, "LICENSE"), []byte("fixture licence\n"))
 	writeFixture(t, filepath.Join(candidate, "THIRD_PARTY_NOTICES.md"), []byte("fixture notices\n"))
+	writeFixture(t, filepath.Join(candidate, "implementations/go/THIRD_PARTY_NOTICES.md"), []byte("fixture module notices\n"))
 	writeFixture(t, filepath.Join(candidate, "implementations/go/runtime/release/version.go"), []byte("package release\nvar version = \"dev\"\nfunc Version() string { return version }\n"))
 	writeFixture(t, filepath.Join(candidate, "implementations/go/cmd/raes/main.go"), []byte(`package main
 import (
  "fmt"
  "os"
  "github.com/OpenRAE/runtime/implementations/go/runtime/release"
- "github.com/OpenRAE/runtime/implementations/go/runtime/store"
  sdl "github.com/OpenRAE/rae/implementations/go"
 )
 func main() {
@@ -164,19 +137,15 @@ func main() {
  case len(os.Args) == 2 && os.Args[1] == "--version": fmt.Println("raes " + release.Version())
  case len(os.Args) == 2 && os.Args[1] == "--help": fmt.Println("sdl\nprocessor\nconformance\nsemantic\nruntime")
  case len(os.Args) == 3 && os.Args[1] == "runtime" && os.Args[2] == "--help": fmt.Println("store")
- case len(os.Args) == 9 && os.Args[2] == "store" && os.Args[3] == "check" && store.Check(os.Args[4], os.Args[6], os.Args[8]): fmt.Println("control-plane-store-check-succeeded")
  default: os.Exit(2)
  }
 }
 `))
-	writeFixture(t, filepath.Join(candidate, "implementations/go", noticesFilename), []byte("fixture module notices\n"))
-	writeFixture(t, filepath.Join(candidate, "implementations/go/runtime/temporal/temporal.go"), []byte("package temporal\n"))
-	writeFixture(t, filepath.Join(candidate, "implementations/go/runtime/store/store.go"), []byte(storeFixture))
 	gitFixture(t, candidate, "init", "-q")
 	gitFixture(t, candidate, "add", ".")
 	gitFixture(t, candidate, "commit", "-qm", "fixture")
 	trusted := t.TempDir()
-	for _, name := range []string{profilePath, "implementations/tooling/release/toolchain-lock.json", "implementations/tooling/go/go.mod", "implementations/tooling/go/go.sum", "tools/build-release.sh", "tools/build-checks.sh"} {
+	for _, name := range []string{profilePath, "implementations/tooling/release/toolchain-lock.json", "implementations/tooling/release/grant.yaml", "implementations/tooling/release/syft.yaml", "implementations/tooling/go/go.mod", "implementations/tooling/go/go.sum", "tools/build-release.sh", "tools/build-checks.sh"} {
 		contents, readErr := readTestFile(t, root, name)
 		if readErr != nil {
 			t.Fatal(readErr)
@@ -187,7 +156,6 @@ func main() {
 	for _, name := range []string{".github/workflows/ci.yml", ".github/workflows/release-build.yml", nativeWorkflow} {
 		writeFixture(t, filepath.Join(trusted, name), []byte("name: release\non: workflow_call\njobs:\n  build:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@"+strings.Repeat("a", 40)+"\n"))
 	}
-	writeLicenseFixture(t, root, trusted, sdl)
 	profileData, err := json.Marshal(profile)
 	if err != nil {
 		t.Fatal(err)
@@ -333,7 +301,7 @@ func TestRuntimeReleaseWithoutPython(t *testing.T) {
 	// CI runs the real script with its own locked dependencies and an empty cache.
 	opts, identity, profile, policy := releaseBuildFixture(t)
 	bin := t.TempDir()
-	for _, name := range []string{"go", "git", "bash", "dirname", "mktemp", "rm"} {
+	for _, name := range []string{"go", "git", "syft", "bash", "dirname", "mktemp", "rm"} {
 		path, err := lookPathForTest(name)
 		if err != nil {
 			t.Fatal(err)

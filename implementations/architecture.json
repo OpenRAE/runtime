@@ -279,10 +279,6 @@
           "reason": "Check bounded JSON input."
         },
         {
-          "path": "github.com/github/go-spdx/v2",
-          "reason": "Check SPDX licence expressions."
-        },
-        {
           "path": "golang.org/x/mod",
           "reason": "Read module files and check Go versions and sums."
         },

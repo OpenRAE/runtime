@@ -3,7 +3,7 @@ module github.com/OpenRAE/runtime/implementations/go
 go 1.27.5
 
 require (
-	github.com/OpenRAE/rae/implementations/go v0.0.0-20261219173708-94bda4061fb7
+	github.com/OpenRAE/rae/implementations/go v0.0.0-20261225044039-1a39a27cbb1a
 	github.com/google/go-cmp v0.7.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/ncruces/go-sqlite3 v0.39.0
@@ -14,7 +14,6 @@ require (
 )
 
 require (
-	github.com/autonubil/go-wazuh v1.4.0 // indirect
 	github.com/facebookgo/clock v0.0.0-20150410010913-600d898af40a // indirect
 	github.com/goccy/go-yaml v1.19.2 // indirect
 	github.com/gogo/protobuf v1.3.2 // indirect

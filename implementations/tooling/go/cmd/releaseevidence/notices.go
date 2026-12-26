@@ -4,8 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
-	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -18,32 +17,20 @@ import (
 
 func noticeName(name string) bool {
 	upper := strings.ToUpper(name)
-	return strings.HasPrefix(upper, "LICENSE") || strings.HasPrefix(upper, "COPYING") || strings.HasPrefix(upper, "NOTICE") || upper == "COPYRIGHT" || upper == "AUTHORS" || upper == "PATENTS"
+	return !strings.HasSuffix(name, ".go") && (strings.HasPrefix(upper, "LICENSE") || strings.HasPrefix(upper, "COPYING") || strings.HasPrefix(upper, "NOTICE") || upper == "COPYRIGHT" || upper == "AUTHORS" || upper == "PATENTS")
 }
 
-// moduleNotices returns the root notices and the nested notices that the licence check found.
-func moduleNotices(directory, label string, nested ...string) ([]byte, error) {
+// moduleNotices collects the notices of a module. Copied code can have its notices in a nested folder.
+func moduleNotices(directory, label string, nested bool) ([]byte, error) {
 	root, err := openDirectory(directory)
 	if err != nil {
 		return nil, refuse(licenseUnavailableCode)
 	}
 	defer func() { _ = root.Close() }()
-	file, err := root.Open(".")
-	if err != nil {
-		return nil, refuse(licenseUnavailableCode)
-	}
-	defer func() { _ = file.Close() }()
-	entries, err := file.ReadDir(16385)
-	if err != nil && !errors.Is(err, io.EOF) || len(entries) > 16384 {
-		return nil, refuse(licenseUnavailableCode)
-	}
-	names, err := noticeFiles(entries)
+	names, err := noticeFiles(root, nested)
 	if err != nil {
 		return nil, err
 	}
-	names = append(names, nested...)
-	slices.Sort(names)
-	names = slices.Compact(names)
 	var output bytes.Buffer
 	_, _ = output.WriteString("\n\n## " + label + "\n")
 	for _, name := range names {
@@ -61,7 +48,7 @@ func moduleNotices(directory, label string, nested ...string) ([]byte, error) {
 	return output.Bytes(), nil
 }
 
-func compiledNotices(ctx context.Context, moduleRoot string, info *debug.BuildInfo, original []byte, licenses []licenseResult) ([]byte, error) {
+func compiledNotices(ctx context.Context, moduleRoot string, info *debug.BuildInfo, original []byte) ([]byte, error) {
 	data, err := goCommand(ctx, moduleRoot, "env", "-json", "GOROOT", "GOMODCACHE")
 	if err != nil {
 		return nil, err
@@ -73,7 +60,7 @@ func compiledNotices(ctx context.Context, moduleRoot string, info *debug.BuildIn
 	if json.Unmarshal(data, &locations) != nil || !filepath.IsAbs(locations.GoRoot) || !filepath.IsAbs(locations.ModuleCache) {
 		return nil, refuse(licenseUnavailableCode)
 	}
-	standard, err := moduleNotices(locations.GoRoot, "Go standard library "+info.GoVersion)
+	standard, err := moduleNotices(locations.GoRoot, "Go standard library "+info.GoVersion, false)
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +76,7 @@ func compiledNotices(ctx context.Context, moduleRoot string, info *debug.BuildIn
 		if err != nil {
 			return nil, refuse(licenseUnavailableCode)
 		}
-		document, err := moduleNotices(filepath.Join(locations.ModuleCache, modulePath+"@"+version), dependency.Path+"@"+dependency.Version, noticeNames(licenses, dependency.Path)...)
+		document, err := moduleNotices(filepath.Join(locations.ModuleCache, modulePath+"@"+version), dependency.Path+"@"+dependency.Version, true)
 		if err != nil {
 			return nil, err
 		}
@@ -101,72 +88,27 @@ func compiledNotices(ctx context.Context, moduleRoot string, info *debug.BuildIn
 	return output, nil
 }
 
-func noticeFiles(entries []os.DirEntry) ([]string, error) {
+func noticeFiles(root *os.Root, nested bool) ([]string, error) {
 	names := []string{}
 	hasLicense := false
-	for _, entry := range entries {
-		if noticeName(entry.Name()) {
-			names = append(names, entry.Name())
-			upper := strings.ToUpper(entry.Name())
+	err := fs.WalkDir(root.FS(), ".", func(name string, entry fs.DirEntry, err error) error {
+		switch {
+		case err != nil:
+			return err
+		case entry.IsDir() && name != "." && !nested:
+			return fs.SkipDir
+		case !entry.IsDir() && noticeName(entry.Name()):
+			names = append(names, name)
+			upper := strings.ToUpper(name)
 			hasLicense = hasLicense || strings.HasPrefix(upper, "LICENSE") || strings.HasPrefix(upper, "COPYING")
 		}
+		return nil
+	})
+	if err != nil {
+		return nil, refuse(licenseUnavailableCode)
 	}
 	if !hasLicense {
 		return nil, refuse("release-license-missing")
 	}
-	slices.Sort(names)
 	return names, nil
-}
-
-func noticeNames(licenses []licenseResult, module string) []string {
-	names := []string{}
-	for _, result := range licenses {
-		if result.Path == module {
-			for _, notice := range result.Notices {
-				names = append(names, notice.Path)
-			}
-		}
-	}
-	return names
-}
-
-// checkDeliveredNotices reads the extracted archive. It does not use the bytes that packaging made.
-func checkDeliveredNotices(installed string, profile releaseProfile, info *debug.BuildInfo, licenses []licenseResult) error {
-	root, err := openDirectory(installed)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = root.Close() }()
-	want := map[string]bool{profile.Binary: true, licenseName: true, noticesFilename: true}
-	if err = exactDirectory(root, want, archiveInvalidCode); err != nil {
-		return err
-	}
-	delivered, err := readRegularBytes(root, noticesFilename, evidenceLimit)
-	if err != nil {
-		return err
-	}
-	for _, dependency := range info.Deps {
-		index := slices.IndexFunc(licenses, func(result licenseResult) bool { return result.Path == dependency.Path })
-		if index < 0 {
-			return refuseLicense(licenseMissingCode, dependency.Path)
-		}
-		if err = licenses[index].checkDelivered(delivered); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (result licenseResult) checkDelivered(delivered []byte) error {
-	for _, notice := range result.Notices {
-		if notice.text == nil || !bytes.Contains(delivered, notice.text) {
-			return refuseLicense(licenseNoticeCode, result.Path+"/"+notice.Path)
-		}
-	}
-	for _, component := range result.Components {
-		if component.Notice != "" && !hasNoticeSection(delivered, component.Notice) {
-			return refuseLicense(licenseNoticeCode, result.Path+"/"+component.Path)
-		}
-	}
-	return nil
 }

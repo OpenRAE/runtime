@@ -38,6 +38,7 @@ Experiment evidence uses the backend manifest admitted for the run.
 A supplied manifest must have the same content and backend contract.
 SDL revision `94bda4061fb7e426c8e5786a5eea2106626ce449` adds evidence limits
 and collection coverage to the shared public types.
+SDL revision `1a39a27cbb1a4c23e4b1810fdeca27526915a325` adds a guest clock capability to these types.
 The API snapshots include these shared declarations.
 Store transactions and leases protect ownership during recovery.
 The existing Temporal identities bind retries to the recorded execution.
@@ -47,8 +48,7 @@ The split adds no credential, endpoint or execution capability.
 
 ## Release boundary
 
-The [consumer license design](decisions/issue-17-consumer-licenses.md) specifies the proposed grant checks.
-It includes the data flow for the two archives and the Go module.
+The [consumer license design](decisions/issue-17-consumer-licenses.md) specifies the licence checks.
 
 The [release design](decisions/issue-14-runtime-verification-release-design.md) defines the verification and release controls.
 The organization secret `SONAR_TOKEN` is shared with this repository, as with SDL.
@@ -81,18 +81,18 @@ They supply no product code.
 The extracted implementation remains unpublished until [the common launch](https://github.com/OpenRAE/rae/issues/1804).
 
 <!-- go-api implementations/go/internal/parity 19e720924f83880b45d8a7b088a32e72051c8a6347b1d2db748ec4990fbb023f -->
-<!-- go-api implementations/go/runtime/experiment e52f3f4a3250d232fcab34cb16c6324b0329ccc36868312c7a3818b557a73ec1 -->
+<!-- go-api implementations/go/runtime/experiment 4843babc2c2461bab84d03b6081d86f4f9becf5ff9649644fb728ead1507c451 -->
 <!-- go-api implementations/go/runtime/profile 78c674a6abb180d35055d402e38beed3941caef26e521c76f52c3c7471b99e75 -->
 <!-- go-api implementations/go/runtime/execution 35b293422eb24eae0a040aece46f21b3c4180e199bb53370a533765a14175bec -->
 <!-- go-api implementations/go/runtime/provider 89df3e75d42b2977c80a26934ed202c99e1a4e78f20879eb5e0491756f0ff599 -->
-<!-- go-api implementations/go/runtime/result 4b5ab08ad0bbe60c10c8145ff6400cfad06083af7305875102c98e02761d749b -->
-<!-- go-api implementations/go/runtime/control a4c912a855c2e2406bd7e026cc13df18587437faeb89a450bf5b81e51bd5fcd6 -->
+<!-- go-api implementations/go/runtime/result b7e7f29b2c99d80ab1f5bacac85ee07cdef86a356064836feaed488e22d7dde6 -->
+<!-- go-api implementations/go/runtime/control dc06e190b85f57701d9dc2f9b14b8f631d12d3addc5ba1dffcd373b0c3d26016 -->
 <!-- go-api implementations/go/runtime/store 12e78a0fa9c078b4ee24056fd8dcc7d781da077ad9dc44251a23f6eb565da5f1 -->
 <!-- go-api implementations/go/runtime/provider/providertest 2aa48cda3452ad6997bfdbee8d64e66c4f8f9e6cee4254673abf7a842c798e62 -->
 <!-- go-api implementations/go/internal/runtime/delivery 23cdf9f945a537d4823da3a59a7b5358118d9b5136f077f2f032cbd2bf8b622c -->
 <!-- go-api implementations/go/runtime/temporal e085c34b8692b5d1590cd80e46c6f8a7098c0f5c7fb2909a78ad20e48f21e1ed -->
-<!-- go-api implementations/go/runtime/conformance b199de8ca6472c840d72a9c3e842f0d5751c8e0215ca397126aef33a1efb9bd4 -->
-<!-- go-api implementations/go/runtime/httpapi d9102c0a7b22b027a7542c472b9acdb0a7e5ae7f13751fc84e5426a499477530 -->
+<!-- go-api implementations/go/runtime/conformance c7bcb3c6a0b5d191930e999bcea259e3d42643c00cc17e1a4faa4797aa8f2728 -->
+<!-- go-api implementations/go/runtime/httpapi b431dc8f7796116678ca0d83ecc11773ff7fcb87665f51cdc4c85bf79678c517 -->
 <!-- go-api implementations/go/runtime/archive 388b6b8edceb8fc35db2d0187d99f3e3624a1ce0ded37a105ced93664b8b9387 -->
 <!-- go-api implementations/go/runtime/command 81484eb661506211d84ee1c9b2e6857f194b37234e0b7bc54099a060701538d1 -->
 <!-- go-api implementations/go/runtime/release d12cc4cae18475164a4ed8b30c9a5362186adf107958fbd083e16fd6405f9595 -->
@@ -149,10 +149,10 @@ flowchart BT
 | `docs/decisions/adrs/adr-121-go-engineering-standards.md` | `49217f20d43a33c553797580f6cbc16fb4784e4f0ad207507c7f5dafafcaaae1` |
 | `docs/decisions/adrs/adr-122-go-architecture-model.md` | `bb34edd9eb80bb56645ef57f4f48eb3113ac02e95b7af696f32de3bdb8d11fa6` |
 | `docs/decisions/issue-1891-runtime-repository-boundary.md` | `e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406` |
-<!-- go-component runtime 9e9d00ced225c6505e6348a03e90865b326275891228767dd221126a5f6eeed0 -->
-<!-- go-component adapter ccd41715d0ddbe9acbb2f7fcf482910e587b2092ec3d1e195c8bb45ec95db6b6 -->
+<!-- go-component runtime 95550f81214c3f5d778877aa9a45a641bc5d5b313e4267e8c5a7ddd549f1e022 -->
+<!-- go-component adapter bda55eeaf8717c7f92d30fefc9dd71074bd12a2a2d15a94b9d0d3a8b8e94bd7d -->
 <!-- go-component command 66b6d2883ba4425610ffbb4c84b3b0a6ef369b27cf74e3dc08a531fbdc180692 -->
 <!-- go-component parity eae661682be6f23dfcd90df9b7f9b8878c9c7fdd1576123a883ba651dfea5532 -->
-<!-- go-component tooling 6d67e5d1b408fd741e82eb85641769f120f88611fc3264ee04d5bbe12860ce58 -->
+<!-- go-component tooling 3072cd36ad846768293bfe28248464b60cdb66ebae9f00a1182a5a79f8cc5b4e -->
 
 <!-- /go-view -->

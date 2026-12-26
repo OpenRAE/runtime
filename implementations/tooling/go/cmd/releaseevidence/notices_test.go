@@ -14,15 +14,20 @@ func TestNativeNoticesKeepUpstreamLicenseAndNoticeBytes(t *testing.T) {
 	notice := []byte("exact upstream notice\n")
 	writeFixture(t, filepath.Join(dir, "LICENSE"), license)
 	writeFixture(t, filepath.Join(dir, "NOTICE.md"), notice)
-	writeFixture(t, filepath.Join(dir, "source.go"), []byte("excluded source"))
-	data, err := moduleNotices(dir, "example.org/dep@v1.0.0")
+	writeFixture(t, filepath.Join(dir, "license.go"), []byte("excluded source"))
+	nested := []byte("exact nested license\n")
+	if err := os.Mkdir(filepath.Join(dir, "copied"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeFixture(t, filepath.Join(dir, "copied", "LICENSE"), nested)
+	data, err := moduleNotices(dir, "example.org/dep@v1.0.0", true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(data, license) || !bytes.Contains(data, notice) || bytes.Contains(data, []byte("excluded source")) {
+	if !bytes.Contains(data, license) || !bytes.Contains(data, notice) || !bytes.Contains(data, nested) || bytes.Contains(data, []byte("excluded source")) {
 		t.Errorf("notices did not preserve the selected upstream texts")
 	}
-	other, err := moduleNotices(dir, "example.org/dep@v1.0.0")
+	other, err := moduleNotices(dir, "example.org/dep@v1.0.0", true)
 	if err != nil || !bytes.Equal(data, other) {
 		t.Errorf("notices are not deterministic: %v", err)
 	}
@@ -46,7 +51,7 @@ func TestNativeNoticesRefuseMissingLinkedOrOversizedLicense(t *testing.T) {
 			if kind == "missing" {
 				want = "release-license-missing"
 			}
-			if _, err := moduleNotices(dir, "example.org/dep@v1.0.0"); failureCode(err) != want {
+			if _, err := moduleNotices(dir, "example.org/dep@v1.0.0", true); failureCode(err) != want {
 				t.Error("wrong license refusal", err)
 			}
 		})
@@ -63,7 +68,7 @@ func TestRuntimeNoticeBudgetBoundaries(t *testing.T) {
 		dir := t.TempDir()
 		license := bytes.Repeat([]byte("x"), size)
 		writeFixture(t, filepath.Join(dir, "LICENSE"), license)
-		data, err := moduleNotices(dir, label)
+		data, err := moduleNotices(dir, label, true)
 		if size <= maximum {
 			want := append([]byte(header+"\n### LICENSE\n\n"), license...)
 			want = append(want, '\n')

@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/base64"
-	"encoding/json"
 	"io"
 	"os"
 	"path/filepath"
@@ -86,27 +85,13 @@ func TestRuntimeExactTree(t *testing.T) {
 		t.Fatal("unstable archive", e)
 	}
 }
-func TestNativeSBOMReconcilesGoModules(t *testing.T) {
+func TestNativeBuildMatchesTheModuleLock(t *testing.T) {
 	sum := "h1:" + strings.Repeat("A", 43) + "="
 	info := &debug.BuildInfo{GoVersion: "go1.27.5", Path: "github.com/OpenRAE/runtime/implementations/go/cmd/raes", Main: debug.Module{Path: "github.com/OpenRAE/runtime/implementations/go", Version: "(devel)"}, Deps: []*debug.Module{{Path: "example.org/dep", Version: "v1.0.0", Sum: sum}}, Settings: []debug.BuildSetting{{Key: "CGO_ENABLED", Value: "0"}, {Key: "GOOS", Value: "linux"}, {Key: "GOARCH", Value: "amd64"}}}
 	mod := []byte("module github.com/OpenRAE/runtime/implementations/go\ngo 1.27.5\nrequire example.org/dep v1.0.0\n")
 	sums := []byte("example.org/dep v1.0.0 " + sum + "\n")
-	licenses := map[string]string{"example.org/dep": "MIT", standardLibrary: "BSD-3-Clause"}
-	record := subject{Role: "linux-amd64", File: asset{Filename: "raes-0.1.0-linux-amd64.tar.gz", Size: 3, SHA256: strings.Repeat("a", 64)}}
-	data, err := renderSBOM(record, "0.1.0", info, mod, sums, nil, licenses)
-	if err != nil {
+	if err := checkLockedModules(info, mod, sums); err != nil {
 		t.Fatal(err)
-	}
-	var doc map[string]any
-	if checkErr := json.Unmarshal(data, &doc); checkErr != nil {
-		t.Fatal(checkErr)
-	}
-	if got := doc["bomFormat"]; got != "CycloneDX" {
-		t.Errorf("format=%v", got)
-	}
-	second, err := renderSBOM(record, "0.1.0", info, mod, sums, nil, licenses)
-	if err != nil || string(second) != string(data) {
-		t.Errorf("SBOM is not deterministic: %v", err)
 	}
 	for _, tc := range []struct {
 		name, code string
@@ -125,7 +110,10 @@ func TestNativeSBOMReconcilesGoModules(t *testing.T) {
 			copyInfo.Deps = []*debug.Module{&dep}
 			copyInfo.Settings = append([]debug.BuildSetting{}, info.Settings...)
 			tc.change(&copyInfo)
-			_, err := renderSBOM(record, "0.1.0", &copyInfo, mod, sums, nil, licenses)
+			err := buildSettings(&copyInfo, linuxAMD64Role)
+			if err == nil {
+				err = checkLockedModules(&copyInfo, mod, sums)
+			}
 			if got := failureCode(err); got != tc.code {
 				t.Errorf("code=%q; want %q", got, tc.code)
 			}
@@ -133,13 +121,6 @@ func TestNativeSBOMReconcilesGoModules(t *testing.T) {
 	}
 }
 
-func TestNativeSBOMPreservesCompiledDependencyEdges(t *testing.T) {
-	refs := map[string]string{"a": "a@v1", "b": "b@v1"}
-	e := moduleEdges([]string{"a@v1 b@v1", "a@v1 b@v1", "foreign@v1 b@v1"}, refs)
-	if len(e["a"]) != 1 || e["a"][0] != "b@v1" || len(e["b"]) != 0 {
-		t.Fatal(e)
-	}
-}
 func TestNativeVersionTagsAreIndependentOfPython(t *testing.T) {
 	p := reviewedProfile(t)
 	v, e := releaseVersion("implementations/go/v1.2.3", p)

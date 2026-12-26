@@ -257,10 +257,6 @@ func checkStatementFailures(t *testing.T, v map[string]any, id releaseIdentity, 
 	if moduleSum("h1:?") {
 		t.Fatal("invalid base64 accepted")
 	}
-	edges := moduleEdges([]string{"broken", "a@v1 b@v1", "a@v1 b@v1", "a@v1 foreign@v1"}, map[string]string{"a": "A", "b": "B"})
-	if len(edges["a"]) != 1 || edges["a"][0] != "B" || len(edges["b"]) != 0 {
-		t.Fatal(edges)
-	}
 }
 
 func checkZipLimits(t *testing.T) {
@@ -292,7 +288,7 @@ func checkAdmissionInputs(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, e := compiledNotices(ctx, t.TempDir(), &debug.BuildInfo{}, nil, nil); failureCode(e) != "release-build-failed" {
+	if _, e := compiledNotices(ctx, t.TempDir(), &debug.BuildInfo{}, nil); failureCode(e) != "release-build-failed" {
 		t.Fatal(e)
 	}
 	if e := verifyGitZip(filepath.Join(t.TempDir(), "missing"), nil, p.SDL); failureCode(e) != outputUnavailableCode {

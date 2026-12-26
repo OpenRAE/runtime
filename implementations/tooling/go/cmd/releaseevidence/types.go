@@ -1,11 +1,7 @@
 // Package main checks runtime release inputs and evidence.
 package main
 
-import (
-	"strconv"
-
-	"github.com/OpenRAE/rae/implementations/go/base/fault"
-)
+import "github.com/OpenRAE/rae/implementations/go/base/fault"
 
 const (
 	verifyOperation         = "verify"
@@ -24,16 +20,9 @@ const (
 	verifierUnavailableCode = "verifier-unavailable"
 )
 
-// Subject names a reviewed input. It never contains candidate file contents.
-type releaseError struct{ Code, Subject string }
+type releaseError struct{ Code string }
 
-func (e *releaseError) Error() string {
-	message := "release evidence refused [" + e.Code + "]"
-	if e.Subject != "" {
-		message += " " + strconv.Quote(e.Subject)
-	}
-	return message
-}
+func (e *releaseError) Error() string { return "release evidence refused [" + e.Code + "]" }
 func (e *releaseError) Category() fault.Category {
 	if e.Code == verifierUnavailableCode || e.Code == outputUnavailableCode {
 		return fault.Operational
