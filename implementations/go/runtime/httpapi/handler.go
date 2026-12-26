@@ -4,6 +4,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -18,6 +19,11 @@ import (
 	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 	"github.com/OpenRAE/runtime/implementations/go/runtime/profile"
 	"github.com/OpenRAE/runtime/implementations/go/runtime/release"
+)
+
+var (
+	errHandlerClosed = errors.New("control-plane executor unavailable")
+	errLaneFull      = errors.New("control-plane capacity unavailable")
 )
 
 // Options supplies the host's HTTP security and optional P2 profile selection.
@@ -172,8 +178,8 @@ func (s *handlerState) executionRoute(selected route) route {
 }
 
 func (s *handlerState) serveRoute(w http.ResponseWriter, r *http.Request, raw []byte, selected *route, principal Principal) {
-	if !s.acquire(selected.lane) {
-		capacityError(w)
+	if err := s.acquire(selected.lane); err != nil {
+		admissionError(w, err)
 		return
 	}
 	budget := s.owner.Supervision.Execution + s.owner.Supervision.Admission + 4*s.owner.Supervision.Commit
@@ -199,14 +205,22 @@ func (s *handlerState) serveRoute(w http.ResponseWriter, r *http.Request, raw []
 	}()
 	select {
 	case response := <-result:
+		if budgetExpired(response.err) {
+			response = routeResponse{status: http.StatusServiceUnavailable, body: routeRefusal{detail: deadlineDetail}}
+		}
 		s.auditResponse(r.Context(), response)
 		s.writeResponse(w, *selected, response)
 	case <-ctx.Done():
-		writeError(w, 503, unavailableDetail)
+		writeError(w, 503, deadlineDetail)
 	case <-r.Context().Done():
 		return
 	}
 }
+
+// budgetExpired reports a call that a runtime time budget ended. A route returns
+// this error unchanged, also when a refusal category wraps it, so serveRoute
+// gives the one deadline response of the reference.
+func budgetExpired(err error) bool { return errors.Is(err, context.DeadlineExceeded) }
 
 func (s *handlerState) admitRequest(w http.ResponseWriter, r *http.Request, selected *route) (Principal, bool) {
 	var principal Principal
@@ -215,18 +229,21 @@ func (s *handlerState) admitRequest(w http.ResponseWriter, r *http.Request, sele
 		return principal, true
 	}
 	{
-		if !s.acquire(authLane) {
-			capacityError(w)
+		if err := s.acquire(authLane); err != nil {
+			admissionError(w, err)
 			return principal, false
 		}
 		var reason string
 		principal, status, reason = s.security.authenticate(r, s.owner.TargetName, r.Method == http.MethodGet, selected.resolution)
-		s.release(authLane)
+		// Check the owner before release, so Close cannot close the runtime first.
+		var ownerErr error
 		if principal.Identity != "" {
-			if _, err := control.OwnerInfo(s.plane); err != nil {
-				writeError(w, 503, unavailableDetail)
-				return principal, false
-			}
+			_, ownerErr = control.OwnerInfo(s.plane)
+		}
+		s.release(authLane)
+		if ownerErr != nil {
+			writeError(w, 503, unavailableDetail)
+			return principal, false
 		}
 		if status != 200 {
 			detail := forbiddenDetail
@@ -344,22 +361,23 @@ func (s *handlerState) declaredBodyStatus(r *http.Request) int {
 	return 0
 }
 
-func (s *handlerState) acquire(lane string) bool {
+// acquire admits one call to a lane, or returns errHandlerClosed or errLaneFull.
+func (s *handlerState) acquire(lane string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closing || s.closed {
-		return false
+		return errHandlerClosed
 	}
 	select {
 	case s.lanes[lane] <- struct{}{}:
 	default:
-		return false
+		return errLaneFull
 	}
 	if s.active == 0 {
 		s.idle = make(chan struct{})
 	}
 	s.active++
-	return true
+	return nil
 }
 func (s *handlerState) release(lane string) {
 	s.mu.Lock()
@@ -372,7 +390,7 @@ func (s *handlerState) release(lane string) {
 }
 
 func (s *handlerState) audit(ctx context.Context, event control.AdmissionAudit) {
-	if !s.acquire(auditLane) {
+	if s.acquire(auditLane) != nil {
 		slog.WarnContext(ctx, "control-plane rejection audit dropped")
 		return
 	}
@@ -471,9 +489,12 @@ func matchPath(pattern, actual string) (map[string]string, bool) {
 	}
 	return values, true
 }
-func capacityError(w http.ResponseWriter) {
-	w.Header().Set("Retry-After", "1")
-	writeError(w, 503, "control-plane capacity unavailable")
+func admissionError(w http.ResponseWriter, err error) {
+	// A full lane drains, but a closed handler does not open again.
+	if errors.Is(err, errLaneFull) {
+		w.Header().Set("Retry-After", "1")
+	}
+	writeError(w, 503, err.Error())
 }
 func writeError(w http.ResponseWriter, status int, detail string) {
 	writeJSON(w, status, map[string]string{"detail": detail})

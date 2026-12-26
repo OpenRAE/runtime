@@ -104,13 +104,20 @@ func TestHandlerRetainsClosingStateUntilRuntimeCloseSucceeds(t *testing.T) {
 	if err := handler.Close(); err == nil || plane.calls != 1 {
 		t.Fatal("runtime close failure was hidden")
 	}
-	response := httptest.NewRecorder()
-	handler.ServeHTTP(response, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/probe", nil))
-	if response.Code != 503 || response.Header().Get("Retry-After") != "1" {
-		t.Fatalf("closing admission: status=%d headers=%v", response.Code, response.Header())
-	}
+	assertClosedRefusal(t, handler)
+	handler.state.routes[0].public = false
+	assertClosedRefusal(t, handler)
 	if err := handler.Close(); err != nil || plane.calls != 2 {
 		t.Fatalf("close retry: calls=%d error=%v", plane.calls, err)
+	}
+}
+
+func assertClosedRefusal(t *testing.T, handler *Handler) {
+	t.Helper()
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/probe", nil))
+	if response.Code != 503 || len(response.Header().Values("Retry-After")) != 0 || response.Body.String() != `{"detail":"control-plane executor unavailable"}` {
+		t.Fatalf("closed admission: status=%d headers=%v body=%s", response.Code, response.Header(), response.Body)
 	}
 }
 
@@ -201,14 +208,14 @@ func TestAuthenticationCapacityRefusesBeforeCallingTheEndpoint(t *testing.T) {
 	})
 	handler.state.routes[0].public = false
 	handler.state.lanes[authLane] = make(chan struct{}, 1)
-	if !handler.state.acquire(authLane) {
+	if handler.state.acquire(authLane) != nil {
 		t.Fatal("could not occupy authentication admission")
 	}
 	defer handler.state.release(authLane)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/probe", nil))
-	if response.Code != 503 || response.Header().Get("Retry-After") != "1" {
-		t.Fatalf("authentication saturation: status=%d headers=%v", response.Code, response.Header())
+	if response.Code != 503 || response.Header().Get("Retry-After") != "1" || response.Body.String() != `{"detail":"control-plane capacity unavailable"}` {
+		t.Fatalf("authentication saturation: status=%d headers=%v body=%s", response.Code, response.Header(), response.Body)
 	}
 }
 

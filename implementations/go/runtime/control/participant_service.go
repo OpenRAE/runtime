@@ -280,7 +280,7 @@ func (p *runtimeOwner) participantViewEvidence(ctx context.Context, identity Ide
 		return p.crossing.ResolveParticipantViewEvidence(ctx, request)
 	})
 	if err != nil || evidence.AudienceScopeRef != audience.AudienceScopeRef {
-		return CrossingEvidence{}, fault.New(fault.Conflict, "runtime-participant-view-evidence-unavailable", nil)
+		return CrossingEvidence{}, fault.New(fault.Conflict, "runtime-participant-view-evidence-unavailable", expiryCause(err))
 	}
 	return evidence, nil
 }

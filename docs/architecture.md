@@ -7,6 +7,8 @@ The [public API map](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124
 The [bootstrap manifest](source-manifest.json) identifies the original decisions and their source revision.
 Resolve relative links in those decisions at that revision.
 
+The [coordinated profile design](decisions/issue-15-coordinated-profile-design.md) proposes P3. P3 remains unavailable.
+
 ## Execution and trust boundaries
 
 `github.com/OpenRAE/runtime/implementations/go` owns the combined `raes` command.

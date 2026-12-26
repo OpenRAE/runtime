@@ -91,6 +91,9 @@ func planRoute(phase control.PlanPhase) routeFunc {
 		}
 
 		command, err := control.PlanDocumentCommand(r.Context(), f.plane, phase, normalized)
+		if budgetExpired(err) {
+			return nil, "", 0, err
+		}
 		if err != nil {
 			category, _ := fault.CategoryOf(err)
 			if category == fault.Authorization {
@@ -117,7 +120,7 @@ func phaseRequestDocument(raw []byte, phase control.PlanPhase) ([]byte, int, err
 	if err != nil {
 		return nil, 500, err
 	}
-	if schemas.CheckSchema(string(phase)+"-plan-v1", normalized, requestLimits()) != nil {
+	if schemas.CheckSchema(string(phase)+"-plan-v1", normalized, normalizedLimits()) != nil {
 		return nil, 422, nil //nolint:nilerr // Validation refusal is carried by the fixed HTTP status.
 	}
 	if !compatibleIngress(raw) {
@@ -143,6 +146,9 @@ func resolveOperation(f routeContext, r *http.Request, raw []byte) (any, string,
 		return nil, "", 422, nil
 	}
 	receipt, err := f.plane.ResolveIndeterminateOperation(r.Context(), f.identity, control.ResolutionRequest{OperationID: r.PathValue("operation_id"), Disposition: control.ResolutionDisposition(body.Disposition), IdempotencyKey: r.Header.Get(idempotencyKeyHeader)})
+	if budgetExpired(err) {
+		return nil, "", 0, err
+	}
 	status := 200
 	if err != nil {
 		status = 409

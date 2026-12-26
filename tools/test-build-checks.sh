@@ -11,6 +11,8 @@ fi
 source "$root/tools/build-checks.sh"
 declare -F check_tool_module >/dev/null
 declare -F check_go_archive >/dev/null
+mkdir -p "$root/.tools"
+select_go "$root" "$root/implementations/tooling/release/toolchain-lock.json"
 refuse() { if "$@" >"$work/out" 2>&1; then echo 'Expected refusal.' >&2; return 1; fi; }
 test_tool_sum() {
   local lock="$root/implementations/tooling/release/toolchain-lock.json" field
@@ -55,6 +57,36 @@ WRAPPER
   refuse check_go_archive "$work/bad-lock.json" "$work/go.tar.gz"
   jq '.go.sha256=("0"*64)' "$work/lock.json" > "$work/bad-lock.json"
   refuse check_go_archive "$work/bad-lock.json" "$work/go.tar.gz"
+}
+test_go_selection() {
+  # A different Go on PATH selects a checked copy in the checkout.
+  local checkout="$work/checkout" lock="$work/go-lock.json" good="$work/good.tar.gz"
+  mkdir -p "$checkout/.tools" "$work/archive/go/bin" "$work/old"
+  printf '#!/bin/bash\necho go1.27.5\n' > "$work/archive/go/bin/go"
+  printf '#!/bin/bash\necho go1.26.12\n' > "$work/old/go"
+  cat > "$work/old/curl" <<'DOWNLOAD'
+#!/bin/bash
+echo download >> "$DOWNLOADS"
+cp "$ARCHIVE" "${@: -2:1}"
+DOWNLOAD
+  chmod +x "$work/archive/go/bin/go" "$work/old/go" "$work/old/curl"
+  tar -czf "$good" -C "$work/archive" go
+  jq -n --arg sum "$(sha256sum "$good" | cut -d' ' -f1)" --argjson size "$(stat -c %s "$good")" \
+    '{go:{version:"go1.27.5",filename:"go.tar.gz",size:$size,sha256:$sum}}' > "$lock"
+  export DOWNLOADS="$work/downloads" ARCHIVE="$work/bad.tar.gz"
+  printf changed > "$ARCHIVE"
+  select_from_old() (
+    PATH="$work/old:$PATH"
+    select_go "$checkout" "$lock" && command -v go
+  )
+  refuse select_from_old
+  grep -q 'Go archive admission failed.' "$work/out"
+  [[ ! -e "$checkout/.tools/go" ]]
+  ARCHIVE=$good
+  [[ "$(select_from_old)" = "$checkout/.tools/go/bin/go" ]]
+  # The next selection uses the installed copy without a download.
+  [[ "$(select_from_old)" = "$checkout/.tools/go/bin/go" ]]
+  [[ "$(wc -l < "$DOWNLOADS")" = "2" ]]
 }
 test_locked_build() {
   # A local replacement must stop before a tool can be built.

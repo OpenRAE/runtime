@@ -18,6 +18,7 @@ const (
 	validationDetail      = "request validation failed"
 	internalErrorDetail   = "internal server error"
 	unavailableDetail     = "control-plane unavailable"
+	deadlineDetail        = "control-plane call deadline exceeded"
 	validationAuditAction = "http-request-validation-failed"
 	validationAuditReason = "request-validation-failed"
 )

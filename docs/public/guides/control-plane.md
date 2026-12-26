@@ -186,6 +186,13 @@ Your Go HTTP server and proxy own the rest of this boundary:
 - After a rejection, the adapter stops reading the body. The server decides
   whether to read and discard the rest or to close the connection.
 
+## Expired time budgets
+
+A runtime time budget can expire while a request waits for the store or the
+authority. The adapter then returns `503` with
+`control-plane call deadline exceeded`. This response does not show whether the
+operation had an effect.
+
 ## Deploy the adapter
 
 - Serve P2 on an administration or service network. Participants must not

@@ -67,7 +67,8 @@ licenses:
 docs:
 	$(VALE) README.md AGENTS.md CONTRIBUTING.md THIRD_PARTY_NOTICES.md .gc/plan-rules.md docs/architecture.md docs/extraction.md \
 	  docs/public/guides/*.md docs/public/api/*.md docs/explain/sdl/*.md docs/migration/*.md \
-	  docs/explain/reference/go-release.md implementations/tooling/release/README.md docs/explain/reference/consumer-licenses.md docs/decisions/issue-14-*.md docs/decisions/issue-17-*.md
+	  docs/explain/reference/go-release.md implementations/tooling/release/README.md docs/explain/reference/consumer-licenses.md docs/decisions/issue-14-*.md \
+	  docs/decisions/issue-15-*.md docs/decisions/issue-17-*.md docs/decisions/adrs/adr-125-*.md
 
 check: module-inventory build lint policy docs
 	@for module in $(MODULE_DIRS); do mkdir -p ".tools/reports/$$module"; $(GO) -C "$$module" mod verify 2>&1 | tee ".tools/reports/$$module/verify.txt"; done

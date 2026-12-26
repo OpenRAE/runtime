@@ -96,7 +96,7 @@ func (p *runtimeOwner) resolveCrossingPolicy(ctx context.Context, snapshot bindi
 		return p.crossing.Resolve(ctx, copyCrossingIntent(intent), detached)
 	})
 	if err != nil || admission.CheckFragment(resolution.Policy, admission.CrossingPolicy) != nil || !validReference(resolution.ReasonCode) {
-		return CrossingResolution{}, fault.New(fault.Conflict, crossingPolicyUnavailable, nil)
+		return CrossingResolution{}, fault.New(fault.Conflict, crossingPolicyUnavailable, expiryCause(err))
 	}
 	return resolution, nil
 }

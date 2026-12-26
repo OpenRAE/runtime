@@ -31,7 +31,7 @@ func supervisionResult(body any, err error) (any, string, int, error) {
 	status := 200
 	if err != nil {
 		category, known := fault.CategoryOf(err)
-		if !known {
+		if !known || budgetExpired(err) {
 			return nil, "", 500, err
 		}
 		status = 409

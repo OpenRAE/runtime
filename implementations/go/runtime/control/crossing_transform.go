@@ -163,7 +163,7 @@ func (p *runtimeOwner) transformCrossingAction(ctx context.Context, cut Crossing
 	})
 	input, inputErr := runtimecontract.ParticipantActionInputFor(governed)
 	if err != nil || inputErr != nil || input.ParticipantAddress != cut.Intent.ParticipantAddress || len(p.actionAuthority(input)) == 0 {
-		return nil, nil, crossingTransformUnavailable()
+		return nil, nil, crossingTransformRefusal(err)
 	}
 	_, arguments, apply, err := p.participantAction(governed)
 	if err != nil {
@@ -195,7 +195,7 @@ func (p *runtimeOwner) transformCrossingControl(ctx context.Context, cut Crossin
 		return transformer.TransformControl(ctx, copyCrossingIntent(cut.Intent), cut.GovernedSubject, incumbent)
 	})
 	if err != nil || admission.CheckFragment(governed, admission.ParticipantControlIntent) != nil {
-		return nil, crossingTransformUnavailable()
+		return nil, crossingTransformRefusal(err)
 	}
 	doc, _ := governed.Document().(map[string]any)
 	for _, key := range []string{keyEpisodeID, keyKind, keyDeclarationRef, keyControlApplication} {
@@ -211,8 +211,10 @@ func (p *runtimeOwner) transformCrossingControl(ctx context.Context, cut Crossin
 	return doc, nil
 }
 
-func crossingTransformUnavailable() error {
-	return fault.New(fault.Conflict, "runtime-crossing-transformation-unavailable", nil)
+func crossingTransformUnavailable() error { return crossingTransformRefusal(nil) }
+
+func crossingTransformRefusal(err error) error {
+	return fault.New(fault.Conflict, "runtime-crossing-transformation-unavailable", expiryCause(err))
 }
 
 func (p *runtimeOwner) transformCrossingView(ctx context.Context, cut CrossingCut, view participantProjection) (participantProjection, error) {
@@ -228,7 +230,7 @@ func (p *runtimeOwner) transformCrossingView(ctx context.Context, cut CrossingCu
 		return transformer.TransformView(ctx, copyCrossingIntent(cut.Intent), cut.GovernedSubject, incumbent)
 	})
 	if err != nil {
-		return participantProjection{}, crossingTransformUnavailable()
+		return participantProjection{}, crossingTransformRefusal(err)
 	}
 	carrier, err := governed.single(view.Contract)
 	if err != nil {

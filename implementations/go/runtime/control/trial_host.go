@@ -84,7 +84,7 @@ func (h *trialHost) mountedRun(ctx context.Context, input experiment.Trial) (*ru
 		return h.storeFactory(context.WithValue(ctx, extensionContextKey{}, true), input.RunID)
 	})
 	if err != nil || !componentPresent(store) {
-		return nil, invalidCommand()
+		return nil, fault.New(fault.InvalidInput, "runtime-command-invalid", expiryCause(err))
 	}
 	options := Options{RunScope: scope, Store: store, Profile: root.operatingProfile, Evidence: root.evidence,
 		RequiredOperationGuarantees: slices.Clone(root.guarantees), Authority: root.authority, Clock: root.clock, Supervision: root.supervision}
@@ -97,7 +97,7 @@ func (h *trialHost) mountedRun(ctx context.Context, input experiment.Trial) (*ru
 			return leases.Acquire(ctx, root.targetRef())
 		})
 		if err != nil || !componentPresent(options.Lease) {
-			return nil, fault.New(fault.Conflict, "runtime-trial-store-needs-lease", nil)
+			return nil, fault.New(fault.Conflict, "runtime-trial-store-needs-lease", expiryCause(err))
 		}
 	}
 	child, err = root.mountScopedRun(ctx, options)
