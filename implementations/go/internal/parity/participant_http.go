@@ -82,34 +82,17 @@ var participantFixtureEnvelope = sync.OnceValues(func() (binding.RealizationEnve
 
 // participantFixtureComponents builds one set of reference backend components.
 func participantFixtureComponents() (binding.BackendManifestV2, control.Components, error) {
-	manifest, err := participantFixtureManifest()
-	if err != nil {
-		return manifest, control.Components{}, err
-	}
-	envelope, err := participantFixtureEnvelope()
-	if err != nil {
-		return manifest, control.Components{}, err
-	}
+	manifest, manifestErr := participantFixtureManifest()
+	envelope, envelopeErr := participantFixtureEnvelope()
 	config := stub.Configuration{Clock: participantFixtureClock, Envelope: &envelope}
-	provisioner, err := stub.NewProvisionerWithConfiguration(config)
-	if err != nil {
-		return manifest, control.Components{}, err
-	}
-	orchestrator, err := stub.NewOrchestratorWithConfiguration(config)
-	if err != nil {
-		return manifest, control.Components{}, err
-	}
-	evaluator, err := stub.NewEvaluatorWithConfiguration(config)
-	if err != nil {
-		return manifest, control.Components{}, err
-	}
-	participant, err := stub.NewParticipantRuntimeWithConfiguration(config)
-	if err != nil {
-		return manifest, control.Components{}, err
-	}
-	return manifest, control.Components{
+	provisioner, provisionerErr := stub.NewProvisionerWithConfiguration(config)
+	orchestrator, orchestratorErr := stub.NewOrchestratorWithConfiguration(config)
+	evaluator, evaluatorErr := stub.NewEvaluatorWithConfiguration(config)
+	participant, participantErr := stub.NewParticipantRuntimeWithConfiguration(config)
+	components := control.Components{
 		Provisioner: provisioner, Orchestrator: orchestrator, Evaluator: evaluator, Participant: participant,
-	}, nil
+	}
+	return manifest, components, errors.Join(manifestErr, envelopeErr, provisionerErr, orchestratorErr, evaluatorErr, participantErr)
 }
 
 func openParticipantFixture(ctx context.Context) (participantHTTPFixture, error) {
