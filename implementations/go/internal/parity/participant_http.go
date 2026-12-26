@@ -80,6 +80,38 @@ var participantFixtureEnvelope = sync.OnceValues(func() (binding.RealizationEnve
 	return envelope, err
 })
 
+// participantFixtureComponents builds one set of reference backend components.
+func participantFixtureComponents() (binding.BackendManifestV2, control.Components, error) {
+	manifest, err := participantFixtureManifest()
+	if err != nil {
+		return manifest, control.Components{}, err
+	}
+	envelope, err := participantFixtureEnvelope()
+	if err != nil {
+		return manifest, control.Components{}, err
+	}
+	config := stub.Configuration{Clock: participantFixtureClock, Envelope: &envelope}
+	provisioner, err := stub.NewProvisionerWithConfiguration(config)
+	if err != nil {
+		return manifest, control.Components{}, err
+	}
+	orchestrator, err := stub.NewOrchestratorWithConfiguration(config)
+	if err != nil {
+		return manifest, control.Components{}, err
+	}
+	evaluator, err := stub.NewEvaluatorWithConfiguration(config)
+	if err != nil {
+		return manifest, control.Components{}, err
+	}
+	participant, err := stub.NewParticipantRuntimeWithConfiguration(config)
+	if err != nil {
+		return manifest, control.Components{}, err
+	}
+	return manifest, control.Components{
+		Provisioner: provisioner, Orchestrator: orchestrator, Evaluator: evaluator, Participant: participant,
+	}, nil
+}
+
 func openParticipantFixture(ctx context.Context) (participantHTTPFixture, error) {
 	return openParticipantFixtureWithStore(ctx, store.NewMemory())
 }
@@ -92,34 +124,11 @@ func openParticipantFixtureWithCrossing(ctx context.Context, ledger provider.Ato
 	if err := ctx.Err(); err != nil {
 		return participantHTTPFixture{}, err
 	}
-	manifest, err := participantFixtureManifest()
+	manifest, components, err := participantFixtureComponents()
 	if err != nil {
 		return participantHTTPFixture{}, err
 	}
-	envelope, err := participantFixtureEnvelope()
-	if err != nil {
-		return participantHTTPFixture{}, err
-	}
-	config := stub.Configuration{Clock: participantFixtureClock, Envelope: &envelope}
-	provisioner, err := stub.NewProvisionerWithConfiguration(config)
-	if err != nil {
-		return participantHTTPFixture{}, err
-	}
-	orchestrator, err := stub.NewOrchestratorWithConfiguration(config)
-	if err != nil {
-		return participantHTTPFixture{}, err
-	}
-	evaluator, err := stub.NewEvaluatorWithConfiguration(config)
-	if err != nil {
-		return participantHTTPFixture{}, err
-	}
-	participant, err := stub.NewParticipantRuntimeWithConfiguration(config)
-	if err != nil {
-		return participantHTTPFixture{}, err
-	}
-	target, err := control.NewTarget(manifest, control.Components{
-		Provisioner: provisioner, Orchestrator: orchestrator, Evaluator: evaluator, Participant: participant,
-	})
+	target, err := control.NewTarget(manifest, components)
 	if err != nil {
 		return participantHTTPFixture{}, err
 	}
