@@ -66,7 +66,7 @@ func (l *localOwner) open(ctx context.Context) (storage, error) {
 		}
 	}
 	l.dbID = info
-	if sidecarErr := preparePrivateSidecars(l.root, databaseName); sidecarErr != nil {
+	if sidecarErr := preparePrivateSidecars(l.root); sidecarErr != nil {
 		return nil, sidecarErr
 	}
 	connection, err := openSQLite(ctx, filepath.Join(l.path, databaseName), "rw")

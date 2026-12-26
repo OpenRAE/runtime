@@ -45,4 +45,4 @@ CGO_ENABLED=0 go build -o consumer .
 # The program has no network and no host files.
 bwrap --unshare-all --die-with-parent --clearenv --cap-drop ALL \
   --ro-bind "$work/consumer/consumer" /consumer --bind "$work/state" /state --tmpfs /tmp --proc /proc --dev /dev /consumer
-test -n "$(ls "$work/state")"
+[[ -n "$(ls "$work/state")" ]]

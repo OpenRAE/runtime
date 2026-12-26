@@ -67,7 +67,7 @@ func TestSQLiteSidecarsArePrivateAtOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = root.Close() }()
-	if err = preparePrivateSidecars(root, databaseName); err != nil {
+	if err = preparePrivateSidecars(root); err != nil {
 		t.Fatal(err)
 	}
 	conn := rawSQLite(t, filepath.Join(dir, databaseName))
@@ -80,6 +80,40 @@ func TestSQLiteSidecarsArePrivateAtOpen(t *testing.T) {
 		if statErr != nil || info.Mode().Perm() != privateFile {
 			t.Errorf("%s = %v, %v", suffix, info, statErr)
 		}
+	}
+}
+
+func TestSQLiteSidecarPreparationRefusals(t *testing.T) {
+	outside := filepath.Join(t.TempDir(), "outside")
+	for kind, test := range map[string]struct {
+		prepare func(path string) error
+		want    error
+	}{
+		"missing database": {func(string) error { return nil }, errUnavailableStore},
+		"directory":        {func(path string) error { return os.Mkdir(path, privateDirectory) }, errUnavailableStore},
+		"short file":       {func(path string) error { return os.WriteFile(path, []byte("short"), privateFile) }, nil},
+		"linked sidecar": {func(path string) error {
+			header := []byte("SQLite format 3\x00\x10\x00\x02\x02")
+			return errors.Join(os.WriteFile(path, header, privateFile), os.Symlink(outside, path+"-wal"))
+		}, errUnavailableStore},
+	} {
+		t.Run(kind, func(t *testing.T) {
+			dir := t.TempDir()
+			root, err := os.OpenRoot(dir)
+			if err = errors.Join(err, test.prepare(filepath.Join(dir, databaseName))); err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = root.Close() }()
+			if err = preparePrivateSidecars(root); !errors.Is(err, test.want) {
+				t.Errorf("preparation = %v; want %v", err, test.want)
+			}
+			if _, err = root.Lstat(databaseName + "-shm"); !errors.Is(err, os.ErrNotExist) {
+				t.Errorf("a refused preparation created a file: %v", err)
+			}
+		})
+	}
+	if _, err := os.Lstat(outside); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("preparation followed the link: %v", err)
 	}
 }
 

@@ -149,13 +149,13 @@ func verifySidecars(root *os.Root, name string, allow bool) error {
 // The driver creates files with the process umask. An interrupted open must not leave a file
 // that the owner check refuses. An empty WAL file changes the mode that SQLite reports,
 // so a database without the WAL header gets no files and fails the later journal check.
-func preparePrivateSidecars(root *os.Root, name string) error {
-	wal, err := hasWALHeader(root, name)
+func preparePrivateSidecars(root *os.Root) error {
+	wal, err := hasWALHeader(root)
 	if err != nil || !wal {
 		return err
 	}
 	for _, suffix := range []string{"-wal", "-shm"} {
-		file, err := host.openNoFollow(root, name+suffix, os.O_CREATE|os.O_RDWR, privateFile)
+		file, err := host.openNoFollow(root, databaseName+suffix, os.O_CREATE|os.O_RDWR, privateFile)
 		if err != nil {
 			return errUnavailableStore
 		}
@@ -163,12 +163,12 @@ func preparePrivateSidecars(root *os.Root, name string) error {
 			return errUnavailableStore
 		}
 	}
-	return verifySidecars(root, name, true)
+	return verifySidecars(root, databaseName, true)
 }
 
 // hasWALHeader reads the write and read versions of the SQLite file format.
-func hasWALHeader(root *os.Root, name string) (bool, error) {
-	file, err := host.openNoFollow(root, name, os.O_RDONLY, 0)
+func hasWALHeader(root *os.Root) (bool, error) {
+	file, err := host.openNoFollow(root, databaseName, os.O_RDONLY, 0)
 	if err != nil {
 		return false, errUnavailableStore
 	}

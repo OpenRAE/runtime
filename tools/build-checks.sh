@@ -32,7 +32,7 @@ install_sbom_tools() {
   mkdir -p .tools/bin
   while read -r name version sum; do
     archive=".tools/$name.tar.gz"
-    curl --fail --silent --show-error --location --output "$archive" \
+    curl --proto "=https" --fail --silent --show-error --location --output "$archive" \
       "https://github.com/anchore/$name/releases/download/v$version/${name}_${version}_linux_amd64.tar.gz"
     sha256sum --check --strict <<<"$sum  $archive"
     tar -xzf "$archive" -C .tools/bin "$name"
