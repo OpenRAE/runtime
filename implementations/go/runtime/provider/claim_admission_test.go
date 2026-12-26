@@ -38,6 +38,45 @@ func TestNewClaimRequiresResolutionForAnIndeterminatePredecessor(t *testing.T) {
 	}
 }
 
+func TestRefusedTeardownNamesTheMismatchOnlyToItsAuthority(t *testing.T) {
+	const mismatch = "conflict: runtime-teardown-realization-envelope-mismatch"
+	data := provider.OperationData(recordAtLifecycle(t, "indeterminate", "2026-01-01T00:00:00Z"))
+	diagnostics, err := json.Marshal([]map[string]string{
+		{"code": "runtime.control-plane.teardown-realization-envelope-mismatch", "severity": "error", "address": "/runtime.control-plane", "domain": "runtime", "message": "Mismatch."},
+		{"code": "runtime.control-plane.operation-indeterminate", "severity": "error", "address": "/state", "domain": "runtime",
+			"message": "Operation outcome could not be established; explicit resolution is required."},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = data.Status.Diagnostics.UnmarshalJSON(diagnostics); err != nil {
+		t.Fatal(err)
+	}
+	setClaimFixtureScope(t, &data, "refused-teardown", "provisioning", nil, commitment)
+	refused := makeRecord(t, data)
+	setClaimFixtureScope(t, &data, "refused-evaluation", "evaluation", nil, commitment)
+	foreign := makeRecord(t, data)
+	input := recordInput(t)
+	setClaimFixtureScope(t, &input, "new-operation", "provisioning", nil, commitment)
+	candidate := makeRecord(t, input)
+	for _, row := range []struct {
+		name   string
+		record provider.OperationRecord
+		want   string
+	}{
+		{"same authority", refused, mismatch},
+		{"other authority", foreign, provider.ErrIndeterminateBlocked.Error()},
+		{"other cause", recordAtLifecycle(t, "indeterminate", "2026-01-01T00:00:00Z"), provider.ErrIndeterminateBlocked.Error()},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			err := provider.ValidateNewClaim(candidate, provider.ClaimState{Records: []provider.OperationRecord{row.record}}, provider.ClaimOptions{})
+			if !errors.Is(err, provider.ErrIndeterminateBlocked) || err.Error() != row.want {
+				t.Fatalf("admission returned %v, want %s", err, row.want)
+			}
+		})
+	}
+}
+
 func TestWorkflowCancellationCannotBypassAnOrdinaryInvocationReservation(t *testing.T) {
 	prior := makeRecord(t, providerTranscriptFixture(t, "accepted", []string{"accepted-01", "accepted-02"}, ""))
 	data := recordInput(t)

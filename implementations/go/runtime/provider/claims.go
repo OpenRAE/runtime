@@ -25,6 +25,8 @@ const (
 	keyDomain               = "domain"
 	keyRequest              = "request"
 	schedulingPassV1        = "participant-scheduling-pass/v1"
+	// The runtime control plane writes this diagnostic code.
+	teardownEnvelopeMismatch = "runtime.control-plane.teardown-realization-envelope-mismatch"
 )
 
 var (
@@ -38,6 +40,10 @@ var (
 	ErrIndeterminateBlocked = fault.New(fault.Conflict, "runtime-indeterminate-blocked", nil)
 	// ErrStaleBaseSnapshot reports a mismatch with the authoritative snapshot.
 	ErrStaleBaseSnapshot = fault.New(fault.Conflict, "runtime-stale-base-snapshot", nil)
+
+	// errTeardownEnvelopeBlocked names the cause of the unresolved effect to a
+	// caller with the authority of that effect.
+	errTeardownEnvelopeBlocked = fault.New(fault.Conflict, "runtime-teardown-realization-envelope-mismatch", ErrIndeterminateBlocked)
 )
 
 func validText(text string, limit int) bool {
@@ -168,7 +174,7 @@ func clockDriverFailure(candidate OperationRecord) bool {
 	if scope.OperationKind != compositionPhaseKind || scope.ParentOperationID != nil || string(domain) != "participant" ||
 		status != stateRunning || data.IdempotencyKey != "" || data.Invocation != nil || data.Workflow != nil ||
 		data.ParticipantResult != nil || data.Inject != nil || data.InjectOutcome != nil || data.InjectEvidence != nil ||
-		data.Observation != nil || data.RetainedObservations != nil || data.TrialObservation != nil ||
+		data.PlannedDeletions != nil || data.Observation != nil || data.RetainedObservations != nil || data.TrialObservation != nil ||
 		len(data.DecisionHistoryHeads) != 0 || len(data.ResultHistoryHeads) != 0 {
 		return false
 	}
@@ -243,6 +249,9 @@ func checkRetainedClaim(candidateID string, scope OperationAdmissionContext, exi
 	}
 	status, _ := existing.Status().State.Value()
 	if status == stateIndeterminate && !resolvedBy(existing, records) {
+		if sameAuthority(existing.AdmissionContext(), scope) && refusedTeardownEnvelope(existing) {
+			return errTeardownEnvelopeBlocked
+		}
 		return ErrIndeterminateBlocked
 	}
 	if status == stateAccepted || status == stateRunning {
@@ -257,6 +266,16 @@ func checkRetainedClaim(candidateID string, scope OperationAdmissionContext, exi
 		}
 	}
 	return nil
+}
+
+func refusedTeardownEnvelope(record OperationRecord) bool {
+	diagnostics, _ := record.Status().Diagnostics.Value()
+	for _, item := range diagnostics {
+		if code, _ := item.Code.Value(); code == teardownEnvelopeMismatch {
+			return true
+		}
+	}
+	return false
 }
 
 func activeWorkflowBlocksClaim(workflow *WorkflowState, scope OperationAdmissionContext) bool {

@@ -21,6 +21,7 @@ type settlement struct {
 	changedAddresses     []string
 	diagnostics          []portableDiagnostic
 	applied              *runtimecontract.ApplyResult
+	established          []string
 	observation          *completedObservation
 	release              *string
 	injectOutcome        *binding.InjectOccurrenceOutcomeV1
@@ -149,18 +150,37 @@ func (p *runtimeOwner) classifyRecovery(ctx context.Context, snapshot binding.Ru
 	case "effect-absent":
 		return recoveryOutcome(stateFailed, "recovery-effect-absent", "Recovery observation established that the interrupted effect was absent.")
 	case "effect-applied":
-		applied, err := p.admitRuntimeResult(snapshot, runtimecontract.ApplyResult{
-			Success: true, Snapshot: *proposal.Snapshot, ChangedAddresses: proposal.ChangedAddresses,
-		})
+		applied, established, err := p.admitRecoveredEffect(data.PlannedDeletions, snapshot, proposal)
 		if err != nil {
 			return unknown
 		}
 		out := recoveryOutcome(stateSucceeded, "recovery-effect-applied", "Recovery observation established and validated the interrupted effect.")
-		out.applied = &applied
+		out.applied, out.established = &applied, established
 		return out
 	default:
 		return unknown
 	}
+}
+
+// admitRecoveredEffect accepts an applied effect only if the observer reports
+// each planned deletion of the retained operation and the snapshot no longer has
+// the entry. The observation establishes no other marked entry.
+func (p *runtimeOwner) admitRecoveredEffect(planned []string, snapshot binding.RuntimeSnapshotV1, proposal runtimecontract.RecoveryObservationResult) (runtimecontract.ApplyResult, []string, error) {
+	applied, err := p.admitRuntimeResult(snapshot, runtimecontract.ApplyResult{
+		Success: true, Snapshot: *proposal.Snapshot, ChangedAddresses: proposal.ChangedAddresses,
+	})
+	if err != nil {
+		return runtimecontract.ApplyResult{}, nil, err
+	}
+	remaining, _ := applied.Snapshot.Entries.Value()
+	reported := addressSet(applied.ChangedAddresses)
+	for _, address := range planned {
+		if !reported[address] || remaining[address] != nil {
+			return runtimecontract.ApplyResult{}, nil, invalidCommand()
+		}
+	}
+	applied.Snapshot, _, err = p.keepUncertainEntries(snapshot, applied.Snapshot, planned)
+	return applied, planned, err
 }
 
 func requiresIncumbentRecovery(data provider.OperationRecordData) bool {
@@ -180,6 +200,13 @@ func isolatedSnapshot(snapshot binding.RuntimeSnapshotV1) (binding.RuntimeSnapsh
 }
 
 func (p *runtimeOwner) commit(ctx context.Context, previous provider.SnapshotState, original provider.OperationRecord, outcome settlement) (provider.SnapshotState, error) {
+	outcome, err := recordUncertainDeletions(previous.Snapshot, original, outcome)
+	if err != nil {
+		return provider.SnapshotState{}, err
+	}
+	if err = p.checkUncertainEntries(previous.Snapshot, outcome); err != nil {
+		return provider.SnapshotState{}, err
+	}
 	record, event, err := p.terminalRecord(original, outcome)
 	if err != nil {
 		return provider.SnapshotState{}, err

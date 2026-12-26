@@ -236,6 +236,19 @@ func TestRuntimeTerminalDiagnosticsKeepTheStateAtThePortableLimit(t *testing.T) 
 	}
 }
 
+func TestRuntimeTerminalDiagnosticsKeepTheRefusalReasonAtThePortableLimit(t *testing.T) {
+	advice := portableDiagnostic{"runtime.fixture-advice", runtimeDomain, "/runtime/fixture", "Backend advisory.", "warning"}
+	for _, notices := range []int{1022, 1023, 1024} {
+		refused := effectRefusal(stateIndeterminate, teardownEnvelopeMismatchCode, "Mismatch.")
+		reason := refused.diagnostics[0]
+		refused.diagnostics = append(slices.Repeat([]portableDiagnostic{advice}, notices), reason)
+		retained := terminalDiagnostics(refused)
+		if len(retained) != 1024 || retained[1022] != reason || retained[1023].Address != "/state" {
+			t.Fatalf("%d notices left %d diagnostics that end with %v", notices, len(retained), retained[len(retained)-2:])
+		}
+	}
+}
+
 type ephemeralStartupStore struct{ *startupStore }
 
 func (ephemeralStartupStore) Capabilities() provider.Capabilities {
@@ -392,6 +405,64 @@ func TestRuntimeRecoveryObserverCannotEraseRetainedEpisodeHistory(t *testing.T) 
 	if observed != 1 || state != stateIndeterminate || !sameWire(store.snapshot, before) || len(store.events) != 1 {
 		t.Fatalf("recovery published an observer's history rewrite: state %q at revision %d", state, store.snapshot.Revision)
 	}
+}
+
+func TestRuntimeRecoveryAcceptsOnlyTheDeletionsOfTheOperation(t *testing.T) {
+	const live, uncertain = "applied", stateIndeterminate
+	own, other, none := []string{uncertainAddress}, []string{"provision.node.other"}, []string(nil)
+	for name, row := range map[string]struct {
+		before            string
+		planned, reported []string
+		remaining         string
+		state, want       string
+	}{
+		"planned and reported":             {uncertain, own, own, "", stateSucceeded, ""},
+		"planned and not reported":         {uncertain, own, none, "", stateIndeterminate, uncertain},
+		"planned but still live":           {uncertain, own, own, live, stateIndeterminate, uncertain},
+		"without a plan":                   {uncertain, none, own, "", stateIndeterminate, uncertain},
+		"plan for another address":         {uncertain, other, own, "", stateIndeterminate, uncertain},
+		"live without a plan":              {uncertain, none, own, live, stateSucceeded, uncertain},
+		"live entry deleted":               {live, own, own, "", stateSucceeded, ""},
+		"live entry deleted, not reported": {live, own, none, "", stateIndeterminate, uncertain},
+		"live entry not deleted":           {live, own, none, live, stateIndeterminate, uncertain},
+	} {
+		t.Run(name, func(t *testing.T) {
+			store := recoverUncertainEntry(t, row.before, row.planned, row.reported, row.remaining)
+			state, _ := store.records[interruptedID].Status().State.Value()
+			if string(state) != row.state || !sameCarrier(store.snapshot.Snapshot.Entries, uncertainTestSnapshot(t, row.want).Entries) {
+				t.Fatalf("recovery settled in %q at revision %d", state, store.snapshot.Revision)
+			}
+		})
+	}
+}
+
+func recoverUncertainEntry(t *testing.T, before string, planned, reported []string, remaining string) *startupStore {
+	t.Helper()
+	store := pendingStore(t, stateRunning)
+	store.snapshot.Snapshot = uncertainTestSnapshot(t, before)
+	data := provider.OperationData(store.records[interruptedID])
+	data.PlannedDeletions = planned
+	record, err := provider.NewOperationRecord(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.records[interruptedID] = record
+	proposal := admittedRecoveryHistoryErasure(t, record, uncertainTestSnapshot(t, remaining))
+	proposal.ChangedAddresses = reported
+	target := &runtimeTarget{name: "stub", recoveryKinds: []string{provisioningDomain}}
+	target.recovery = recoveryObserver(func(context.Context, runtimecontract.RecoveryObservationRequest) (runtimecontract.RecoveryObservationResult, error) {
+		return proposal, nil
+	})
+	owner, err := newRuntimeOwner(t.Context(), target, Options{Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := owner.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	return store
 }
 
 func admittedRecoveryHistoryErasure(t *testing.T, record provider.OperationRecord, snapshot binding.RuntimeSnapshotV1) runtimecontract.RecoveryObservationResult {

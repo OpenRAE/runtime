@@ -247,6 +247,9 @@ func (p *runtimeOwner) submitEffect(ctx context.Context, identity Identity, requ
 	if err != nil {
 		return binding.OperationReceiptV1{}, nil, err
 	}
+	if candidate, err = request.withPlannedDeletions(candidate); err != nil {
+		return binding.OperationReceiptV1{}, nil, err
+	}
 	record, baseline, replay, err := p.claimEffect(ctx, candidate, &request)
 	if err != nil {
 		return binding.OperationReceiptV1{}, nil, err
@@ -283,6 +286,10 @@ func (p *runtimeOwner) executeClaimedEffect(ctx context.Context, baseline bindin
 	}
 	if err := p.selectPreparedProvisioning(ctx, &request, baseline); err != nil {
 		return effectRefusal(stateFailed, "backend-preparation-invalid", "Backend preparation did not establish a valid bound supported completion.")
+	}
+	// Preparation can select a different plan, but it must not delete more than the claim records.
+	if !slices.Equal(request.plannedDeletions(), provider.OperationData(record).PlannedDeletions) {
+		return effectRefusal(stateFailed, "backend-preparation-invalid", "Backend preparation changed the deletions of the submitted plan.")
 	}
 	if err := p.prepareMaterializationAugmentation(ctx, request, baseline); err != nil {
 		return effectRefusal(stateFailed, "backend-augmentation-preparation-invalid", "The runtime refused the augmentation plan before dispatch.")
@@ -346,6 +353,9 @@ func (p *runtimeOwner) effectClaimOptions(ctx context.Context, request *effectRe
 	if err := prepareEffectObservations(ctx, request); err != nil {
 		return provider.ClaimOptions{NewClaimBlocked: provider.BlockCurrentState}, err
 	}
+	if err := p.checkTeardownRecord(*request, baseline.Snapshot); err != nil {
+		return provider.ClaimOptions{NewClaimBlocked: provider.BlockCurrentState}, err
+	}
 	return provider.ClaimOptions{}, nil
 }
 
@@ -399,10 +409,10 @@ func (p *runtimeOwner) executeEffect(ctx context.Context, baseline binding.Runti
 	proposal, err := boundedCall(ctx, p, execution.Effect, p.supervision.Execution, func(ctx context.Context) (runtimecontract.ApplyResult, error) {
 		return request.apply(ctx, snapshot)
 	})
-	if err != nil {
-		return effectRefusal(stateIndeterminate, "backend-effect-unobservable", "The runtime could not establish the backend effect.")
+	out := effectRefusal(stateIndeterminate, "backend-effect-unobservable", "The runtime could not establish the backend effect.")
+	if err == nil {
+		out = p.admitEffectOutcome(ctx, baseline, request, proposal)
 	}
-	out := p.admitEffectOutcome(ctx, baseline, request, proposal)
 	out.diagnostics = append(findings, out.diagnostics...)
 	return out
 }
@@ -432,7 +442,16 @@ func (p *runtimeOwner) admitEffectOutcome(ctx context.Context, baseline binding.
 		}
 	}
 	admitted, err := p.admitRuntimeResult(baseline, proposal)
-	if err != nil || !request.resultMatches(baseline, admitted) || request.checkPreparedDelivery(baseline, admitted) != nil {
+	if err == nil && !request.resultMatches(baseline, admitted) {
+		return request.refusedEffect(baseline, admitted,
+			effectRefusal(stateIndeterminate, backendEffectResultInvalidCode, backendEffectResultInvalidMessage))
+	}
+	established := request.establishedAddresses(admitted)
+	if err == nil {
+		// Later steps and observers must see the status that the commit records.
+		admitted.Snapshot, _, err = p.keepUncertainEntries(baseline, admitted.Snapshot, established)
+	}
+	if err != nil || request.checkPreparedDelivery(baseline, admitted) != nil {
 		return effectRefusal(stateIndeterminate, backendEffectResultInvalidCode, backendEffectResultInvalidMessage)
 	}
 	findings, err := admitBackendFindings(request.plan, admitted.Diagnostics)
@@ -444,10 +463,11 @@ func (p *runtimeOwner) admitEffectOutcome(ctx context.Context, baseline binding.
 	}
 	if reportErr := p.finishMaterialization(ctx, request, baseline, &admitted); reportErr != nil {
 		failed := request.failedMaterialization(baseline, admitted)
+		failed.established = established
 		failed.diagnostics = append(findings, failed.diagnostics...)
 		return failed
 	}
-	out := settlement{state: stateSucceeded, applied: &admitted, diagnostics: findings}
+	out := settlement{state: stateSucceeded, applied: &admitted, established: established, diagnostics: findings}
 	if !admitted.Success {
 		if request.isInventoryRefresh() {
 			return settlement{state: stateIndeterminate, diagnostics: findings}

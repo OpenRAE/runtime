@@ -217,7 +217,38 @@ After a crash, an operation whose effect cannot be established becomes
 
 To resolve it, an operator calls
 `POST /operations/{operation_id}/resolution`. That call records a separate,
-linked operation and leaves the original unchanged. TLS and proxy correctness
+linked operation and leaves the original unchanged.
+
+The control plane refuses a teardown result if its realization envelope is not
+the envelope of the plan or of the accepted snapshot. The backend can delete
+resources before this refusal. The operation becomes `INDETERMINATE`, and its
+status has the code
+`runtime.control-plane.teardown-realization-envelope-mismatch`.
+
+After each dispatched teardown without an admitted result, the snapshot keeps
+each entry that the plan deletes, with the status `indeterminate`. This includes
+a lost result, a result that the control plane refuses for a different reason,
+and a process that stops during the teardown.
+
+The operation record keeps the addresses of the planned deletions. An earlier
+runtime version cannot read a record that has these addresses.
+
+If the store cannot record the `indeterminate` entries, the control plane refuses
+the teardown with `409`. It creates no operation and deletes no resource.
+
+For an envelope mismatch, do these steps:
+
+1. Examine the resources in the backend.
+2. Configure the provisioner with the realization envelope of the target manifest.
+3. Resolve the operation. A reserved provider invocation needs verified absence. Refer to
+   [Supervised execution](supervised-execution.md).
+4. Submit a new teardown from the current snapshot.
+
+Before resolution, a new teardown from the same caller returns `409` and names
+the mismatch. Other callers get the usual conflict. Resolution and
+unchanged operations do not change the status of the entries.
+
+TLS and proxy correctness
 belong to your deployment.
 
 ## Add a route to the adapter

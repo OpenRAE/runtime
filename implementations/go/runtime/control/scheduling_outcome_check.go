@@ -25,6 +25,10 @@ func (p *runtimeOwner) checkScheduledOutcome(before binding.RuntimeSnapshotV1, p
 	if _, err := p.admitRuntimeResult(before, proposed.ApplyResult); err != nil {
 		return err
 	}
+	// A participant action cannot establish the state of a provisioned resource.
+	if _, lost, err := p.keepUncertainEntries(before, proposed.Snapshot, nil); err != nil || lost {
+		return executionEvidenceMismatch()
+	}
 	if !recordedActionAttempt(before, proposed.Snapshot, input) || !schedulingOutcomeHistory(before, proposed.Snapshot, input, episode, outcome) {
 		return executionEvidenceMismatch()
 	}

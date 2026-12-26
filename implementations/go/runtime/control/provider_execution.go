@@ -91,7 +91,7 @@ func (p *runtimeOwner) admitProviderEffect(ctx context.Context, identity Identit
 		return p.refusedProviderReceipt(candidate)
 	}
 	data := provider.OperationData(candidate)
-	data.Inject = effect.inject
+	data.Inject, data.PlannedDeletions = effect.inject, effect.plannedDeletions()
 	data.Invocation = &provider.InvocationState{Request: request, Reserved: true,
 		Responses: []binding.BackendOperationResponseV1{willing.response}}
 	if componentPresent(p.distributed) {

@@ -106,6 +106,9 @@ func planRoute(phase control.PlanPhase) routeFunc {
 			return nil, "", status, err
 		}
 		receipt, err := f.plane.Submit(r.Context(), f.identity, control.Request{Command: command, IdempotencyKey: r.Header.Get(idempotencyKeyHeader)})
+		if refused, ok := errors.AsType[*fault.Error](err); ok && refused.Code() == "runtime-teardown-realization-envelope-mismatch" {
+			return routeRefusal{detail: "an unresolved teardown has a realization envelope mismatch"}, "", http.StatusConflict, nil
+		}
 		status, err = participantRefusalStatus(err)
 		return receipt, "", status, err
 	}

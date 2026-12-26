@@ -14,6 +14,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/processor/planning"
 	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
@@ -446,6 +447,68 @@ func checkProviderResidualState(t *testing.T, verified bool, expected string) {
 		}
 	} else if !sameWire(store.snapshot, before) {
 		t.Fatal("unverified partial effects changed the snapshot")
+	}
+}
+
+func TestProviderTeardownEnvelopeMismatchKeepsTheReservation(t *testing.T) {
+	t.Run("live predecessor", func(t *testing.T) { checkProviderTeardownMismatch(t, false) })
+	t.Run("marked predecessor and result of maximum size", func(t *testing.T) { checkProviderTeardownMismatch(t, true) })
+}
+
+func checkProviderTeardownMismatch(t *testing.T, marked bool) {
+	t.Helper()
+	owner, store, plan := plannerRuntimeSource(t, networkOnlyScenario)
+	if state, codes := submitProvisioning(t, owner, store, plan); state != stateSucceeded {
+		t.Fatalf("provisioning settled in %q with %q", state, codes)
+	}
+	accepted := store.snapshot
+	deletion := teardownPlan(t, owner,
+		planning.Options{Snapshot: &accepted.Snapshot, RealizationEnvelope: plan.Context().RealizationEnvelope}).Provisioning()
+	detached, err := isolatedSnapshot(accepted.Snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	proposal, err := owner.target.components.Provisioner.Apply(t.Context(), deletion, detached)
+	if err != nil || !proposal.Success || len(proposal.ChangedAddresses) == 0 {
+		t.Fatalf("the reference provisioner did not delete the resources: %v", err)
+	}
+	if err = replaceConfigurationDigest(&proposal.Snapshot, "f"); err != nil {
+		t.Fatal(err)
+	}
+	if marked {
+		// The result cannot keep the marker, but the refusal does not need the result.
+		envelope := proposal.Snapshot.RealizationEnvelope
+		proposal.Snapshot = accepted.Snapshot
+		proposal.Snapshot.RealizationEnvelope = envelope
+		padTestSnapshot(t, owner, &proposal.Snapshot)
+		if err = encodeTo(withIndeterminateEntries(t, accepted.Snapshot), &store.snapshot.Snapshot); err != nil {
+			t.Fatal(err)
+		}
+	}
+	proposal.Success = false
+	owner.evidence, owner.generation = residualProviderEvidence{proposal: proposal, verified: true}, 1
+	backend := installProviderResultBackend(t, owner, store, false)
+	backend.observedOutcome = providerResidualOutcome(t, proposal)
+	intent, err := owner.requestCommitment(provisioningDomain, deletion, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	receipt, err := owner.submitProviderEffect(t.Context(), startupIdentity("operator"),
+		effectRequest{kind: provisioningDomain, key: "provider-teardown", commitment: intent, plan: deletion})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	record := store.records[id]
+	diagnostics, _ := record.Status().Diagnostics.Value()
+	first, _ := diagnostics[0].Code.Value()
+	state, _ := record.Status().State.Value()
+	invocation := provider.OperationData(record).Invocation
+	if string(state) != stateIndeterminate || first != refusedTeardownCode || !invocation.Reserved || invocation.ReleaseCommitment != nil {
+		t.Fatalf("the provider teardown settled in %q with %q, reserved %t", state, first, invocation.Reserved)
+	}
+	if !sameCarrier(store.snapshot.Snapshot, withIndeterminateEntries(t, accepted.Snapshot)) {
+		t.Fatal("the provider teardown did not record the entries as indeterminate")
 	}
 }
 
