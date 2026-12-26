@@ -80,6 +80,11 @@ func packageExecutable(ctx context.Context, binary, sourceRoot string, profile r
 	if err != nil {
 		return nil, asset{}, err
 	}
+	moduleNotice, err := readRegularBytes(root, profile.ModuleDir+"/"+noticesFilename, evidenceLimit)
+	if err != nil {
+		return nil, asset{}, err
+	}
+	notices = append(notices, moduleNotice...)
 	notices, err = compiledNotices(ctx, filepath.Join(sourceRoot, profile.ModuleDir), info, notices)
 	if err != nil {
 		return nil, asset{}, err

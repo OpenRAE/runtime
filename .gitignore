@@ -39,4 +39,5 @@ go.work.sum
 .cache/
 __pycache__/
 
+# Local MCP server configuration
 .mcp.json

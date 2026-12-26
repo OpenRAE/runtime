@@ -40,7 +40,7 @@ func TestRuntimeFixtureCompileOffline(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = evidence.Close() }()
-	if err = writeReleaseEvidence(opts, identity, profile, policy, evidence, build.result); err != nil {
+	if err = writeReleaseEvidence(t.Context(), opts, identity, profile, policy, evidence, build.result); err != nil {
 		t.Fatal(err)
 	}
 	var index releaseIndex

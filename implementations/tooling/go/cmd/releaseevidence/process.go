@@ -98,6 +98,12 @@ func toolCommand(ctx context.Context, executable string, args, env []string) (*e
 		}
 		cmd.Path = goPath
 		path = filepath.Dir(goPath) + ":" + path
+	case "syft":
+		syft, err := exec.LookPath(executable)
+		if err != nil || !filepath.IsAbs(syft) {
+			return nil, refuse(verifierUnavailableCode)
+		}
+		cmd.Path = syft
 	case "/usr/bin/gh":
 		cmd.Path = "/usr/bin/gh"
 	case "git":

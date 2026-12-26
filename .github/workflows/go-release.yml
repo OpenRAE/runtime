@@ -146,6 +146,7 @@ jobs:
           set -euo pipefail
           curl --fail --location --output "$RUNNER_TEMP/go.tar.gz" https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz
           bash tools/build-checks.sh --verify-go-archive "$RUNNER_TEMP/go.tar.gz"
+          bash tools/build-checks.sh --sbom-tools
           tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
           cache=$(mktemp -d "$RUNNER_TEMP/release-cache.XXXXXX")

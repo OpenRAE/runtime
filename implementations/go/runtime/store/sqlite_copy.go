@@ -9,7 +9,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"modernc.org/sqlite"
+	"github.com/ncruces/go-sqlite3"
+	sqlitedriver "github.com/ncruces/go-sqlite3/driver"
 
 	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
@@ -98,38 +99,36 @@ func (d copyDirectory) publish(stage, name string, previous fs.FileInfo) (bool, 
 
 func copySQLite(ctx context.Context, source *sql.Conn, destination string) error {
 	return source.Raw(func(driver any) (err error) {
-		backupDriver, ok := driver.(interface {
-			NewBackup(destination string) (*sqlite.Backup, error)
-		})
+		connection, ok := driver.(sqlitedriver.Conn)
 		if !ok {
 			return errUnavailableStore
 		}
 		if cancelErr := ctx.Err(); cancelErr != nil {
 			return cancelErr
 		}
-		backup, err := backupDriver.NewBackup(sqliteURI(destination, "rw"))
+		backup, err := connection.Raw().BackupInit("main", sqliteURI(destination, "rw"))
 		if err != nil {
 			return sqlFailure(ctx, err)
 		}
 		defer func() {
-			if finishErr := backup.Finish(); finishErr != nil {
-				err = errors.Join(err, sqlFailure(ctx, finishErr))
+			if closeErr := backup.Close(); closeErr != nil {
+				err = errors.Join(err, sqlFailure(ctx, closeErr))
 			}
 		}()
 		return stepBackup(ctx, backup)
 	})
 }
 
-func stepBackup(ctx context.Context, backup *sqlite.Backup) error {
+func stepBackup(ctx context.Context, backup *sqlite3.Backup) error {
 	for {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		more, err := backup.Step(128)
+		done, err := backup.Step(128)
 		if err != nil {
 			return sqlFailure(ctx, err)
 		}
-		if !more {
+		if done {
 			return nil
 		}
 	}

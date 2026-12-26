@@ -7,10 +7,11 @@ These tools do not ship with the command.
 The [bootstrap manifest](docs/source-manifest.json) identifies the earlier configuration and decisions.
 The [module file](implementations/go/go.mod) and [checksums](implementations/go/go.sum) identify Go dependencies.
 Each module keeps its own licence.
+The [module notices](implementations/go/THIRD_PARTY_NOTICES.md) contain the terms that the archives and the Go module need.
 
 ## Runtime verification and release helpers
 
-The release helpers adapt Apache-2.0 source from OpenRAE/rae tooling version
+The release helpers adapt MIT source from OpenRAE/rae tooling version
 `v0.0.0-20261218230446-67d84de8d173`, commit `67d84de8d17366c0b25d124ef85662d6ccd7f2bf`.
 The [source licence](docs/RAE-LICENSE) and [original notices](docs/RAE-NOTICES.md) remain applicable.
 The source paths below also exist in the reviewed reference at
@@ -64,6 +65,9 @@ before tag creation, immediately before publication and after publication.
 `attested_assets_test.go` and `verifier_test.go` add runtime signature fixtures,
 including one statement with six subjects and refusals for changed subjects.
 `sandbox_build_test.go` uses runtime fixtures and includes the bootstrap script in policy inputs.
+
+The licence names in `implementations/tooling/release/grant.yaml` come from the [Blue Oak Council](https://blueoakcouncil.org/list).
+The publisher declares CC0-1.0 for the same list in the npm package `@blueoak/list`.
 
 Under `implementations/tooling/release/`, `profile.json`, `release-please-config.json`,
 `manifest.json` and `release-please.yml` adapt the same upstream paths.

@@ -43,6 +43,7 @@ jobs:
           set -euo pipefail
           curl --fail --location --output "$RUNNER_TEMP/go.tar.gz" https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz
           bash tools/build-checks.sh --verify-go-archive "$RUNNER_TEMP/go.tar.gz"
+          bash tools/build-checks.sh --sbom-tools
           tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
           cache=$(mktemp -d "$RUNNER_TEMP/release-cache.XXXXXX")
@@ -125,6 +126,7 @@ jobs:
           set -euo pipefail
           curl --fail --location --output "$RUNNER_TEMP/go.tar.gz" https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz
           bash tools/build-checks.sh --verify-go-archive "$RUNNER_TEMP/go.tar.gz"
+          bash tools/build-checks.sh --sbom-tools
           tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
           cache=$(mktemp -d "$RUNNER_TEMP/release-cache.XXXXXX")
@@ -147,3 +149,12 @@ jobs:
             --candidate-root "$GITHUB_WORKSPACE/candidate" --source-sha "$SOURCE_SHA" \
             --release-tag "$RELEASE_TAG" --dist "$RUNNER_TEMP/dist" \
             --evidence-dir "$RUNNER_TEMP/evidence"
+      - name: Check the licences in the release files
+        run: .tools/bin/grant check --config implementations/tooling/release/grant.yaml "$RUNNER_TEMP"/evidence/*.cdx.json
+      - name: Check the licences and copyright holders in the compiled source
+        run: |
+          set -euo pipefail
+          tar -xzf "$RUNNER_TEMP"/dist/raes-*-linux-amd64.tar.gz -C "$RUNNER_TEMP" THIRD_PARTY_NOTICES.md
+          bash tools/check-source-licenses.sh "$RUNNER_TEMP/THIRD_PARTY_NOTICES.md"
+      - name: Use the source archive from another project
+        run: bash tools/check-consumer.sh "$RUNNER_TEMP"/dist/runtime-*-source.tar.gz

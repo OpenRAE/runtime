@@ -26,6 +26,22 @@ check_go_archive() {
     }
 }
 
+# Install the pinned SBOM generator and licence checker.
+install_sbom_tools() {
+  local name version sum archive
+  mkdir -p .tools/bin
+  while read -r name version sum; do
+    archive=".tools/$name.tar.gz"
+    curl --proto "=https" --fail --silent --show-error --location --output "$archive" \
+      "https://github.com/anchore/$name/releases/download/v$version/${name}_${version}_linux_amd64.tar.gz"
+    sha256sum --check --strict <<<"$sum  $archive"
+    tar -xzf "$archive" -C .tools/bin "$name"
+  done <<'PINS'
+syft 1.58.0 8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8
+grant 0.8.1 8e0818234b7cb37a17ff5a06a1582527c2582869a5fb831ef500dc7e5b318fc1
+PINS
+}
+
 # Put a checked Go in this checkout when PATH does not have the reviewed version.
 select_go() {
   local root=$1 lock=$2 version filename work
@@ -100,10 +116,13 @@ build_checks() {
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
   if [[ ${1:-} == "--verify-go-archive" && $# == "2" ]]; then
     check_go_archive implementations/tooling/release/toolchain-lock.json "$2"
+  elif [[ ${1:-} == "--sbom-tools" && $# == "1" ]]; then
+    install_sbom_tools
   elif [[ $# == "0" ]]; then
+    install_sbom_tools
     build_checks
   else
-    echo 'Use build-checks.sh [--verify-go-archive FILE].' >&2
+    echo 'Use build-checks.sh [--verify-go-archive FILE | --sbom-tools].' >&2
     exit 2
   fi
 fi

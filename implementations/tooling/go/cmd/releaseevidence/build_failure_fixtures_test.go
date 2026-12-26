@@ -27,7 +27,7 @@ func checkAdditionalBuildFailures(t *testing.T, build artifactBuild, policy map[
 		if e = writeNew(root, name, nil); e != nil {
 			t.Fatal(e)
 		}
-		if e = writeSubjectSBOMs(root, build.result, build.version); failureCode(e) != outputUnavailableCode {
+		if e = writeSubjectSBOMs(t.Context(), build.opts.repo, root, build.result); failureCode(e) != outputUnavailableCode {
 			t.Fatal(e)
 		}
 	})
@@ -44,7 +44,7 @@ func checkAdditionalBuildFailures(t *testing.T, build artifactBuild, policy map[
 	if e != nil {
 		t.Fatal(e)
 	}
-	for _, kind := range []string{"download", "verify", "graph", "build"} {
+	for _, kind := range []string{"download", "verify", "build"} {
 		t.Run("go-"+kind, func(t *testing.T) {
 			checkGoBuildFailure(t, kind, build, goPath)
 		})
@@ -93,7 +93,7 @@ func TestRuntimeSubjectGuardFixtures(t *testing.T) {
 			}
 		})
 	}
-	if _, e := lockedModules(&debug.BuildInfo{Main: debug.Module{Path: "different"}}, []byte("module example.org/main\n"), nil); failureCode(e) != "runtime-dependency-unlocked" {
+	if e := checkLockedModules(&debug.BuildInfo{Main: debug.Module{Path: "different"}}, []byte("module example.org/main\n"), nil); failureCode(e) != "runtime-dependency-unlocked" {
 		t.Fatal(e)
 	}
 }
@@ -109,6 +109,11 @@ func TestRuntimeToolchainFailureFixtures(t *testing.T) {
 func checkEvidenceFailure(t *testing.T, kind string, build artifactBuild, policy map[string]string) {
 	t.Helper()
 	b := build
+	const scanner = "implementations/tooling/release/syft.yaml"
+	configuration, e := readTestFile(t, build.opts.repo, scanner)
+	if e != nil {
+		t.Fatal(e)
+	}
 	evidence, e := createOutput(filepath.Join(t.TempDir(), "evidence"))
 	if e != nil {
 		t.Fatal(e)
@@ -118,11 +123,14 @@ func checkEvidenceFailure(t *testing.T, kind string, build artifactBuild, policy
 	case "tag":
 		b.identity.Tag = "invalid"
 	case "sbom":
-		b.result.mod = []byte("invalid")
+		b.result.binary = filepath.Join(t.TempDir(), "missing")
+		b.result.moduleRoot = filepath.Join(t.TempDir(), "missing")
 	case "workflow":
 		b.opts.repo = t.TempDir()
+		writeFixture(t, filepath.Join(b.opts.repo, scanner), configuration)
 	case "toolchain":
 		b.opts.repo = t.TempDir()
+		writeFixture(t, filepath.Join(b.opts.repo, scanner), configuration)
 		for _, name := range []string{nativeWorkflow, ".github/workflows/ci.yml", ".github/workflows/release-build.yml"} {
 			data, readErr := readTestFile(t, build.opts.repo, name)
 			if readErr != nil {
@@ -139,8 +147,8 @@ func checkEvidenceFailure(t *testing.T, kind string, build artifactBuild, policy
 			t.Fatal(e)
 		}
 	}
-	want := map[string]string{"tag": "admission-release-tag-malformed", "sbom": "runtime-dependency-unlocked", "workflow": "workflow-input-invalid", "toolchain": pathUnsafeCode, "inventory": outputUnavailableCode, "index": outputUnavailableCode}[kind]
-	if e = writeReleaseEvidence(b.opts, b.identity, b.profile, policy, evidence, b.result); failureCode(e) != want {
+	want := map[string]string{"tag": "admission-release-tag-malformed", "sbom": "verifier-rejected", "workflow": "workflow-input-invalid", "toolchain": pathUnsafeCode, "inventory": outputUnavailableCode, "index": outputUnavailableCode}[kind]
+	if e = writeReleaseEvidence(t.Context(), b.opts, b.identity, b.profile, policy, evidence, b.result); failureCode(e) != want {
 		t.Fatal("wrong evidence refusal", e)
 	}
 }

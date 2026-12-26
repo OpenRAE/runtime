@@ -124,3 +124,27 @@ func setToolFixtureMode(t *testing.T, path string, mode os.FileMode) {
 		t.Fatal(err)
 	}
 }
+
+func TestRuntimeSBOMRefusals(t *testing.T) {
+	for kind, test := range map[string]struct{ script, want string }{
+		"absent tool":      {"", verifierUnavailableCode},
+		"failed tool":      {"exit 1", "verifier-rejected"},
+		"invalid document": {"echo text", "release-sbom-invalid"},
+		"no metadata":      {"echo '{}'", "release-sbom-invalid"},
+	} {
+		t.Run(kind, func(t *testing.T) {
+			bin := t.TempDir()
+			writeFixture(t, filepath.Join(bin, "go"), []byte("#!/bin/sh\necho /modules\n"))
+			setToolFixtureMode(t, filepath.Join(bin, "go"), 0700)
+			if test.script != "" {
+				writeFixture(t, filepath.Join(bin, "syft"), []byte("#!/bin/sh\n"+test.script+"\n"))
+				setToolFixtureMode(t, filepath.Join(bin, "syft"), 0700)
+			}
+			t.Setenv("PATH", bin)
+			data, err := scanSBOM(t.Context(), t.TempDir(), "file", filepath.Join(bin, "raes"), subject{})
+			if failureCode(err) != test.want || data != nil {
+				t.Fatalf("data=%q error=%v; want %s", data, err, test.want)
+			}
+		})
+	}
+}

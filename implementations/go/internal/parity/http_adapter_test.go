@@ -106,6 +106,33 @@ func TestHandlerAdmissionOrderNoStoreAndSealedMethodInventory(t *testing.T) {
 	}
 }
 
+func TestHandlerAdmitsPlansWhoseEscapedTextExceedsTheRequestLimit(t *testing.T) {
+	const maximum = 1_000_000
+	security := httpapi.DefaultSecurity()
+	security.BearerTokens = map[string]httpapi.Principal{"operator": {Identity: "operator", TargetName: "stub", Roles: []httpapi.Role{httpapi.Operator}}}
+	handler, err := httpapi.New(testPlane(t), httpapi.Options{Security: &security})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := handler.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	const prefix = `{"operations":[],"realization_authority":[],"diagnostics":[{"code":"c","domain":"d","address":"a","severity":"warning","message":"`
+	const suffix = `"}]}`
+	for _, text := range []string{"<", "<>&\u2028\u2029"} {
+		message := strings.Repeat(text, (maximum-len(prefix)-len(suffix))/len(text))
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/operations/provisioning", strings.NewReader(prefix+message+suffix))
+		request.Header.Set("Authorization", "Bearer operator")
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != http.StatusOK {
+			t.Errorf("text %q: status=%d body=%.200s", text, response.Code, response.Body.String())
+		}
+	}
+}
+
 func TestHandlerRefusesRequestLimitAboveRouteLimit(t *testing.T) {
 	const maximum = 1_000_000
 	plane := testPlane(t)

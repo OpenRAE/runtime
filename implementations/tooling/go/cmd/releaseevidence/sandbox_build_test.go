@@ -122,6 +122,7 @@ func releaseBuildFixture(t *testing.T) (options, releaseIdentity, releaseProfile
 	profile.SDL = sdl
 	writeFixture(t, filepath.Join(candidate, "LICENSE"), []byte("fixture licence\n"))
 	writeFixture(t, filepath.Join(candidate, "THIRD_PARTY_NOTICES.md"), []byte("fixture notices\n"))
+	writeFixture(t, filepath.Join(candidate, "implementations/go/THIRD_PARTY_NOTICES.md"), []byte("fixture module notices\n"))
 	writeFixture(t, filepath.Join(candidate, "implementations/go/runtime/release/version.go"), []byte("package release\nvar version = \"dev\"\nfunc Version() string { return version }\n"))
 	writeFixture(t, filepath.Join(candidate, "implementations/go/cmd/raes/main.go"), []byte(`package main
 import (
@@ -144,7 +145,7 @@ func main() {
 	gitFixture(t, candidate, "add", ".")
 	gitFixture(t, candidate, "commit", "-qm", "fixture")
 	trusted := t.TempDir()
-	for _, name := range []string{profilePath, "implementations/tooling/release/toolchain-lock.json", "implementations/tooling/go/go.mod", "implementations/tooling/go/go.sum", "tools/build-release.sh", "tools/build-checks.sh"} {
+	for _, name := range []string{profilePath, "implementations/tooling/release/toolchain-lock.json", "implementations/tooling/release/grant.yaml", "implementations/tooling/release/syft.yaml", "implementations/tooling/go/go.mod", "implementations/tooling/go/go.sum", "tools/build-release.sh", "tools/build-checks.sh"} {
 		contents, readErr := readTestFile(t, root, name)
 		if readErr != nil {
 			t.Fatal(readErr)
@@ -300,7 +301,7 @@ func TestRuntimeReleaseWithoutPython(t *testing.T) {
 	// CI runs the real script with its own locked dependencies and an empty cache.
 	opts, identity, profile, policy := releaseBuildFixture(t)
 	bin := t.TempDir()
-	for _, name := range []string{"go", "git", "bash", "dirname", "mktemp", "rm"} {
+	for _, name := range []string{"go", "git", "syft", "bash", "dirname", "mktemp", "rm"} {
 		path, err := lookPathForTest(name)
 		if err != nil {
 			t.Fatal(err)

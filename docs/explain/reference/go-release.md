@@ -85,9 +85,9 @@ VERSION is the validated tag without `implementations/go/v`.
 | Directory | File | Contents |
 | --- | --- | --- |
 | `dist` | `runtime-VERSION-source.tar.gz` | Exact Git selection of `implementations/go`, `LICENSE` and `THIRD_PARTY_NOTICES.md` |
-| `dist` | `raes-VERSION-linux-amd64.tar.gz` | Executable, project terms, Go licence and linked module terms |
-| `evidence` | `runtime-VERSION-source.tar.gz.cdx.json` | CycloneDX 1.6 source subject, digest and module graph |
-| `evidence` | `raes-VERSION-linux-amd64.tar.gz.cdx.json` | CycloneDX 1.6 executable subject, digest and linked dependencies |
+| `dist` | `raes-VERSION-linux-amd64.tar.gz` | Executable, project terms, module notices, Go licence and linked module terms |
+| `evidence` | `runtime-VERSION-source.tar.gz.cdx.json` | CycloneDX source subject, digest, modules and licences |
+| `evidence` | `raes-VERSION-linux-amd64.tar.gz.cdx.json` | CycloneDX executable subject, digest, linked modules and licences |
 | `evidence` | `build-inventory.json` | Runtime and SDL identities, toolchain, flags, locks, action pins, policy and smoke results |
 | `evidence` | `release-evidence-index.json` | Run identity, policy, archive and sidecar hashes and sizes, executable digest |
 
@@ -107,7 +107,8 @@ See the [prepared publication instructions](../../../implementations/tooling/rel
 | SDL identity | Exact module version, ZIP and metadata sums, RAE revision, corpus and schema hashes | A corpus digest identifies bytes; it is not a corpus version |
 | Source and binary | Exact owned Git tree, repeat build with identical executable bytes, linked module identity | Reproducibility does not establish product correctness |
 | Sandbox smoke | Version and required command help work in isolation | No live production backend is tested |
-| SBOM and index | Exact subjects, dependency graph, sizes and hashes | Unsigned files do not establish origin |
+| Licences | Each module in the source and the executable has a permitted licence | A licence file is not proof of authorship |
+| SBOM and index | Exact subjects, module inventory, sizes and hashes | Unsigned files do not establish origin |
 | Predicate | Source, SDL, policy, workflow and invocation bindings from checked inputs | Predicate output alone has no signature |
 | Admission | Successful producers and six verified subjects with matching certificates and predicates | Local fixtures cannot establish GitHub signing readiness |
 | Publisher | Separate authority, draft and tag checks, complete remote names, recorded IDs and bytes before tag creation, immediately before publication and after publication | Uncertain service responses stop publication |

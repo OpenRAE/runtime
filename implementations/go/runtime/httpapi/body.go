@@ -16,8 +16,18 @@ import (
 // maxRequestBytes is the default request limit and the largest one that every route can apply.
 const maxRequestBytes = 1_000_000
 
+// maxEscapedByteGrowth is the largest growth when json.Marshal escapes one byte, for example "<" to "\u003c".
+const maxEscapedByteGrowth = 6
+
 func requestLimits() ingress.Limits {
 	return ingress.Limits{MaxBytes: maxRequestBytes, MaxDepth: 64}
+}
+
+// normalizedLimits bounds the text that the handler makes from a request within the request limit.
+func normalizedLimits() ingress.Limits {
+	limits := requestLimits()
+	limits.MaxBytes *= maxEscapedByteGrowth
+	return limits
 }
 
 func decodeBody(raw []byte, body any) bool {
@@ -46,7 +56,7 @@ func portableBody(raw []byte, contract string, body any) bool {
 	if err != nil {
 		return false
 	}
-	return validator.CheckPortable(contract, normalized, requestLimits()) == nil && json.Unmarshal(normalized, body) == nil
+	return validator.CheckPortable(contract, normalized, normalizedLimits()) == nil && json.Unmarshal(normalized, body) == nil
 }
 func portableCarrier(contract string, value any) bool {
 	raw, err := json.Marshal(value)

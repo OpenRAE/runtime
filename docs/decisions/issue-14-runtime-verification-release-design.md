@@ -151,7 +151,7 @@ Linux amd64 with CGO disabled is the only modeled release target with the requir
 | --- | --- |
 | `runtime-VERSION-source.tar.gz` | Exact Git object selection, without archive attributes, of `implementations/go`, `LICENSE` and `THIRD_PARTY_NOTICES.md` |
 | `raes-VERSION-linux-amd64.tar.gz` | Only the executable, project notices, Go licence and linked module licences and notices |
-| Each archive plus `.cdx.json` | CycloneDX 1.6 subject name, version, SHA-256, module components, sums and dependency references |
+| Each archive plus `.cdx.json` | CycloneDX subject name, SHA-256, modules, sums and licences |
 | `build-inventory.json` | Source, SDL identity, toolchain, flags, locks, action pins, runner selection, policy and smoke results |
 | `release-evidence-index.json` | Candidate, producer, run, attempt, tag, policy, archive and sidecar hashes, sizes and executable digest |
 
@@ -188,7 +188,7 @@ Compare the source archive with that tree before use.
 8. Check that the module at that commit gives the same version and sums.
 9. Read the extracted binary with `debug/buildinfo.ReadFile`.
 10. Check its command, main module, Go version, target, CGO setting and linked dependency versions and sums.
-11. Recompute both SBOMs from the verified graph and executable.
+11. Recompute both SBOMs with Syft from the verified source and executable.
 
 Use exact Go module queries and the RAE Git metadata for revision checks.
 Reject unavailable or ambiguous results.
@@ -212,10 +212,10 @@ This observation is not an admission condition.
 
 | Current dry-run value | Identity |
 | --- | --- |
-| SDL module version | `v0.0.0-20261219173708-94bda4061fb7` |
-| RAE commit | `94bda4061fb7e426c8e5786a5eea2106626ce449` |
-| Embedded corpus ZIP SHA-256 | `f9d9a4e3fdf46a111c9c53c1937a8d4c4926ee821c3d7a0c154d1418bab14825` |
-| Authoring schema SHA-256 | `a5a66b65c9ec158258cf5ca86e2c084febfee60806fc17a0f9b267bde9670928` |
+| SDL module version | `v0.0.0-20261225044039-1a39a27cbb1a` |
+| RAE commit | `1a39a27cbb1a4c23e4b1810fdeca27526915a325` |
+| Embedded corpus ZIP SHA-256 | `bde29a2a248a6b0edcf0782defeb613f645b654a3c1b0328a61ff7ef746c6774` |
+| Authoring schema SHA-256 | `e0511a1c123eeaee0552913e36ddf64b3e8528b45652a0918d38fe9b16687b5a` |
 
 RAE supplies no corpus-wide version at this pin.
 The ZIP digest identifies the embedded bytes only.
@@ -430,8 +430,8 @@ The existing split and release decisions already assign these responsibilities.
 
 ## Sources
 
-- RAE [ADR-106](https://github.com/OpenRAE/rae/blob/94bda4061fb7e426c8e5786a5eea2106626ce449/docs/decisions/adrs/adr-106-developer-package-and-artifact-management.md) and [ADR-107](https://github.com/OpenRAE/rae/blob/94bda4061fb7e426c8e5786a5eea2106626ce449/docs/decisions/adrs/adr-107-artifact-promotion-and-release-admission.md)
-- RAE [verification](https://github.com/OpenRAE/rae/blob/94bda4061fb7e426c8e5786a5eea2106626ce449/docs/decisions/issue-1801-verification-entrypoints-design.md) and [release design](https://github.com/OpenRAE/rae/blob/94bda4061fb7e426c8e5786a5eea2106626ce449/docs/decisions/issue-1802-go-release-design.md)
+- RAE [ADR-106](https://github.com/OpenRAE/rae/blob/1a39a27cbb1a4c23e4b1810fdeca27526915a325/docs/decisions/adrs/adr-106-developer-package-and-artifact-management.md) and [ADR-107](https://github.com/OpenRAE/rae/blob/1a39a27cbb1a4c23e4b1810fdeca27526915a325/docs/decisions/adrs/adr-107-artifact-promotion-and-release-admission.md)
+- RAE [verification](https://github.com/OpenRAE/rae/blob/1a39a27cbb1a4c23e4b1810fdeca27526915a325/docs/decisions/issue-1801-verification-entrypoints-design.md) and [release design](https://github.com/OpenRAE/rae/blob/1a39a27cbb1a4c23e4b1810fdeca27526915a325/docs/decisions/issue-1802-go-release-design.md)
 - Pinned [observer identity checks](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/implementations/tooling/go/internal/researchcapture/crossing_build.go#L9-L32) and [mapping consumer](https://github.com/OpenRAE/rae/blob/67d84de8d17366c0b25d124ef85662d6ccd7f2bf/implementations/tooling/go/cmd/crossingcheck/mapping.go#L138-L198)
 - [Go modules](https://go.dev/ref/mod) and [debug/buildinfo](https://pkg.go.dev/debug/buildinfo)
 - GitHub [attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) and [reusable workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows)
