@@ -141,7 +141,10 @@ func runRefusedBindingCase(
 		failing = setup(owner, base)
 	}
 	revision := store.snapshot.Revision
-	providerFixture := owner.target.components.Operations.(*releaseProviderFixture)
+	providerFixture, ok := owner.target.components.Operations.(*releaseProviderFixture)
+	if !ok {
+		t.Fatal("release provider fixture is not installed")
+	}
 
 	req := cloneInjectRequest(t, base, mutate)
 	receipt, err := owner.SubmitInject(t.Context(), startupIdentity("operator"), req)
@@ -177,7 +180,10 @@ func TestRuntimeInjectRejectsStaleOrForkedHead(t *testing.T) {
 	fixture, firstReq := prepareReleaseFixture(t, owner, plan)
 	installReleaseFixture(t, owner, store, fixture)
 	actor := startupIdentity("operator")
-	providerFixture := owner.target.components.Operations.(*releaseProviderFixture)
+	providerFixture, ok := owner.target.components.Operations.(*releaseProviderFixture)
+	if !ok {
+		t.Fatal("release provider fixture is not installed")
+	}
 
 	firstID, firstRecordJSON := admitFirstInjectClaim(t, owner, store, actor, providerFixture, firstReq)
 	revisionAfterFirst := store.snapshot.Revision

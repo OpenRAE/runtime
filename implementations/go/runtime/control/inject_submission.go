@@ -54,8 +54,7 @@ func (p *runtimeOwner) submitInject(ctx context.Context, identity Identity, requ
 	}
 	effect, err := p.buildInjectEffect(ctx, request, candidate, commitment)
 	if err != nil {
-		var unresolved unresolvedInjectBindingError
-		if errors.As(err, &unresolved) {
+		if unresolved, ok := errors.AsType[unresolvedInjectBindingError](err); ok {
 			return p.refusedInjectReceipt(candidate, unresolved.binding)
 		}
 		return p.refusedInjectReceipt(candidate, "")
@@ -123,8 +122,8 @@ func (p *runtimeOwner) buildInjectEffect(ctx context.Context, request binding.In
 	if err != nil {
 		return effectRequest{}, err
 	}
-	if err := requireInjectPlanTargets(plan.Orchestration(), request); err != nil {
-		return effectRequest{}, err
+	if targetErr := requireInjectPlanTargets(plan.Orchestration(), request); targetErr != nil {
+		return effectRequest{}, targetErr
 	}
 	id, _ := candidate.Receipt().OperationId.Value()
 	proposed, err := boundedCall(ctx, p, execution.Effect, p.supervision.Admission, func(ctx context.Context) (InjectAdmission, error) {
