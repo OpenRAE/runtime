@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -142,6 +143,44 @@ func verifySidecars(root *os.Root, name string, allow bool) error {
 		}
 	}
 	return nil
+}
+
+// preparePrivateSidecars creates the absent WAL files before the driver opens them.
+// The driver creates files with the process umask. An interrupted open must not leave a file
+// that the owner check refuses. An empty WAL file changes the mode that SQLite reports,
+// so a database without the WAL header gets no files and fails the later journal check.
+func preparePrivateSidecars(root *os.Root) error {
+	wal, err := hasWALHeader(root)
+	if err != nil || !wal {
+		return err
+	}
+	for _, suffix := range []string{"-wal", "-shm"} {
+		file, err := host.openNoFollow(root, databaseName+suffix, os.O_CREATE|os.O_RDWR, privateFile)
+		if err != nil {
+			return errUnavailableStore
+		}
+		if err := file.Close(); err != nil {
+			return errUnavailableStore
+		}
+	}
+	return verifySidecars(root, databaseName, true)
+}
+
+// hasWALHeader reads the write and read versions of the SQLite file format.
+func hasWALHeader(root *os.Root) (bool, error) {
+	file, err := host.openNoFollow(root, databaseName, os.O_RDONLY, 0)
+	if err != nil {
+		return false, errUnavailableStore
+	}
+	defer func() { _ = file.Close() }()
+	var versions [2]byte
+	if _, err := file.ReadAt(versions[:], 18); err != nil {
+		if errors.Is(err, io.EOF) {
+			return false, nil
+		}
+		return false, errUnavailableStore
+	}
+	return versions == [2]byte{2, 2}, nil
 }
 
 func requireSingleWorker() error {

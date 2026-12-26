@@ -38,3 +38,6 @@ go.work.sum
 # Local command replay builds
 .cache/
 __pycache__/
+
+# Local MCP server configuration
+.mcp.json

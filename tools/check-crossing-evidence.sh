@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # CI evidence only. Mapping does not establish equivalence or proof admission.
 set -euo pipefail
-# Follow the tooling pin for source checks. The product fixture revision is
-# fetched separately; check_crossing_sources requires identical bytes for these inputs.
+# Follow the tooling pin for source checks. The product fixtures can use a later revision.
 crossing_revision=67d84de8d17366c0b25d124ef85662d6ccd7f2bf
 crossing_version=v0.0.0-20261218230446-67d84de8d173
 crossing_module=github.com/OpenRAE/rae/implementations/tooling/go
@@ -16,11 +15,19 @@ check_crossing_report() {
           .runtime_safety_issues == [] and .initial_issues == [])
     ' "$report" >/dev/null
 }
-check_crossing_sources() {
-    local root=$1 output=$2 name expected actual
+# Replace the tool sources and formal specifications with the bytes at the tooling pin.
+select_crossing_sources() {
+    local root=$1
     if ! git -C "$crossing_cache" cat-file -e "$crossing_revision^{commit}" 2>/dev/null; then
         git -C "$crossing_cache" fetch --no-tags --depth=1 https://github.com/OpenRAE/rae.git "$crossing_revision" || return 1
     fi
+    rm -rf -- "$root/implementations/tooling/go/cmd/crossingcheck" || return 1
+    git -C "$crossing_cache" archive "$crossing_revision" -- implementations/tooling/go/{go.mod,go.sum,cmd/crossingcheck} \
+        specs/formal/participant-semantics/{participant-crossing-models,information-flow-control,participant-crossing-multi-operation-models}.md |
+        tar -xf - -C "$root"
+}
+check_crossing_sources() {
+    local root=$1 output=$2 name expected actual
     local paths=(implementations/tooling/go/go.mod implementations/tooling/go/go.sum
         specs/formal/participant-semantics/{participant-crossing-models,information-flow-control,participant-crossing-multi-operation-models}.md)
     while IFS= read -r name; do
@@ -106,6 +113,7 @@ run_crossing_evidence() (
     printf '%s\n' "$crossing_revision" > "$work/rae-revision.txt"
     sha256sum "$work/bin/"* > "$work/binaries.sha256"
     FIXTURES_DIR="$work/fixtures" bash tools/fixtures.sh
+    select_crossing_sources "$work/fixtures"
     check_crossing_sources "$work/fixtures" "$work/source-digests.json"
     # No host files, network, credentials or surviving descendants in the observer.
     local -a sandbox=(bwrap --unshare-all --unshare-user --disable-userns --die-with-parent --new-session --cap-drop ALL

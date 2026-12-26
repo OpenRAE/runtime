@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Materialize test inputs only. The product never consults this directory.
 set -euo pipefail
-revision=94bda4061fb7e426c8e5786a5eea2106626ce449
+revision=1a39a27cbb1a4c23e4b1810fdeca27526915a325
 cache=.tools/inputs.git
 mkdir -p .tools
 if [[ ! -d "$cache" ]]; then
@@ -10,7 +10,7 @@ fi
 if ! git -C "$cache" cat-file -e "$revision^{commit}" 2>/dev/null; then
     git -C "$cache" fetch --no-tags --depth=1 https://github.com/OpenRAE/rae.git "$revision"
 fi
-[[ "$(git -C "$cache" rev-parse "$revision:contracts")" = "2b565777e0821ec578a6ab99d189688f0ba59ad4" ]]
+[[ "$(git -C "$cache" rev-parse "$revision:contracts")" = "267b62f0a9ad8bee4a74f0ed23a6cef3320f12bf" ]]
 inputs=(
     contracts/{fixtures,schemas,realization-envelopes}
     implementations/go/{contract/{admission,runtime},processor,processor/{realization,trial},internal/parity}/testdata

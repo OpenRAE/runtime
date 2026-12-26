@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+	_ "github.com/ncruces/go-sqlite3/driver" // Registers the SQLite database/sql driver.
 
-	_ "modernc.org/sqlite" // Registers the SQLite database/sql driver.
+	"github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 const (
@@ -66,6 +66,9 @@ func (l *localOwner) open(ctx context.Context) (storage, error) {
 		}
 	}
 	l.dbID = info
+	if sidecarErr := preparePrivateSidecars(l.root); sidecarErr != nil {
+		return nil, sidecarErr
+	}
 	connection, err := openSQLite(ctx, filepath.Join(l.path, databaseName), "rw")
 	if err != nil {
 		return nil, err
@@ -109,7 +112,7 @@ func sqliteURI(path, mode string) string {
 }
 
 func openSQLite(ctx context.Context, path, mode string) (*sqlStore, error) {
-	db, err := sql.Open("sqlite", sqliteURI(path, mode))
+	db, err := sql.Open("sqlite3", sqliteURI(path, mode))
 	if err != nil {
 		return nil, errUnavailableStore
 	}

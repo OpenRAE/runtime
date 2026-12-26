@@ -56,25 +56,36 @@ It reads product files as data and has separate dependency locks.
 
 Issue 14 updates the indirect product dependency `github.com/grpc-ecosystem/grpc-gateway/v2` from `v2.22.0` to `v2.29.0` in `go.mod` and `go.sum` to fix GHSA-6gx8-r37x-4vw8.
 
+Issue 17 replaces the SQLite driver `modernc.org/sqlite` with `github.com/ncruces/go-sqlite3`.
+It also pins a licensed revision of `github.com/nexus-rpc/nexus-proto-annotations`.
+The [licence decision](decisions/issue-17-consumer-licenses.md) gives the reasons.
+The ledger format and the public Go API stay the same.
+
 ## Later SDL changes
 
 Issue 24 applies the runtime changes from OpenRAE/sdl#2175.
-The product now uses SDL revision `94bda4061fb7e426c8e5786a5eea2106626ce449`.
-The module version is `v0.0.0-20261219173708-94bda4061fb7`.
+That change selected SDL revision `94bda4061fb7e426c8e5786a5eea2106626ce449`.
 Evidence uses the backend manifest admitted for the run.
 A provider cannot replace that manifest with different content or another contract.
 The delivery test uses the experiment evidence contract and JSON media type.
 Test inputs use the later SDL revision.
 The extraction manifest retains the original source revision and module pin.
 
+Issue 17 selects SDL revision `1a39a27cbb1a4c23e4b1810fdeca27526915a325`.
+The module version is `v0.0.0-20261225044039-1a39a27cbb1a`.
+This revision contains OpenRAE/sdl#2186, which removes a module with a GPL file.
+The command help and the HTTP description use the name OpenRAE, as in SDL.
+The comparison tests use the SDL recording for version 0.15.0.
+
 RAE tooling stays at revision `67d84de8d17366c0b25d124ef85662d6ccd7f2bf`.
 The crossing check uses that tooling revision for its module and source checks.
-Its selected source files and contract inputs have identical bytes at both revisions.
+The check reads the tool sources and formal specifications at the tooling revision.
+The later SDL revision changes only names in one of these specifications.
 
 ## Before rehearsal
 
 Compare the original source revision `67d84de8d17366c0b25d124ef85662d6ccd7f2bf`
-with the later SDL revision `94bda4061fb7e426c8e5786a5eea2106626ce449`.
+with the later SDL revision `1a39a27cbb1a4c23e4b1810fdeca27526915a325`.
 Compare both revisions with the candidate on `go-cutover`.
 Review every change to a listed path, shared fixture, command, dependency or evidence input.
 Reconcile those changes and record both revisions before rehearsal.

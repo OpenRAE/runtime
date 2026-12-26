@@ -27,6 +27,7 @@ func checkPackagingInput(t *testing.T, kind string) {
 	writeFixture(t, binary, []byte("executable"))
 	writeFixture(t, filepath.Join(root, "LICENSE"), []byte("license"))
 	writeFixture(t, filepath.Join(root, "THIRD_PARTY_NOTICES.md"), []byte("notices"))
+	writeFixture(t, filepath.Join(root, p.ModuleDir, "THIRD_PARTY_NOTICES.md"), []byte("module notices"))
 	writeFixture(t, filepath.Join(root, p.ModuleDir, "go.mod"), []byte("module example.org/fixture\ngo 1.27.5\n"))
 	binary, root = removePackagingInput(t, kind, binary, root)
 	data, record, err := packageExecutable(t.Context(), binary, root, p, &debug.BuildInfo{})

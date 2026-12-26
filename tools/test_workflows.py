@@ -443,6 +443,23 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertNotRegex(attest, r"build-release.sh (build|check)")
         self.assertNotIn(": write", self.release_job("go-release.yml", "admit"))
 
+    def test_every_release_rebuild_installs_the_pinned_sbom_tools(self):
+        for name in [".github/workflows/release-build.yml", ".github/workflows/go-release.yml",
+                     "implementations/tooling/release/go-release.yml"]:
+            workflow = (ROOT / name).read_text()
+            rebuilds = list(re.finditer(r"build-release\.sh (?:build|check|verify) ", workflow))
+            self.assertTrue(rebuilds)
+            for rebuild in rebuilds:
+                with self.subTest(workflow=name, command=rebuild[0]):
+                    job = re.split(r"\n  [a-z-]+:\n", workflow[:rebuild.start()])[-1]
+                    self.assertIn("bash tools/build-checks.sh --sbom-tools", job)
+
+    def test_release_check_examines_source_licences_and_consumer_use(self):
+        check = self.release_job("release-build.yml", "check")
+        self.assertIn("grant check --config implementations/tooling/release/grant.yaml", check)
+        self.assertIn("bash tools/check-source-licenses.sh", check)
+        self.assertIn("bash tools/check-consumer.sh", check)
+
     def test_release_candidate_guard_checks_the_actual_checkout(self):
         job = self.release_job("release-build.yml", "build")
         script = textwrap.dedent(job.split("      - name: Build the exact event candidate\n", 1)[1]

@@ -3,7 +3,7 @@ module github.com/OpenRAE/runtime/implementations/tooling/go
 go 1.27.5
 
 require (
-	github.com/OpenRAE/rae/implementations/go v0.0.0-20261219173708-94bda4061fb7
+	github.com/OpenRAE/rae/implementations/go v0.0.0-20261225044039-1a39a27cbb1a
 	github.com/OpenRAE/rae/implementations/tooling/go v0.0.0-20261218230446-67d84de8d173
 	golang.org/x/mod v0.42.0
 )

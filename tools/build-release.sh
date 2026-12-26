@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+export PATH="$repo_root/.tools/bin:$PATH"
 export GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS=-mod=readonly
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT

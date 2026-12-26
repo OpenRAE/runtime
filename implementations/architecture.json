@@ -132,8 +132,8 @@
           "reason": "Official Temporal client, workers, deterministic workflows, and replay tests."
         },
         {
-          "path": "modernc.org/sqlite",
-          "reason": "Pure Go SQLite driver with WAL, cancellation, and consistent database backup."
+          "path": "github.com/ncruces/go-sqlite3",
+          "reason": "Open and copy SQLite ledgers without CGO, and classify driver errors."
         }
       ]
     },

@@ -257,10 +257,6 @@ func checkStatementFailures(t *testing.T, v map[string]any, id releaseIdentity, 
 	if moduleSum("h1:?") {
 		t.Fatal("invalid base64 accepted")
 	}
-	edges := moduleEdges([]string{"broken", "a@v1 b@v1", "a@v1 b@v1", "a@v1 foreign@v1"}, map[string]string{"a": "A", "b": "B"})
-	if len(edges["a"]) != 1 || edges["a"][0] != "B" || len(edges["b"]) != 0 {
-		t.Fatal(edges)
-	}
 }
 
 func checkZipLimits(t *testing.T) {

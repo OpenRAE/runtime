@@ -74,5 +74,5 @@ The active builder still uses the rehearsal tag.
 At activation, pass the selected production tag to build and check in the same run and attempt.
 Supply their exact artifact IDs to the prepared admission workflow.
 `go-publish.yml` uses its locked compiler installation and pinned actions.
-All upstream files retain the project Apache-2.0 licence.
+All upstream files retain the MIT licence of OpenRAE/rae.
 The [third-party notices](../../../THIRD_PARTY_NOTICES.md) retain these origins.
