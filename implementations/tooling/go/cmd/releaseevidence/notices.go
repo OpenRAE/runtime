@@ -100,7 +100,8 @@ func noticeFiles(root *os.Root, nested bool) ([]string, error) {
 		case !entry.IsDir() && noticeName(entry.Name()):
 			names = append(names, name)
 			upper := strings.ToUpper(name)
-			hasLicense = hasLicense || strings.HasPrefix(upper, "LICENSE") || strings.HasPrefix(upper, "COPYING")
+			// Only a file in the top folder licenses the module itself.
+			hasLicense = hasLicense || !strings.Contains(name, "/") && (strings.HasPrefix(upper, "LICENSE") || strings.HasPrefix(upper, "COPYING"))
 		}
 		return nil
 	})

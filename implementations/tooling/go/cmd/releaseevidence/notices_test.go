@@ -58,6 +58,18 @@ func TestNativeNoticesRefuseMissingLinkedOrOversizedLicense(t *testing.T) {
 	}
 }
 
+func TestNestedLicenseDoesNotLicenseTheModule(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "LICENSES"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeFixture(t, filepath.Join(dir, "LICENSES", "NOTICE"), []byte("notice"))
+	writeFixture(t, filepath.Join(dir, "LICENSES", "LICENSE"), []byte("copied code"))
+	if _, err := moduleNotices(dir, "example.org/dep@v1.0.0", true); failureCode(err) != "release-license-missing" {
+		t.Error("wrong license refusal", err)
+	}
+}
+
 func TestRuntimeNoticeBudgetBoundaries(t *testing.T) {
 	t.Parallel()
 	const label = "module"
