@@ -76,6 +76,10 @@ func terminalDiagnostics(outcome settlement) []portableDiagnostic {
 	}
 	out := append([]portableDiagnostic{}, outcome.diagnostics[:min(count, len(outcome.diagnostics))]...)
 	if message != "" {
+		if len(outcome.diagnostics) > count {
+			// The last diagnostic gives the reason. The notices come before it.
+			out[count-1] = outcome.diagnostics[len(outcome.diagnostics)-1]
+		}
 		out = append(out, portableDiagnostic{
 			"runtime.control-plane.operation-" + outcome.state, runtimeDomain, "/state", message, severityError,
 		})

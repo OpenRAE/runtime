@@ -254,6 +254,9 @@ func (effect effectRequest) failedMaterialization(previous binding.RuntimeSnapsh
 	actual.Success = false
 	if effect.materialization != nil && effect.materialization.inventory {
 		actual.Snapshot, actual.ChangedAddresses = previous, nil
+		if uncertain, addresses, err := uncertainTeardown(effect.plannedDeletions(), previous); err == nil {
+			actual.Snapshot, actual.ChangedAddresses = uncertain, addresses
+		}
 	}
 	outcome := effectRefusal(stateFailed, "runtime.materialization-attestation-invalid", "The runtime could not validate or archive the materialization report.")
 	outcome.applied = &actual

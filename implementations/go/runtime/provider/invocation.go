@@ -620,6 +620,7 @@ func ValidateInvocationTransition(expected, record OperationRecord, audit AuditE
 func recordEvidenceExtends(scope OperationAdmissionContext, before, after OperationRecordData, audit AuditEvent) bool {
 	return (!schedulingLinkContract(before.ParticipantResult) || sameWire(before.ParticipantResult, after.ParticipantResult)) && toolActionExtends(before.ParticipantResult, after.ParticipantResult) && deliveryToolExtends(before, after) &&
 		deliveryInvocationExtends(before.ParticipantResult, after.ParticipantResult) && invocationExtends(before.Invocation, after.Invocation) && workflowExtends(before.Workflow, after.Workflow) &&
+		slices.Equal(before.PlannedDeletions, after.PlannedDeletions) &&
 		sameWire(before.Inject, after.Inject) && (before.InjectOutcome == nil || sameWire(before.InjectOutcome, after.InjectOutcome)) &&
 		(before.InjectEvidence == nil || sameWire(before.InjectEvidence, after.InjectEvidence)) &&
 		(claimCancellationLink(scope, before) == nil || validCancellationClaimTransition(scope, before, after, audit))

@@ -138,6 +138,9 @@ type OperationRecordData struct {
 	InjectEvidence                           *RetainedInjectEvidence
 	TrialObservation                         json.RawMessage
 	ParticipantResult                        json.RawMessage
+	// PlannedDeletions lists the resources that the operation can delete. Recovery
+	// needs these addresses when the process stops before the result is admitted.
+	PlannedDeletions []string
 }
 
 // OperationAdmissionContext binds an operation to its actor, target, run and request commitment.

@@ -27,6 +27,7 @@ flowchart LR
         Plane -->|scoped operations| Engine[Local or Temporal adapter]
     end
     Plane -->|claims, audit and snapshots| Store[(Provider store)]
+    Store -->|snapshots and operation records| Plane
     CLI -->|offline maintenance| Store
     Engine -->|workflow and activity records| Worker[Temporal worker]
     Engine -->|authorized invocation| Backend[Injected backend]
@@ -47,6 +48,48 @@ The existing Temporal identities bind retries to the recorded execution.
 Uncertain external effects still require resolution.
 The HTTP, store, replay and lifecycle tests check these boundaries.
 The split adds no credential, endpoint or execution capability.
+
+### Refused teardown
+
+A teardown is a provisioning plan with delete operations.
+The planner takes the realization envelope from the target manifest.
+The provisioner can have a different configuration, and its interface does not supply that identity before dispatch.
+Thus, the control plane can find a mismatch only in the result, after the backend effect.
+
+The control plane permits an unchanged envelope or the envelope that the plan selects.
+If a teardown result has a different envelope, the control plane refuses the result.
+The operation becomes indeterminate, and its status names the envelope mismatch.
+
+The backend can also delete resources when the control plane gets no result, or refuses the result for a different reason.
+Thus, one rule applies to each dispatched teardown without an admitted result.
+The control plane does not admit the content of the refused result.
+It keeps each entry that the plan deletes, and sets the entry status to `indeterminate`.
+The operation record and the snapshot change in one commit.
+The rule also applies if the control plane refuses the inventory report of the teardown.
+
+Each snapshot reader sees that the state of these resources is unknown, also after resolution or a restart.
+
+Before the claim, the control plane makes sure that the store can record this snapshot.
+If the store cannot, the control plane refuses the teardown and creates no operation.
+
+The operation record keeps the addresses of the planned deletions from the claim, and no later change to the record can alter them.
+If the process stops during a teardown, recovery applies the same rule with these addresses.
+A record from an earlier runtime version does not have the addresses, so its entries keep their status.
+Recovery accepts an applied teardown only if the observer reports each planned deletion and the snapshot no longer has the entry.
+Otherwise, the operation becomes indeterminate and the rule applies.
+Recovery does not change the status of other marked entries.
+
+A provisioning entry keeps the `indeterminate` status until an admitted provisioning operation changes its resource.
+An unchanged operation, an evaluation, an orchestration or a participant action does not establish the state of the resource.
+Admission keeps the status, and each terminal commit makes sure that no `indeterminate` entry is lost without this authority.
+The rule does not protect entries of other domains.
+The control plane checks the envelope before it restores the status, so a new mismatch always has its own diagnostic.
+
+A new effect stays blocked until an operator resolves the operation.
+The refusal names the envelope mismatch only to a caller with the authority of the refused operation.
+After resolution, a new teardown can delete the marked entries.
+If the configurations still differ, the control plane refuses that teardown in the same way.
+A reserved provider invocation keeps its reservation and requires proof of absence.
 
 ## Release boundary
 
@@ -86,7 +129,7 @@ The extracted implementation remains unpublished until [the common launch](https
 <!-- go-api implementations/go/runtime/experiment 4843babc2c2461bab84d03b6081d86f4f9becf5ff9649644fb728ead1507c451 -->
 <!-- go-api implementations/go/runtime/profile 78c674a6abb180d35055d402e38beed3941caef26e521c76f52c3c7471b99e75 -->
 <!-- go-api implementations/go/runtime/execution 35b293422eb24eae0a040aece46f21b3c4180e199bb53370a533765a14175bec -->
-<!-- go-api implementations/go/runtime/provider 89df3e75d42b2977c80a26934ed202c99e1a4e78f20879eb5e0491756f0ff599 -->
+<!-- go-api implementations/go/runtime/provider b71caa89c814ab2b6424e5738cf461b80d36c997e8fa013e27b204be798ed83f -->
 <!-- go-api implementations/go/runtime/result b7e7f29b2c99d80ab1f5bacac85ee07cdef86a356064836feaed488e22d7dde6 -->
 <!-- go-api implementations/go/runtime/control dc06e190b85f57701d9dc2f9b14b8f631d12d3addc5ba1dffcd373b0c3d26016 -->
 <!-- go-api implementations/go/runtime/store 12e78a0fa9c078b4ee24056fd8dcc7d781da077ad9dc44251a23f6eb565da5f1 -->
@@ -151,7 +194,7 @@ flowchart BT
 | `docs/decisions/adrs/adr-121-go-engineering-standards.md` | `49217f20d43a33c553797580f6cbc16fb4784e4f0ad207507c7f5dafafcaaae1` |
 | `docs/decisions/adrs/adr-122-go-architecture-model.md` | `bb34edd9eb80bb56645ef57f4f48eb3113ac02e95b7af696f32de3bdb8d11fa6` |
 | `docs/decisions/issue-1891-runtime-repository-boundary.md` | `e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406` |
-<!-- go-component runtime 95550f81214c3f5d778877aa9a45a641bc5d5b313e4267e8c5a7ddd549f1e022 -->
+<!-- go-component runtime 67b10cafb2d8e8098182da3e343dc4558f17cecaed38a3dcc051a0e6023d341a -->
 <!-- go-component adapter bda55eeaf8717c7f92d30fefc9dd71074bd12a2a2d15a94b9d0d3a8b8e94bd7d -->
 <!-- go-component command 66b6d2883ba4425610ffbb4c84b3b0a6ef369b27cf74e3dc08a531fbdc180692 -->
 <!-- go-component parity eae661682be6f23dfcd90df9b7f9b8878c9c7fdd1576123a883ba651dfea5532 -->

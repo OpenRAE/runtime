@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
@@ -444,6 +445,49 @@ func TestSchedulingOutcomeRequiresExactOrderedBoundHistory(t *testing.T) {
 				t.Fatal("forged history admitted")
 			}
 		})
+	}
+}
+
+func TestSchedulingOutcomeCannotEraseAnIndeterminateEntry(t *testing.T) {
+	owner, _ := emptyOwner(t)
+	fixture := schedulingReferenceFixture(t, owner)
+	input, err := runtimecontract.ParticipantActionInputFor(fixture.request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	episodes, _ := fixture.reference.Before.ParticipantEpisodeResults.Value()
+	episode, _ := episodes[input.ParticipantAddress].EpisodeId.Value()
+	withEntry := func(snapshot binding.RuntimeSnapshotV1, status string) binding.RuntimeSnapshotV1 {
+		document, documentErr := transportObject(snapshot)
+		if documentErr != nil {
+			t.Fatal(documentErr)
+		}
+		const address = "provision.node.uncertain"
+		document["entries"] = map[string]any{address: map[string]any{"address": address, "domain": provisioningDomain, "resource_type": "node",
+			"payload": map[string]any{}, "ordering_dependencies": []any{}, "refresh_dependencies": []any{}, "status": status}}
+		var out binding.RuntimeSnapshotV1
+		if documentErr = encodeTo(document, &out); documentErr != nil {
+			t.Fatal(documentErr)
+		}
+		return out
+	}
+	before := withEntry(fixture.reference.Before, stateIndeterminate)
+	claimed := append(slices.Clone(fixture.reference.Changed), "provision.node.uncertain")
+	for name, row := range map[string]struct {
+		snapshot binding.RuntimeSnapshotV1
+		changed  []string
+		admitted bool
+	}{
+		"kept":            {withEntry(fixture.reference.Native, stateIndeterminate), fixture.reference.Changed, true},
+		"replaced":        {withEntry(fixture.reference.Native, "applied"), fixture.reference.Changed, false},
+		"claimed change":  {withEntry(fixture.reference.Native, "applied"), claimed, false},
+		"omitted":         {fixture.reference.Native, fixture.reference.Changed, false},
+		"claimed removal": {fixture.reference.Native, claimed, false},
+	} {
+		proposed := runtimecontract.ParticipantActionApplyResult{Success: true, Snapshot: row.snapshot, ChangedAddresses: row.changed, ActionResult: fixture.outcome}
+		if err = owner.checkScheduledOutcome(before, proposed, input, episode); (err == nil) != row.admitted {
+			t.Errorf("%s: the proposal returned %v", name, err)
+		}
 	}
 }
 

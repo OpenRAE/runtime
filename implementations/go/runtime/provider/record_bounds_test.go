@@ -48,6 +48,38 @@ func TestOperationRecordRejectsInvalidReceiptAndStatusJoins(t *testing.T) {
 	}
 }
 
+func TestOperationRecordKeepsThePlannedDeletions(t *testing.T) {
+	data := recordInput(t)
+	data.PlannedDeletions = []string{"provision.node.a", "provision.node.b"}
+	record := makeRecord(t, data)
+	reopened, err := provider.DecodeOperationRecord(record.JSON())
+	if err != nil || !slices.Equal(provider.OperationData(reopened).PlannedDeletions, data.PlannedDeletions) {
+		t.Fatalf("the reopened record lost the planned deletions: %v", err)
+	}
+	if strings.Contains(string(makeRecord(t, recordInput(t)).JSON()), "planned_deletions") {
+		t.Fatal("a record without planned deletions changed its stored format")
+	}
+	if err = provider.ValidateOperationTransition(nil, record); err != nil {
+		t.Fatal(err)
+	}
+	for name, addresses := range map[string][]string{"removed": nil, "changed": {"provision.node.a"}} {
+		next := provider.OperationData(record)
+		next.PlannedDeletions = addresses
+		if stateErr := setRecordFixtureField(&next.Status.State, "succeeded"); stateErr != nil {
+			t.Fatal(stateErr)
+		}
+		if provider.ValidateOperationTransition(record, makeRecord(t, next)) == nil {
+			t.Errorf("a transition accepted %s planned deletions", name)
+		}
+	}
+	for name, addresses := range map[string][]string{"empty": {""}, "duplicate": {"a", "a"}, "unordered": {"b", "a"}, "invalid text": {"\xff"}, "unbounded": make([]string, 16385)} {
+		data.PlannedDeletions = addresses
+		if _, err = provider.NewOperationRecord(data); err == nil {
+			t.Errorf("the record accepted %s planned deletions", name)
+		}
+	}
+}
+
 func setRecordParentToSelf(data *provider.OperationRecordData) error {
 	scope, _ := data.Receipt.Context.Value()
 	self, _ := data.Receipt.OperationId.Value()

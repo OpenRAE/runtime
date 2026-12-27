@@ -84,7 +84,15 @@ func (p *runtimeOwner) finishProviderOutcome(ctx context.Context, effect effectR
 	response binding.BackendOperationResponseV1, digest string, out, unknown settlement) settlement {
 	admitted, err := p.resolveProviderSnapshot(ctx, effect, attempt, response, digest)
 	before := attempt.baseline.Snapshot
-	if err != nil || out.state == stateSucceeded && !admitted.Success || !effect.resultMatches(before, admitted) || effect.checkPreparedDelivery(before, admitted) != nil {
+	if err != nil || out.state == stateSucceeded && !admitted.Success {
+		return unknown
+	}
+	if !effect.resultMatches(before, admitted) {
+		return effect.refusedEffect(before, admitted, unknown)
+	}
+	out.established = effect.establishedAddresses(admitted)
+	admitted.Snapshot, _, err = p.keepUncertainEntries(before, admitted.Snapshot, out.established)
+	if err != nil || effect.checkPreparedDelivery(before, admitted) != nil {
 		return unknown
 	}
 	findings, err := admitBackendFindings(effect.plan, admitted.Diagnostics)
@@ -99,6 +107,7 @@ func (p *runtimeOwner) finishProviderOutcome(ctx context.Context, effect effectR
 	reportErr := p.finishMaterialization(reportContext, effect, before, &admitted)
 	if reportErr != nil {
 		failed := effect.failedMaterialization(before, admitted)
+		failed.established = out.established
 		if failed.state == stateFailed {
 			failed.release = out.release
 		}

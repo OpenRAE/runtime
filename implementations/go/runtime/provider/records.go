@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/OpenRAE/rae/implementations/go/base/canonjson"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
@@ -59,6 +60,7 @@ type operationWire struct {
 	InjectEvidence       *RetainedInjectEvidence            `json:"inject_evidence,omitempty"`
 	TrialObservation     json.RawMessage                    `json:"trial_observation,omitempty"`
 	ParticipantResult    json.RawMessage                    `json:"participant_result,omitempty"`
+	PlannedDeletions     []string                           `json:"planned_deletions,omitempty"`
 	Legacy               bool                               `json:"legacy_request_commitment"`
 }
 
@@ -146,6 +148,7 @@ func OperationData(record OperationRecord) OperationRecordData {
 	in.InjectEvidence = cloneCarrier(in.InjectEvidence)
 	in.TrialObservation = bytes.Clone(in.TrialObservation)
 	in.ParticipantResult = bytes.Clone(in.ParticipantResult)
+	in.PlannedDeletions = slices.Clone(in.PlannedDeletions)
 	in.RetainedObservations = cloneCarrier(in.RetainedObservations)
 	if in.Observation != nil {
 		obs := *in.Observation
@@ -182,7 +185,7 @@ func NewOperationRecord(data OperationRecordData) (OperationRecord, error) {
 		DecisionHistoryHeads: data.DecisionHistoryHeads, ResultHistoryHeads: data.ResultHistoryHeads,
 		Invocation: data.Invocation, Workflow: data.Workflow, Observation: obs,
 		Inject: data.Inject, InjectOutcome: data.InjectOutcome, InjectEvidence: data.InjectEvidence, TrialObservation: data.TrialObservation,
-		ParticipantResult: data.ParticipantResult,
+		ParticipantResult: data.ParticipantResult, PlannedDeletions: data.PlannedDeletions,
 	})
 }
 
@@ -292,6 +295,7 @@ func sealRecord(input operationWire) (OperationRecord, error) {
 		InjectEvidence:    input.InjectEvidence,
 		TrialObservation:  input.TrialObservation,
 		ParticipantResult: participantResult,
+		PlannedDeletions:  input.PlannedDeletions,
 	}}, nil
 }
 
@@ -308,6 +312,9 @@ func validateRecordBounds(input operationWire) error {
 	}
 	if input.Invocation != nil && (len(input.Invocation.Responses) > 1024 || len(input.Invocation.Controls) > 256 ||
 		len(input.Invocation.Delivered) > 256 || len(input.Invocation.Automatic) > 128) {
+		return invalidRecord()
+	}
+	if !validPlannedDeletions(input.PlannedDeletions) {
 		return invalidRecord()
 	}
 	if input.InjectEvidence != nil && !validInjectRecordBounds(input) {
@@ -335,6 +342,19 @@ func validInjectRecordBounds(input operationWire) bool {
 	default:
 		return false
 	}
+}
+
+// validPlannedDeletions requires a bounded list in ascending order without duplicates.
+func validPlannedDeletions(addresses []string) bool {
+	if len(addresses) > 16384 {
+		return false
+	}
+	for index, address := range addresses {
+		if address == "" || !utf8.ValidString(address) || index > 0 && addresses[index-1] >= address {
+			return false
+		}
+	}
+	return true
 }
 
 func validHeads(heads map[string]*string) bool {
