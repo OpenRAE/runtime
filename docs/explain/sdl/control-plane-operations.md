@@ -22,6 +22,7 @@ The [control-plane conformance suite](https://github.com/OpenRAE/rae/blob/67d84d
 documents the tested reference compositions, crash boundaries, and explicit
 nonclaims. Its process-loss evidence does not establish that a deployment's
 external backend matches a restored database.
+The [API-404 clause evidence](../reference/api-404-clause-evidence.md) lists the code and Go tests for each profile.
 
 HTTP configuration rejects empty credentials and empty principal names.
 Use valid, distinct HTTP field names for the identity and verification headers.
