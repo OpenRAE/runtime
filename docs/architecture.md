@@ -112,10 +112,10 @@ The verifier rebuilds and checks the candidate before it writes a new admission 
 The embedded `publisher.sh` uses separate authorization and retained bytes without a rebuild.
 One shared check compares the complete remote asset names, recorded IDs and bytes
 before tag creation, immediately before publication and after publication.
-Prepared admission, publication and Release Please workflows remain outside `.github/workflows/`.
-All prepared jobs have a false condition.
-The active workflows end at unsigned checking or protected admission.
-Publication stays disabled until OpenRAE/runtime#60.
+The active Release Please and publication workflows are in `.github/workflows/`.
+Release Please calls runtime CI for the exact production commit and tag.
+A separate job authorizes publication after verification and admission succeed.
+[Issue 60](https://github.com/OpenRAE/runtime/issues/60) governs the first publication.
 See the [release reference](explain/reference/go-release.md) for commands and evidence limits.
 
 ## Package dependencies

@@ -1,6 +1,6 @@
 # Go artifacts and admission
 
-Publication is disabled until [OpenRAE/runtime#60](https://github.com/OpenRAE/runtime/issues/60).
+The first publication is governed by [OpenRAE/runtime#60](https://github.com/OpenRAE/runtime/issues/60).
 The [design](../../decisions/issue-14-runtime-verification-release-design.md) defines the boundaries.
 The private command is `implementations/tooling/go/cmd/releaseevidence`.
 Use `bash tools/build-release.sh OPERATION FLAGS` from the repository root.
@@ -98,7 +98,7 @@ This includes the index hash, which cannot authenticate itself.
 Admission is written through a synced private stage with a no-replace link.
 Refusal must leave no admission file or partial stage.
 Admission is evidence of checks. Publication requires a separate authorization record.
-See the [prepared publication instructions](../../../implementations/tooling/release/README.md).
+See the [publication instructions](../../../implementations/tooling/release/README.md).
 
 ## Checks and limits
 
