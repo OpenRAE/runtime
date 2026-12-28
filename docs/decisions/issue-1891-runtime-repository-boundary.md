@@ -1,7 +1,7 @@
 # Runtime repository boundary and extraction inventory
 
 Issue [#1891](https://github.com/OpenRAE/rae/issues/1891) records the repository split for the Go hard cutover.
-The common user-facing release gate is [#1804](https://github.com/OpenRAE/rae/issues/1804).
+The common user-facing release gate is [#60](https://github.com/OpenRAE/runtime/issues/60).
 This plan records who owns each part.
 It does not change product code.
 It transfers no source, creates no repository and changes no installed behavior.
@@ -162,7 +162,7 @@ This does not grant a right to copy the Python reference.
 | `retained` | Current artifact and its authority remain in `rae` |
 | `moved` | The continuing operational artifact moves to runtime at the coordinated cutover; old public URLs keep a migration pointer. |
 | `consumed-by-version` | The canonical artifact remains in `rae`; runtime consumes an immutable released bundle with identity and provenance. |
-| `migration-only` | Port/reference material is used until #1804, then retired from active delivery; historical evidence remains in `rae`. It has no source-transfer destination. |
+| `migration-only` | Port/reference material is used until #60, then retired from active delivery; historical evidence remains in `rae`. It has no source-transfer destination. |
 
 Go has base primitives and the parity harness at this source commit.
 The other product layers are still planned.
@@ -227,7 +227,7 @@ A local rehearsal grants no right to upload or publish its output.
 2. Continue the existing Go port on `go-cutover`, applying this ownership map to each existing slice. Keep one behavior implementation per responsibility.
 3. Approve the destination and access settings. Freeze the completed-Go source inventory, prepare the destination and import its runtime with tests and existing CI/release controls. Reconcile later Go changes explicitly; only one repository actively edits each implementation.
 4. Prepare the SDL-only build, paired cross-repository verification and documentation, exact module versions and paired release candidates. Record source SHAs, module digests, canonical bundle identities and artifact publishers for both candidates.
-5. Rehearse, then execute #1804 as one coordinated breaking launch. Remove runtime implementation from `rae` in that cutover PR. No separate user-facing runtime release precedes this common gate.
+5. Rehearse, then execute #60 as the first runtime release. Remove runtime implementation from `rae` in that cutover PR. SDL has its own independent release process.
 
 After that launch, the repositories release independently against explicit compatible versions.
 Before launch, a source import is not a runtime release.

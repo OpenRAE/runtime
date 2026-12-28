@@ -398,7 +398,7 @@ func checkSchedulingResourceExecutionMatchesReference(t *testing.T, name string)
 	result, err := owner.runSchedulingDue(t.Context(), fixture.reference.Before, &memoryLedger{owner: owner})
 	wantSuccess := name == "resource-due.json"
 	if err != nil || result.Success != wantSuccess || fixture.calls != 1 {
-		t.Fatalf("calls=%d success=%v err=%v", fixture.calls, result.Success, err)
+		t.Fatalf("calls=%d success=%v err=%v diagnostics=%v", fixture.calls, result.Success, err, result.Diagnostics)
 	}
 	a, _ := transportObject(result.Snapshot)
 	b, _ := transportObject(fixture.reference.After)

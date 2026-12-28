@@ -2,7 +2,7 @@
 
 # Keep one runtime owner across an interaction
 
-This migration guide documents the Python reference before the [coordinated cutover](https://github.com/OpenRAE/rae/issues/1804).
+This migration guide documents the Python reference before the [coordinated cutover](https://github.com/OpenRAE/runtime/issues/60).
 Use the [Go execution guides](../public/guides/control-plane.md) for the extracted implementation.
 
 ## Versions and purpose

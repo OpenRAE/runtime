@@ -112,10 +112,10 @@ The verifier rebuilds and checks the candidate before it writes a new admission 
 The embedded `publisher.sh` uses separate authorization and retained bytes without a rebuild.
 One shared check compares the complete remote asset names, recorded IDs and bytes
 before tag creation, immediately before publication and after publication.
-Prepared admission, publication and Release Please workflows remain outside `.github/workflows/`.
-All prepared jobs have a false condition.
-The active workflows end at unsigned checking or protected admission.
-Publication stays disabled until OpenRAE/rae#1804.
+The active Release Please and publication workflows are in `.github/workflows/`.
+Release Please calls runtime CI for the exact production commit and tag.
+A separate job authorizes publication after verification and admission succeed.
+[Issue 60](https://github.com/OpenRAE/runtime/issues/60) governs the first publication.
 See the [release reference](explain/reference/go-release.md) for commands and evidence limits.
 
 ## Package dependencies
@@ -123,7 +123,7 @@ See the [release reference](explain/reference/go-release.md) for commands and ev
 The model binds each package to its public declarations and permitted imports.
 The migration tests read versioned reference inputs.
 They supply no product code.
-The extracted implementation remains unpublished until [the common launch](https://github.com/OpenRAE/rae/issues/1804).
+The extracted implementation remains unpublished until [the runtime release](https://github.com/OpenRAE/runtime/issues/60).
 
 <!-- go-api implementations/go/internal/parity 19e720924f83880b45d8a7b088a32e72051c8a6347b1d2db748ec4990fbb023f -->
 <!-- go-api implementations/go/runtime/experiment 4843babc2c2461bab84d03b6081d86f4f9becf5ff9649644fb728ead1507c451 -->
@@ -192,12 +192,12 @@ flowchart BT
 | Trust-view evidence | SHA-256 |
 | --- | --- |
 | `docs/decisions/adrs/adr-121-go-engineering-standards.md` | `49217f20d43a33c553797580f6cbc16fb4784e4f0ad207507c7f5dafafcaaae1` |
-| `docs/decisions/adrs/adr-122-go-architecture-model.md` | `bb34edd9eb80bb56645ef57f4f48eb3113ac02e95b7af696f32de3bdb8d11fa6` |
-| `docs/decisions/issue-1891-runtime-repository-boundary.md` | `e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406` |
-<!-- go-component runtime 67b10cafb2d8e8098182da3e343dc4558f17cecaed38a3dcc051a0e6023d341a -->
-<!-- go-component adapter bda55eeaf8717c7f92d30fefc9dd71074bd12a2a2d15a94b9d0d3a8b8e94bd7d -->
-<!-- go-component command 66b6d2883ba4425610ffbb4c84b3b0a6ef369b27cf74e3dc08a531fbdc180692 -->
-<!-- go-component parity eae661682be6f23dfcd90df9b7f9b8878c9c7fdd1576123a883ba651dfea5532 -->
-<!-- go-component tooling 3072cd36ad846768293bfe28248464b60cdb66ebae9f00a1182a5a79f8cc5b4e -->
+| `docs/decisions/adrs/adr-122-go-architecture-model.md` | `04c2e499455425a12a51c41de94a72544681b744d280d14d156fdc39fbe6c033` |
+| `docs/decisions/issue-1891-runtime-repository-boundary.md` | `24147ae3aa8329700000456d5347f9b5b52786cbd6f7ff8126bf27d07cca5667` |
+<!-- go-component runtime e34ac9aa032e58e0470c83f2fd632806759b69afd7c1040dd73b43f332b33cf4 -->
+<!-- go-component adapter 81fc6e3a69c691b13923d96878d067a9aa779b1ba08ad09eda548d9c625be03a -->
+<!-- go-component command ffea8811929783806c4a1167b0e4831281175a0a497bc4e11ad61cff2a6d755b -->
+<!-- go-component parity 725abcf8d967dd6bfcfa30e37e4e0ee690a5078302cef64abb6201427d9a6741 -->
+<!-- go-component tooling 41d391347aa50376cfadac4253ea58774bff2cb7f5f552ffd9e9015bd648dd02 -->
 
 <!-- /go-view -->

@@ -8,5 +8,5 @@ Read `CONTRIBUTING.md`, `docs/architecture.md`, and `.gc/plan-rules.md`.
 The accepted split documents govern the design. Do not add to the design during repository setup or extraction.
 Run targeted tests locally. Full, integration, fuzz and mutation suites run in CI only.
 Keep secrets in ignored local configuration. Never copy credentials from the SDL repository.
-Do not publish runtime artifacts before OpenRAE/rae#1804.
+Do not publish runtime artifacts before OpenRAE/runtime#60.
 Use native issue/feature branch names and Conventional Commit PR titles. Merge requires maintainer approval.

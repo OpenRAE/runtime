@@ -132,7 +132,7 @@ func alterPublication(t *testing.T, mode string, r *admissionRecord, auth *publi
 		r.Assets = r.Assets[1:]
 		auth.Assets = r.Assets
 	case "pseudo-sdl":
-		r.SDL.Version = reviewedProfile(t).SDL.Version
+		r.SDL.Version = pseudoSDLTestVersion
 	case "retained-root":
 		*dir = filepath.Join(*dir, "absent")
 	}

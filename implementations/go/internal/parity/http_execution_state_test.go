@@ -100,6 +100,10 @@ func httpExecutionTarget(t *testing.T, scope string, stalled bool) (control.Targ
 	if err = json.Unmarshal(raw, &component.state); err != nil {
 		t.Fatal(err)
 	}
+	// The isolated service fixture has no budget states in its snapshot.
+	if err = json.Unmarshal([]byte(`[]`), &component.state.ResourceBudgetStateRefs); err != nil {
+		t.Fatal(err)
+	}
 	if err = json.Unmarshal([]byte(`"`+scope+`"`), &component.state.ExecutionScopeRef); err != nil {
 		t.Fatal(err)
 	}

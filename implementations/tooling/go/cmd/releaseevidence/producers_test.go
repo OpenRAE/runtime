@@ -126,3 +126,59 @@ func TestNativeVerifierRefusalCodes(t *testing.T) {
 		})
 	}
 }
+
+func TestReleasePleaseProtectedIdentity(t *testing.T) {
+	id := admissionIdentity()
+	id.WorkflowRef = id.Repository + "/.github/workflows/release-please.yml@refs/heads/main"
+	if err := protectedIdentity(id); err != nil {
+		t.Fatal(err)
+	}
+	id.WorkflowRef = id.Repository + "/.github/workflows/release-please.yml@refs/heads/dev"
+	if err := protectedIdentity(id); failureCode(err) != runIdentityMismatchCode {
+		t.Fatal(err)
+	}
+}
+
+func TestReleaseProducerStatus(t *testing.T) {
+	id := admissionIdentity()
+	id.WorkflowRef = id.Repository + "/.github/workflows/release-please.yml@refs/heads/main"
+	jobs := []map[string]any{}
+	for _, name := range []string{"release-go / release-build / build", "release-go / release-build / check", "release-go / release-admit / attest"} {
+		jobs = append(jobs, map[string]any{"name": name, "status": "completed", "conclusion": "success", "head_sha": id.SourceSHA, "run_id": 42, "run_attempt": 1})
+	}
+	run := func(_ context.Context, args []string) ([]byte, error) {
+		if len(args) != 2 || args[0] != "api" || !strings.Contains(args[1], "/runs/42/attempts/1/jobs?") {
+			t.Fatal("unbound producer lookup", args)
+		}
+		return json.Marshal(map[string]any{"total_count": len(jobs), "jobs": jobs})
+	}
+	if e := checkProducers(t.Context(), id, run); e != nil {
+		t.Fatal(e)
+	}
+	for field, foreign := range map[string]any{"status": "foreign", "conclusion": "foreign", "head_sha": "foreign", "run_id": 43, "run_attempt": 2, "name": "foreign"} {
+		t.Run(field, func(t *testing.T) {
+			old := jobs[0][field]
+			jobs[0][field] = foreign
+			defer func() { jobs[0][field] = old }()
+			if e := checkProducers(t.Context(), id, run); failureCode(e) != "admission-producer-unavailable" {
+				t.Fatal("wrong producer refusal", e)
+			}
+		})
+	}
+	for _, state := range []string{"failure", "cancelled", "skipped", "timed_out", "action_required", ""} {
+		old := jobs[1]["conclusion"]
+		jobs[1]["conclusion"] = state
+		if e := checkProducers(t.Context(), id, run); failureCode(e) != "admission-producer-unavailable" {
+			t.Fatal("wrong producer state refusal", state, e)
+		}
+		jobs[1]["conclusion"] = old
+	}
+	jobs = append(jobs, jobs[0])
+	if e := checkProducers(t.Context(), id, run); failureCode(e) != "admission-producer-unavailable" {
+		t.Fatal("wrong duplicate producer refusal", e)
+	}
+	unavailable := errors.New("unavailable")
+	if e := checkProducers(t.Context(), id, func(context.Context, []string) ([]byte, error) { return nil, unavailable }); !errors.Is(e, unavailable) {
+		t.Fatal("wrong service failure", e)
+	}
+}

@@ -390,6 +390,17 @@ func (p *runtimeOwner) claimScheduledAction(ctx context.Context, identity Identi
 }
 
 func reserveSchedulingExecution(snapshot binding.RuntimeSnapshotV1, input runtimecontract.ParticipantActionInput) (binding.RuntimeSnapshotV1, error) {
+	return prepareSchedulingExecution(snapshot, input, false)
+}
+
+// checkSchedulingExecutionCapacity checks the slot before resource admission.
+// Resource admission owns missing-budget diagnostics and runs before the claim.
+func checkSchedulingExecutionCapacity(snapshot binding.RuntimeSnapshotV1, input runtimecontract.ParticipantActionInput) error {
+	_, err := prepareSchedulingExecution(snapshot, input, true)
+	return err
+}
+
+func prepareSchedulingExecution(snapshot binding.RuntimeSnapshotV1, input runtimecontract.ParticipantActionInput, capacityOnly bool) (binding.RuntimeSnapshotV1, error) {
 	detached, err := isolatedSnapshot(snapshot)
 	if err != nil {
 		return snapshot, err
@@ -423,14 +434,18 @@ func reserveSchedulingExecution(snapshot binding.RuntimeSnapshotV1, input runtim
 	if e1 != nil || e2 != nil || e3 != nil || e4 != nil || e5 != nil || g != *input.ExecutionGeneration || observed != g || !accepting || draining || inFlight >= capacity || reserved >= capacity-inFlight {
 		return snapshot, resourceReservationConflict()
 	}
+	if capacityOnly {
+		return snapshot, nil
+	}
 	if err = setField(&state.InFlight, 1); err != nil {
 		return snapshot, err
 	}
 	states[key] = state
-	if err = setField(&service.InFlight, inFlight+1); err != nil {
+	occupancy, err := schedulingClaimOccupancy(detached, scope, schedulingOccupancy{reserved: reserved, inFlight: inFlight + 1, capacity: capacity})
+	if err != nil {
 		return snapshot, err
 	}
-	if err = setField(&service.Quiescent, false); err != nil {
+	if err = errors.Join(setField(&service.Reserved, occupancy.reserved), setField(&service.InFlight, occupancy.inFlight), setField(&service.Capacity, occupancy.capacity), setField(&service.Quiescent, false)); err != nil {
 		return snapshot, err
 	}
 	services[scope] = service
@@ -467,17 +482,21 @@ func releaseSchedulingExecution(snapshot *binding.RuntimeSnapshotV1, input runti
 	observed, e2 := resourceFieldNumber(service.ObservedGeneration)
 	inFlight, e3 := resourceFieldNumber(service.InFlight)
 	reserved, e4 := resourceFieldNumber(service.Reserved)
-	if e1 != nil || e2 != nil || e3 != nil || e4 != nil || generation != *input.ExecutionGeneration || observed != generation || inFlight < 1 {
+	occupancy, err := schedulingBudgetOccupancy(*snapshot, scope)
+	if err != nil {
+		return err
+	}
+	if e1 != nil || e2 != nil || e3 != nil || e4 != nil || generation != *input.ExecutionGeneration || observed != generation || !schedulingServiceHasHold(inFlight, reserved, occupancy != nil) {
 		return resourceReservationConflict()
 	}
 	if err = setField(&state.InFlight, 0); err != nil {
 		return err
 	}
 	states[key] = state
-	if err = setField(&service.InFlight, inFlight-1); err != nil {
-		return err
+	if occupancy == nil {
+		occupancy = &schedulingOccupancy{reserved: reserved, inFlight: inFlight - 1}
 	}
-	if err = setField(&service.Quiescent, inFlight == 1 && reserved == 0); err != nil {
+	if err = errors.Join(setField(&service.Reserved, occupancy.reserved), setField(&service.InFlight, occupancy.inFlight), setField(&service.Quiescent, occupancy.inFlight == 0 && occupancy.reserved == 0)); err != nil {
 		return err
 	}
 	services[scope] = service

@@ -2,7 +2,7 @@
 
 [Issue 14](https://github.com/OpenRAE/runtime/issues/14) prepares independent builds.
 A protected dry run ends at artifact admission.
-Only [the joint launch](https://github.com/OpenRAE/rae/issues/1804) can enable publication.
+Only [the runtime release](https://github.com/OpenRAE/runtime/issues/60) can enable publication.
 
 ## Owners and interfaces
 
@@ -384,27 +384,25 @@ A setup error, skipped test or mock call supplies no evidence.
 
 ## Activation and compatibility
 
-Keep prepared production workflows, release-please settings and the empty bootstrap manifest under `implementations/tooling/release/`.
+The active production workflows are in `.github/workflows/`.
+The root Release Please configuration selects runtime `0.1.0` with SDL `v0.16.0`.
+Release Please creates an untagged draft after its release PR merges on protected `main`.
+Its caller runs runtime CI with the exact source SHA and selected tag.
+The native producer names include the `release-go` prefix for this caller.
 The private command embeds `publisher.sh` from its own package directory.
-The prepared admission workflow requires a tag, numeric release ID, source SHA and exact artifact IDs.
-Both jobs have a false condition.
 Predicate and verification use the supplied tag; verification also receives the release ID and `--launch`.
 The predicate command accepts neither option. The numeric ID is added only to admission after signature checks.
-Activation must retain the protected `ci.yml` caller and required producer names.
-GitHub cannot dispatch workflows there.
 Use the Go release type, runtime package name, component `implementations/go`, separator `/` and version prefix `v`.
 Keep drafts enabled and forced tag creation disabled.
 Do not edit product version code.
-Leave the first version unset.
 
-At #1804 the maintainer must select the first version and the released SDL dependency.
-Extend the current `v*` rules to protect `implementations/go/v*` against changes and deletion.
-Restrict tag creation to the approved publisher.
-Check the existing destination, environment approvals and runtime credentials.
+[Issue 60](https://github.com/OpenRAE/runtime/issues/60) governs the first runtime release.
+The tag rules protect `implementations/go/v*` against changes and deletion, as in SDL.
+The publisher uses the runtime repository token on protected `main`.
 Record both candidate commits, dependency evidence, rehearsal results and rollback inputs.
-Review the prepared workflows before activation.
 Repeat admission for the exact production candidate.
 Require separate authorization bound to the draft ID, tag, commit and complete admitted set.
+The workflow opens a back-merge PR only after publication succeeds.
 
 Only the publisher has repository contents write access for publication.
 It checks the numeric release ID, draft state, tag, target SHA and hashes without executing candidate code.

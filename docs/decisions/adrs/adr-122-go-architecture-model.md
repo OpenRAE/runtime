@@ -201,7 +201,7 @@ The Go code starts with no findings. No check has a baseline or an allowlist.
 
 ## Repository ownership at the Go cutover
 
-The [ownership map](../issue-1891-runtime-repository-boundary.md) fixes the planned repository boundary for the common #1804 Go launch.
+The [ownership map](../issue-1891-runtime-repository-boundary.md) fixes the planned repository boundary for the common #60 Go launch.
 The existing model still owns the current modules, packages, typed APIs and imports.
 Layer descriptions name their next owners.
 Source digests bind the split plan and its full source inventory to the current view.

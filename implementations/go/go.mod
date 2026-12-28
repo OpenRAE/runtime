@@ -3,7 +3,7 @@ module github.com/OpenRAE/runtime/implementations/go
 go 1.27.5
 
 require (
-	github.com/OpenRAE/rae/implementations/go v0.0.0-20261225044039-1a39a27cbb1a
+	github.com/OpenRAE/rae/implementations/go v0.16.0
 	github.com/google/go-cmp v0.7.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/ncruces/go-sqlite3 v0.39.0

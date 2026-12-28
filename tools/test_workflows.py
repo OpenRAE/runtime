@@ -388,7 +388,8 @@ class WorkflowSecurityTests(unittest.TestCase):
                                 self.assertFalse(self.condition_passes(job, values | {
                                     "needs." + producer + ".result": status}))
         build_workflow = (ROOT / ".github/workflows/release-build.yml").read_text()
-        self.assertNotIn("inputs:", build_workflow)
+        self.assertNotIn("inputs.source-sha", build_workflow)
+        self.assertIn("RELEASE_TAG: ${{ inputs.release-tag }}", build_workflow)
         self.assertNotIn("inputs.source-sha", build_workflow)
         self.assertNotIn("EVENT_SHA", build_workflow)
         for job_name in ["build", "check"]:
@@ -444,8 +445,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertNotIn(": write", self.release_job("go-release.yml", "admit"))
 
     def test_every_release_rebuild_installs_the_pinned_sbom_tools(self):
-        for name in [".github/workflows/release-build.yml", ".github/workflows/go-release.yml",
-                     "implementations/tooling/release/go-release.yml"]:
+        for name in [".github/workflows/release-build.yml", ".github/workflows/go-release.yml"]:
             workflow = (ROOT / name).read_text()
             rebuilds = list(re.finditer(r"build-release\.sh (?:build|check|verify) ", workflow))
             self.assertTrue(rebuilds)
@@ -497,47 +497,28 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertIn("GOMODCACHE=", setup)
         self.assertIn("mktemp -d", setup)
 
-    def test_publication_remains_dormant(self):
-        prepared = ROOT / "implementations/tooling/release"
-        for name in ["go-release.yml", "go-publish.yml", "release-please.yml"]:
-            self.assertTrue((prepared / name).is_file(), name)
-        production = (prepared / "go-release.yml").read_text()
-        for name in ["attest", "admit"]:
-            job = re.split(r"\n  [a-z][a-z-]*:\n", production.split(f"\n  {name}:\n", 1)[1], maxsplit=1)[0]
-            self.assertRegex(job, r"if: >-\n      false &&")
-        for name in ["release-tag", "release-id", "source-sha", "distribution-id", "evidence-id"]:
-            self.assertRegex(production, rf"{name}:\n        type: string\n        required: true")
-        self.assertEqual(production.count("RELEASE_TAG: ${{ inputs.release-tag }}"), 2)
-        self.assertIn('RELEASE_ID: ${{ inputs.release-id }}', production)
+    def test_publication_requires_exact_admission_and_separate_authorization(self):
+        production = (ROOT / ".github/workflows/go-release.yml").read_text()
         self.assertIn('--release-id "$RELEASE_ID" --launch', production)
-        self.assertNotIn("implementations/go/v0.0.0", production)
-        config = json.loads((prepared / "release-please-config.json").read_text())
+        self.assertIn('--emit-admission', production)
+        authorize = self.release_job("ci.yml", "publication-authorized")
+        self.assertIn("needs: [verify, release-build, release-admit]", authorize)
+        self.assertIn("inputs.publish && github.ref == 'refs/heads/main' && github.ref_protected", authorize)
+        self.assertIn('.release.source_sha == $sha', authorize)
+        self.assertIn("jq '{release, assets, draft: true}'", authorize)
+        publisher = self.release_job("go-publish.yml", "publish-github")
+        self.assertIn("github.ref_protected", publisher)
+        self.assertIn('--admission', publisher)
+        self.assertIn('--authorization', publisher)
+        self.assertIn('--retained-root', publisher)
+        self.assertNotIn('build-release.sh build', publisher)
+        release = (ROOT / ".github/workflows/release-please.yml").read_text()
+        self.assertIn('test "${RELEASE_SHA}" = "${WORKFLOW_SHA}"', release)
+        self.assertIn("needs.release-go.outputs.published == 'true'", release)
+        config = json.loads((ROOT / "release-please-config.json").read_text())
         self.assertTrue(config["draft"])
         self.assertFalse(config["force-tag-creation"])
-        package = config["packages"]["."]
-        self.assertEqual(package["release-type"], "go")
-        self.assertEqual(package["package-name"], "runtime")
-        self.assertEqual(package["component"], "implementations/go")
-        self.assertEqual(package["tag-separator"], "/")
-        self.assertTrue(config["include-v-in-tag"])
-        self.assertNotIn("release-as", package)
-        self.assertNotIn("extra-files", package)
-        self.assertEqual(json.loads((prepared / "manifest.json").read_text()), {})
-        for path in (ROOT / ".github").rglob("*"):
-            if not path.is_file():
-                continue
-            text = path.read_text()
-            self.assertNotRegex(text, r"contents:\s*write")
-            self.assertNotRegex(text, r"(?m)^\s*(?:run:.*)?(?:gh release|git tag|.*releaseevidence publish)")
-            self.assertNotIn("implementations/tooling/release/go-publish.yml", text)
-            self.assertNotIn("implementations/tooling/release/release-please.yml", text)
-        for name in ["go-publish.yml", "release-please.yml"]:
-            self.assertIn("if: false", (prepared / name).read_text())
-        admit = self.release_job("go-release.yml", "admit")
-        self.assertIn("--emit-admission", admit)
-        self.assertIn("No publication was authorized.", admit)
-        self.assertIn("actions/upload-artifact@", admit)
-
+        self.assertEqual(config["packages"]["."]["initial-version"], "0.1.0")
 
     def run_gate(self, reviews, *, queue=False, author="contributor"):
         workflow = (ROOT / ".github/workflows/maintainer-gate.yml").read_text()
@@ -640,7 +621,7 @@ class WorkflowSecurityTests(unittest.TestCase):
                     job = match[1]
                 if re.search(r"\bsecrets(?:\.|\[|\s*:)", line):
                     readers.append((path.name, job, line.strip()))
-        self.assertEqual(readers, [("ci.yml", "sonar-scan", "SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}")])
+        self.assertCountEqual(readers, [("ci.yml", "sonar-scan", "SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}"), ("release-please.yml", "release-go", "secrets:"), ("release-please.yml", "release-go", "SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}"), ("ci.yml", None, "secrets:")])
 
     def test_verify_requires_sonar_success_on_every_event(self):
         gate = self.release_job("ci.yml", "verify")

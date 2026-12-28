@@ -1,6 +1,6 @@
 # Go artifacts and admission
 
-Publication is disabled until [OpenRAE/rae#1804](https://github.com/OpenRAE/rae/issues/1804).
+The first publication is governed by [OpenRAE/runtime#60](https://github.com/OpenRAE/runtime/issues/60).
 The [design](../../decisions/issue-14-runtime-verification-release-design.md) defines the boundaries.
 The private command is `implementations/tooling/go/cmd/releaseevidence`.
 Use `bash tools/build-release.sh OPERATION FLAGS` from the repository root.
@@ -43,7 +43,7 @@ It does not add that ID to the signed statement.
 Output parents must exist. Predicate and admission files must be new.
 Existing output files are never replaced.
 
-The read-only `release-build.yml` workflow accepts no commit input from its caller.
+The read-only `release-build.yml` workflow accepts a release tag and no commit input from its caller.
 Its candidate checkout and `SOURCE_SHA` use `github.sha` directly.
 The build checks the full SHA format and the candidate checkout HEAD.
 
@@ -55,7 +55,7 @@ A failed, skipped, cancelled or missing fuzz result blocks these gates.
 Build, check, predicate and verify read `GITHUB_REPOSITORY`, `GITHUB_WORKFLOW_REF`,
 `GITHUB_WORKFLOW_SHA`, `GITHUB_RUN_ID` and `GITHUB_RUN_ATTEMPT`.
 The repository must be `OpenRAE/runtime`.
-Protected operations require the `ci.yml` caller on `refs/heads/dev` or `refs/heads/main`.
+Protected operations require `ci.yml` on `dev` or `main`, or `release-please.yml` on `main`.
 The source SHA must equal the protected workflow SHA.
 The workflows also require a protected push and check the event SHA.
 Do not use synthetic environment values as evidence of a protected run.
@@ -98,7 +98,7 @@ This includes the index hash, which cannot authenticate itself.
 Admission is written through a synced private stage with a no-replace link.
 Refusal must leave no admission file or partial stage.
 Admission is evidence of checks. Publication requires a separate authorization record.
-See the [prepared publication instructions](../../../implementations/tooling/release/README.md).
+See the [publication instructions](../../../implementations/tooling/release/README.md).
 
 ## Checks and limits
 
@@ -146,7 +146,7 @@ Process cancellation stops child process groups. Candidate execution always requ
 
 ## Local dry run
 
-The active CI rehearsal tag is `implementations/go/v0.0.0`.
+The active CI rehearsal tag is `implementations/go/v0.1.0`.
 It grants no release authority and creates no tag.
 Run this unsigned rehearsal in a clean Linux checkout with the required sandbox.
 Use an existing temporary parent and new output directories.
@@ -163,18 +163,14 @@ source_sha=$(git rev-parse HEAD)
 for operation in build check; do
   bash tools/build-release.sh "$operation" --repo-root "$PWD" \
     --candidate-root "$PWD" --source-sha "$source_sha" \
-    --release-tag implementations/go/v0.0.0 \
+    --release-tag implementations/go/v0.1.0 \
     --dist "$stage/dist" --evidence-dir "$stage/evidence"
 done
 ```
 
 These synthetic run values permit local unsigned checks only.
 This command does not create signatures or admission.
-The current reviewed SDL pseudo-version supports preparation, but refuses launch admission.
-The prepared production workflow requires a tag, numeric release ID, source SHA and exact artifact IDs.
-Both prepared admission jobs have a false condition.
-At activation, build and check with the same production tag in the same run and attempt.
-The active builder currently uses the rehearsal tag.
-At #1804, select the released SDL version and first runtime version, review approval and tag controls,
-and repeat admission for the exact production candidate before separate publication authorization.
+The selected SDL dependency is `v0.16.0`; the first runtime version is `0.1.0`.
+Release Please runs the same CI with the selected production tag after its release PR merges.
+The protected run signs and admits the exact candidate before a separate job authorizes publication.
 Recovery uses the same admitted bytes without rebuilding. Keep both candidate records.

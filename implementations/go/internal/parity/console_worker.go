@@ -80,7 +80,7 @@ func buildConsoleWorker() (consoleBuild, error) {
 	if err = os.MkdirAll(filepath.Dir(output), 0o700); err != nil {
 		return consoleBuild{}, err
 	}
-	args = append(args, "-ldflags", "-X github.com/OpenRAE/runtime/implementations/go/runtime/release.version="+recordedReleaseVersion, "-o", output, "./internal/testdata/consoleworker")
+	args = append(args, "-ldflags", "-X github.com/OpenRAE/runtime/implementations/go/runtime/release.version="+recordedReleaseVersion+" -X github.com/OpenRAE/rae/implementations/go/internal/base/release.buildVersion="+recordedReleaseVersion, "-o", output, "./internal/testdata/consoleworker")
 	executable, err := consoleGoExecutable()
 	if err != nil {
 		return consoleBuild{}, err

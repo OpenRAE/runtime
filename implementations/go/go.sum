@@ -1,5 +1,5 @@
-github.com/OpenRAE/rae/implementations/go v0.0.0-20261225044039-1a39a27cbb1a h1:xoZ0eBzNVyLz4AlBbBvxB7MvxcO1fC6mM1pnH9RvBfw=
-github.com/OpenRAE/rae/implementations/go v0.0.0-20261225044039-1a39a27cbb1a/go.mod h1:m6AQ9+SxprtXHd6NB4+s62VXlEM0agAOH4db7KinKHg=
+github.com/OpenRAE/rae/implementations/go v0.16.0 h1:VKhw9SAZOSJ7xVa/VEMApkvT1Vj2z9KMTeNlD1KlAZU=
+github.com/OpenRAE/rae/implementations/go v0.16.0/go.mod h1:7M2R933RmXCG3J0WTzy8+PY3TapZnYE5XAz6XOG0v/g=
 github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=
 github.com/cespare/xxhash/v2 v2.3.0/go.mod h1:VGX0DQ3Q6kWi7AoAeZDth3/j3BFtOZR5XLFGgcrjCOs=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=

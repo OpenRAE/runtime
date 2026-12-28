@@ -357,7 +357,7 @@ func TestRuntimeProtectedVerifyRejectsInvalidArchives(t *testing.T) {
 }
 func TestRuntimePseudoVersionAdmission(t *testing.T) {
 	opts, id, p, policy := releaseBuildFixture(t)
-	p.SDL = reviewedProfile(t).SDL
+	p.SDL.Version = pseudoSDLTestVersion
 	for _, kind := range []string{"release-id", "launch"} {
 		t.Run(kind, func(t *testing.T) {
 			local := opts

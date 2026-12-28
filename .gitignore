@@ -41,3 +41,6 @@ __pycache__/
 
 # Local MCP server configuration
 .mcp.json
+
+# Release Please dependencies
+node_modules/
