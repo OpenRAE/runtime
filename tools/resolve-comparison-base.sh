@@ -9,7 +9,7 @@ if ! [[ "$base" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "${base}^{commit}" 2>/
   base=$(git rev-parse HEAD^)
 fi
 base=$(git merge-base "$base" HEAD)
-if [ "$base" = "$initial_main" ]; then
+if [[ "$base" == "$initial_main" ]]; then
   git merge-base --is-ancestor "$extraction" HEAD
   git cat-file -e "$extraction:implementations/go/go.mod"
   base=$extraction
