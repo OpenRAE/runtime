@@ -125,11 +125,12 @@ regression: module-inventory
 	@test -n "$(BASE)" || { echo 'Set BASE to the comparison commit.' >&2; exit 2; }
 	@for module in $(MODULE_DIRS); do mkdir -p ".tools/reports/$$module"; (cd "$$module" && "$(TOOLS_BIN)/regressiontest" -base "$(BASE)") 2>&1 | tee ".tools/reports/$$module/regression.txt"; done
 
+# Gremlins selects module-relative files; its child Git must use the same paths.
 mutation: module-inventory
 	@test "$$CI" = true || { echo 'Mutation runs are CI only.' >&2; exit 2; }
 	@test -n "$(BASE)" || { echo 'Set BASE to the comparison commit.' >&2; exit 2; }
 	$(GO) -C "$$(jq -er .Dir .tools/rae-module.json)" build -o "$(TOOLS_BIN)/gremlins" github.com/go-gremlins/gremlins/cmd/gremlins
-	@for module in $(MODULE_DIRS); do mkdir -p ".tools/reports/$$module"; (cd "$$module" && "$(TOOLS_BIN)/gremlins" unleash --workers 2 --config "$(CURDIR)/implementations/.gremlins.yaml" --diff "$(BASE)") 2>&1 | tee ".tools/reports/$$module/mutation.txt"; done
+	@for module in $(MODULE_DIRS); do mkdir -p ".tools/reports/$$module"; (cd "$$module" && GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=diff.relative GIT_CONFIG_VALUE_0=true "$(TOOLS_BIN)/gremlins" unleash --workers 2 --config "$(CURDIR)/implementations/.gremlins.yaml" --diff "$(BASE)") 2>&1 | tee ".tools/reports/$$module/mutation.txt"; done
 
 design-acceptance:
 	@bash tools/design-acceptance.sh

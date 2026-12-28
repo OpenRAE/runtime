@@ -38,6 +38,9 @@ The release ID must be a positive decimal integer.
 Either flag requires an exact released SDL module version.
 The predicate command accepts neither flag.
 The predicate binds the tag, source, caller, run, attempt, policy and SDL inputs.
+It uses GitHub's [workflow build type](https://github.com/actions/buildtypes/blob/main/workflow/v1/README.md).
+The standard workflow and GitHub fields describe the protected push and signing workflow.
+The `runtime_release` internal parameters retain the release, policy and inventory bindings.
 Verification adds the release ID to the admission record after it checks the predicate.
 It does not add that ID to the signed statement.
 Output parents must exist. Predicate and admission files must be new.

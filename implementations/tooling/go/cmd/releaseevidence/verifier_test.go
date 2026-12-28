@@ -6,6 +6,51 @@ import (
 	"testing"
 )
 
+func TestRuntimePredicateUsesGitHubWorkflowBuildType(t *testing.T) {
+	t.Parallel()
+	for _, workflow := range []string{"ci.yml", "release-please.yml"} {
+		t.Run(workflow, func(t *testing.T) {
+			id := admissionIdentity()
+			id.WorkflowRef = "OpenRAE/runtime/.github/workflows/" + workflow + "@refs/heads/main"
+			sdl := reviewedProfile(t).SDL
+			policy := map[string]string{"policy": "digest"}
+			predicate := releasePredicate(id, sdl, policy, "inventory")
+			data, err := json.Marshal(predicate)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// GitHub's workflow/v1 contract, including the reusable signing workflow.
+			want := map[string]any{
+				"buildDefinition": map[string]any{
+					"buildType": "https://actions.github.io/buildtypes/workflow/v1",
+					"externalParameters": map[string]any{"workflow": map[string]string{
+						"ref": "refs/heads/main", "repository": "https://github.com/OpenRAE/runtime", "path": ".github/workflows/" + workflow,
+					}},
+					"internalParameters": map[string]any{
+						"github":          map[string]string{"event_name": "push", "repository_id": "1445926409", "repository_owner_id": "308592074", "runner_environment": "github-hosted"},
+						"runtime_release": map[string]any{"release": id, "policy": policy, "inventory_sha256": "inventory"},
+					},
+					"resolvedDependencies": []any{
+						map[string]any{"uri": "git+https://github.com/OpenRAE/runtime@refs/heads/main", "digest": map[string]string{"gitCommit": id.SourceSHA}},
+						map[string]any{"uri": "pkg:golang/" + sdl.Module + "@" + sdl.Version, "digest": map[string]string{"gitCommit": sdl.Revision, "goModule": sdl.Sum, "goMod": sdl.GoModSum}, "annotations": sdl},
+					},
+				},
+				"runDetails": map[string]any{
+					"builder":  map[string]string{"id": "https://github.com/OpenRAE/runtime/.github/workflows/go-release.yml@refs/heads/main"},
+					"metadata": map[string]string{"invocationId": "https://github.com/OpenRAE/runtime/actions/runs/42/attempts/1"},
+				},
+			}
+			expected, err := json.Marshal(want)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(data, expected) {
+				t.Fatalf("predicate: got %s, want %s", data, expected)
+			}
+		})
+	}
+}
+
 func verifierEntry(t *testing.T, data []byte) json.RawMessage {
 	t.Helper()
 	var entries []json.RawMessage

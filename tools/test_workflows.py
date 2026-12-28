@@ -19,6 +19,32 @@ def review(state="APPROVED", commit=HEAD, user="Brad-Edwards"):
 
 
 class WorkflowSecurityTests(unittest.TestCase):
+    def test_mutation_diff_is_relative_to_each_module(self):
+        make = (ROOT / "Makefile").read_text()
+        mutation = make.split("\nmutation:", 1)[1].split("\n\n", 1)[0]
+        config = dict(re.findall(r"(GIT_CONFIG_[A-Z_0-9]+)=([^ ]+)", mutation))
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            env = {**os.environ, **config, "GIT_CONFIG_NOSYSTEM": "1",
+                   "GIT_CONFIG_GLOBAL": os.devnull}
+            def git(*args, cwd=repo):
+                return subprocess.run(["git", *args], cwd=cwd, env=env, check=True,
+                                      capture_output=True, text=True).stdout.strip()
+            git("init", "--quiet")
+            for name in ["product", "tooling"]:
+                module = repo / "implementations" / name
+                module.mkdir(parents=True)
+                (module / "sample.txt").write_text("original\n")
+            git("add", ".")
+            git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "fixture")
+            for name in ["product", "tooling"]:
+                (repo / "implementations" / name / "sample.txt").write_text("changed\n")
+            for name in ["product", "tooling"]:
+                with self.subTest(module=name):
+                    self.assertEqual(git("diff", "--merge-base", "HEAD", "--name-only",
+                                         cwd=repo / "implementations" / name), "sample.txt")
+
     def test_expensive_tests_require_a_same_repository_promotion_pr(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         plan = workflow.split("\n  test-plan:\n", 1)[1].split("\n  supply-chain:\n", 1)[0]
