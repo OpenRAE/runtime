@@ -15,7 +15,11 @@ concurrency:
   group: release-please
   cancel-in-progress: false
 jobs:
+  release-classification:
+    uses: ./.github/workflows/release-classification.yml
+
   release-please:
+    needs: release-classification
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     permissions:
