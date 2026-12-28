@@ -81,3 +81,7 @@ The [tooling module](implementations/tooling/go/go.mod) and
 Tool dependencies have their own terms and do not enter the product through this module.
 The tooling locks are separate. This split leaves the product `go.sum` unchanged.
 Release executable archives retain the Go licence and all linked module licences and notices.
+
+The Release Please range helper and its tests and dependency locks in
+`implementations/tooling/release-please` are adapted from OpenRAE/sdl at
+`ecf81f7edf2d2170a4af147c49b3661c3c7c1512` under the MIT licence.

@@ -1,7 +1,16 @@
 name: Runtime release admission dry run
 on:
   workflow_call:
+    outputs:
+      admission-id:
+        value: ${{ jobs.admit.outputs.admission-id }}
     inputs:
+      release-tag:
+        type: string
+        default: implementations/go/v0.0.0
+      release-id:
+        type: string
+        default: ''
       source-sha:
         type: string
         required: true
@@ -33,7 +42,7 @@ jobs:
       GOTOOLCHAIN: local
       GOFLAGS: -mod=readonly
       SOURCE_SHA: ${{ inputs.source-sha }}
-      RELEASE_TAG: implementations/go/v0.0.0
+      RELEASE_TAG: ${{ inputs.release-tag }}
       GITHUB_WORKFLOW_SHA: ${{ github.workflow_sha }}
     steps:
       - name: Require a protected runtime push
@@ -91,6 +100,8 @@ jobs:
           push-to-registry: false
 
   admit:
+    outputs:
+      admission-id: ${{ steps.admission.outputs.artifact-id }}
     needs: [attest]
     if: >-
       always() && needs.attest.result == 'success'
@@ -111,7 +122,7 @@ jobs:
       GOTOOLCHAIN: local
       GOFLAGS: -mod=readonly
       SOURCE_SHA: ${{ inputs.source-sha }}
-      RELEASE_TAG: implementations/go/v0.0.0
+      RELEASE_TAG: ${{ inputs.release-tag }}
       GITHUB_WORKFLOW_SHA: ${{ github.workflow_sha }}
     steps:
       - name: Require a protected runtime push
@@ -164,17 +175,21 @@ jobs:
             --cap-drop ALL --ro-bind /usr /usr --ro-bind-try /lib /lib --ro-bind-try /lib64 /lib64 /usr/bin/true
       - name: Admit with protected tools and policy
         env:
+          RELEASE_ID: ${{ inputs.release-id }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          flags=()
+          if [ -n "$RELEASE_ID" ]; then flags=(--release-id "$RELEASE_ID" --launch); fi
           bash tools/build-release.sh verify --repo-root "$GITHUB_WORKSPACE" \
             --candidate-root "$GITHUB_WORKSPACE" --source-sha "$SOURCE_SHA" \
             --release-tag "$RELEASE_TAG" --dist "$RUNNER_TEMP/dist" \
             --evidence-dir "$RUNNER_TEMP/evidence" \
-            --emit-admission "$RUNNER_TEMP/admission.json"
+            --emit-admission "$RUNNER_TEMP/admission.json" "${flags[@]}"
           test -s "$RUNNER_TEMP/admission.json"
           echo 'Runtime dry run reached admission. No publication was authorized.'
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - id: admission
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: runtime-release-admission-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/admission.json

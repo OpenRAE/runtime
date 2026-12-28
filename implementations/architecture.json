@@ -11,8 +11,8 @@
   "overview": "docs/architecture.md",
   "sources": {
     "docs/decisions/adrs/adr-121-go-engineering-standards.md": "49217f20d43a33c553797580f6cbc16fb4784e4f0ad207507c7f5dafafcaaae1",
-    "docs/decisions/adrs/adr-122-go-architecture-model.md": "bb34edd9eb80bb56645ef57f4f48eb3113ac02e95b7af696f32de3bdb8d11fa6",
-    "docs/decisions/issue-1891-runtime-repository-boundary.md": "e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406"
+    "docs/decisions/adrs/adr-122-go-architecture-model.md": "04c2e499455425a12a51c41de94a72544681b744d280d14d156fdc39fbe6c033",
+    "docs/decisions/issue-1891-runtime-repository-boundary.md": "24147ae3aa8329700000456d5347f9b5b52786cbd6f7ff8126bf27d07cca5667"
   },
   "modules": [
     {

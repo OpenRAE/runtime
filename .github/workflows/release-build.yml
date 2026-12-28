@@ -1,6 +1,10 @@
 name: Runtime release build
 on:
   workflow_call:
+    inputs:
+      release-tag:
+        type: string
+        default: implementations/go/v0.0.0
     outputs:
       distribution-id:
         value: ${{ jobs.build.outputs.distribution-id }}
@@ -23,7 +27,7 @@ jobs:
       GOTOOLCHAIN: local
       GOFLAGS: -mod=readonly
       SOURCE_SHA: ${{ github.sha }}
-      RELEASE_TAG: implementations/go/v0.0.0
+      RELEASE_TAG: ${{ inputs.release-tag }}
       GITHUB_WORKFLOW_SHA: ${{ github.workflow_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -98,7 +102,7 @@ jobs:
       GOTOOLCHAIN: local
       GOFLAGS: -mod=readonly
       SOURCE_SHA: ${{ github.sha }}
-      RELEASE_TAG: implementations/go/v0.0.0
+      RELEASE_TAG: ${{ inputs.release-tag }}
       GITHUB_WORKFLOW_SHA: ${{ github.workflow_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

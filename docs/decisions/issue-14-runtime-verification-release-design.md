@@ -2,7 +2,7 @@
 
 [Issue 14](https://github.com/OpenRAE/runtime/issues/14) prepares independent builds.
 A protected dry run ends at artifact admission.
-Only [the joint launch](https://github.com/OpenRAE/rae/issues/1804) can enable publication.
+Only [the runtime release](https://github.com/OpenRAE/runtime/issues/60) can enable publication.
 
 ## Owners and interfaces
 
@@ -397,7 +397,7 @@ Keep drafts enabled and forced tag creation disabled.
 Do not edit product version code.
 Leave the first version unset.
 
-At #1804 the maintainer must select the first version and the released SDL dependency.
+At #60 the maintainer must select the first version and the released SDL dependency.
 Extend the current `v*` rules to protect `implementations/go/v*` against changes and deletion.
 Restrict tag creation to the approved publisher.
 Check the existing destination, environment approvals and runtime credentials.

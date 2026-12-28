@@ -5,7 +5,7 @@ Execute one original plan entry on another trusted host and return checked obser
 ## Before you start
 
 Use the same tested Go checkout on both hosts during preparation.
-Use the exact qualified SDL/runtime pair after the #1897 release rehearsal.
+Use the exact SDL/runtime pair qualified by the [runtime release rehearsal](https://github.com/OpenRAE/runtime/issues/60).
 Keep the original `trial.RealizationInputs`, processor commitments, and a separate store for each run.
 Install the selected target, settings, capture, execution, and cleanup owners on each host.
 Authorize the coordinator and worker identities through the host application.

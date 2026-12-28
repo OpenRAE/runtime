@@ -79,4 +79,4 @@ Keep credentials outside the repository.
 Build and test jobs have read access only.
 Pull requests run unsigned release checks. Protected pushes can sign and admit the same six files.
 See the [release reference](docs/explain/reference/go-release.md) for commands and evidence limits.
-Publication stays disabled until [the common launch](https://github.com/OpenRAE/rae/issues/1804).
+Publication stays disabled until [the runtime release](https://github.com/OpenRAE/runtime/issues/60).

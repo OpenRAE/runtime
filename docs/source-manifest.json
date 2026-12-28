@@ -28,13 +28,13 @@
       "source_path": "docs/decisions/adrs/adr-122-go-architecture-model.md",
       "destination_path": "docs/decisions/adrs/adr-122-go-architecture-model.md",
       "source_blob": "2a41ebc7e6f43098f66e3061bc973c7c158bb164",
-      "sha256": "bb34edd9eb80bb56645ef57f4f48eb3113ac02e95b7af696f32de3bdb8d11fa6"
+      "sha256": "04c2e499455425a12a51c41de94a72544681b744d280d14d156fdc39fbe6c033"
     },
     {
       "source_path": "docs/decisions/issue-1891-runtime-repository-boundary.md",
       "destination_path": "docs/decisions/issue-1891-runtime-repository-boundary.md",
       "source_blob": "b78323a5402cda83b4401bd4347b4fb32b3f7731",
-      "sha256": "e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406"
+      "sha256": "24147ae3aa8329700000456d5347f9b5b52786cbd6f7ff8126bf27d07cca5667"
     },
     {
       "source_path": ".vale.ini",

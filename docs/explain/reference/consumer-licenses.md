@@ -20,7 +20,7 @@ The [module notices](../../../implementations/go/THIRD_PARTY_NOTICES.md) supply 
 Keep these notices when you distribute the command or a program that contains the module.
 
 The release has no plugin, wheel, installer, container image, virtual machine or offline bundle.
-Publication stays disabled until [the coordinated launch](https://github.com/OpenRAE/rae/issues/1804).
+Publication stays disabled until [the runtime release](https://github.com/OpenRAE/runtime/issues/60).
 
 ## Permitted terms
 

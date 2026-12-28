@@ -90,5 +90,27 @@ Compare both revisions with the candidate on `go-cutover`.
 Review every change to a listed path, shared fixture, command, dependency or evidence input.
 Reconcile those changes and record both revisions before rehearsal.
 Do not mirror changes automatically.
-The [coordinated cutover](https://github.com/OpenRAE/rae/issues/1804) retires the staged copy in RAE.
+The [coordinated cutover](https://github.com/OpenRAE/runtime/issues/60) retires the staged copy in RAE.
 Only this repository will publish `raes`.
+
+## Release preparation
+
+Issue 60 selects SDL `v0.16.0` at `0c71352a7cb1ba11be2353f51f4612632ea597d2`
+and runtime `0.1.0`. The original extraction remains at
+`67d84de8d17366c0b25d124ef85662d6ccd7f2bf`; the previous SDL pin was
+`1a39a27cbb1a4c23e4b1810fdeca27526915a325`.
+The release profile records the selected module ZIP, go.mod, corpus and schema hashes.
+The earlier extraction and later runtime changes remain recorded above.
+Release automation adapts SDL's Release Please range helper and workflow from
+`ecf81f7edf2d2170a4af147c49b3661c3c7c1512`.
+Runtime retains its own build, check, attestation, admission and publication tools.
+
+The comparison from the original revision to the previous SDL pin changes nine
+runtime paths. The backend-manifest authority changes and their fixtures are
+already present through issue 24; the command and HTTP names are already present
+through issue 17. They require no new product change.
+From the previous pin to the selected release, runtime code is removed from SDL.
+The remaining changes under shared contracts and authoring are documentation,
+lineage and delivery-assessment evidence, and authoring documentation tests.
+The schema hash is unchanged; the embedded corpus hash changes and is recorded
+in the release profile. Runtime fixtures stay at the previously reviewed revision.

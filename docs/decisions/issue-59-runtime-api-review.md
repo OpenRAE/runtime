@@ -518,7 +518,7 @@ Keep these behaviors. A Google convention alone is not a reason to change them.
 
 ### Source compatibility
 
-- The module has no release. [#60](https://github.com/OpenRAE/runtime/issues/60) and [rae#1804](https://github.com/OpenRAE/rae/issues/1804) control publication.
+- The module has no release. [#60](https://github.com/OpenRAE/runtime/issues/60) and [runtime#60](https://github.com/OpenRAE/runtime/issues/60) control publication.
 - The approved API in [rae#1825](https://github.com/OpenRAE/rae/issues/1825) and the exact snapshots still apply before a release.
 - Findings 7, 8 and 11 can break source code. Finding 12 can add a parameter, and Finding 14 can affect type switches.
 - Findings 1 to 6, 9, 10, 13 and 15 need no source change by a Go consumer.
@@ -546,7 +546,7 @@ Keep these behaviors. A Google convention alone is not a reason to change them.
 ### Cutover constraints
 
 - Keep the 43 routes, their authority and the recorded reference cases.
-- Keep the published Python release active until [rae#1804](https://github.com/OpenRAE/rae/issues/1804) completes.
+- Keep the published Python release active until [runtime#60](https://github.com/OpenRAE/runtime/issues/60) completes.
 - Do not combine Findings 1, 3 or 4 with [#58](https://github.com/OpenRAE/runtime/issues/58), because that issue permits no behavior change.
 - Use a separate approval for changes to the published HTTP description or the approved Go API.
 

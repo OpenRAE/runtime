@@ -7,5 +7,5 @@
 - Run targeted tests locally with explicit PACKAGE and TEST selections. Full, integration, fuzz and mutation suites run in CI only.
 - Preserve the Go engineering, architecture, security, regression and mutation checks of ADR-121 and ADR-122.
 - Keep build/test jobs read-only and credential-free. Do not copy SDL publishing credentials, Ground Control project IDs or SonarCloud identities.
-- Keep normal publication disabled until OpenRAE/rae#1804. Do not add services or publication destinations.
+- Keep normal publication disabled until OpenRAE/runtime#60. Do not add services or publication destinations.
 - Preserve source licences, notices, authorship and published evidence. Never rewrite or force-push source history.

@@ -17,7 +17,7 @@ import (
 
 func protectedIdentity(id releaseIdentity) error {
 	ref := sourceRef(id)
-	if id.Repository != runtimeRepository || (ref != "refs/heads/dev" && ref != "refs/heads/main") || id.WorkflowRef != id.Repository+"/.github/workflows/ci.yml@"+ref || id.SourceSHA != id.WorkflowSHA {
+	if id.Repository != runtimeRepository || (ref != "refs/heads/dev" && ref != "refs/heads/main") || (id.WorkflowRef != id.Repository+"/.github/workflows/ci.yml@"+ref && id.WorkflowRef != id.Repository+"/.github/workflows/release-please.yml@refs/heads/main") || id.SourceSHA != id.WorkflowSHA {
 		return refuse(runIdentityMismatchCode)
 	}
 	return nil
@@ -171,7 +171,7 @@ func checkProducers(ctx context.Context, id releaseIdentity, run func(context.Co
 	if json.Unmarshal(data, &result) != nil || result.Total != len(result.Jobs) {
 		return refuse(runIdentityMismatchCode)
 	}
-	required := map[string]bool{"release-build / build": false, "release-build / check": false, "release-admit / attest": false}
+	required := requiredProducers(id)
 	for _, j := range result.Jobs {
 		if _, ok := required[j.Name]; !ok {
 			continue
@@ -278,4 +278,11 @@ type producerJob struct {
 
 func (j producerJob) matches(id releaseIdentity) bool {
 	return j.Status == "completed" && j.Conclusion == "success" && j.SHA == id.SourceSHA && strconv.FormatInt(j.RunID, 10) == id.RunID && strconv.FormatInt(int64(j.Attempt), 10) == id.RunAttempt
+}
+
+func requiredProducers(id releaseIdentity) map[string]bool {
+	if id.WorkflowRef == id.Repository+"/.github/workflows/release-please.yml@refs/heads/main" {
+		return map[string]bool{"release-go / release-build / build": false, "release-go / release-build / check": false, "release-go / release-admit / attest": false}
+	}
+	return map[string]bool{"release-build / build": false, "release-build / check": false, "release-admit / attest": false}
 }
