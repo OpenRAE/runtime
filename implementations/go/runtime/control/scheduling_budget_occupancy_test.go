@@ -187,3 +187,33 @@ func TestSchedulingBudgetProjectionUsesConfirmedOccupancy(t *testing.T) {
 	}
 	checkBudgetService(t, held, 0, 1, false)
 }
+
+func TestSchedulingCapacityPreflightDoesNotClaimResources(t *testing.T) {
+	before := budgetExecutionSnapshot(t)
+	// Resource admission, rather than capacity preflight, owns this refusal.
+	doc, err := transportObject(before)
+	if err != nil {
+		t.Fatal(err)
+	}
+	delete(asObject(doc["participant_resource_budget_states"]), concurrencyBudgetRef)
+	var snapshot binding.RuntimeSnapshotV1
+	if err = encodeTo(doc, &snapshot); err != nil {
+		t.Fatal(err)
+	}
+	original, err := isolatedSnapshot(snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = checkSchedulingExecutionCapacity(snapshot, executionInput(executionScope, 0)); err != nil {
+		t.Fatal(err)
+	}
+	if !sameWire(snapshot, original) {
+		t.Fatal("capacity preflight changed the snapshot")
+	}
+	if _, err = reserveSchedulingExecution(snapshot, executionInput(executionScope, 0)); err == nil {
+		t.Fatal("actual claim ignored missing budget authority")
+	}
+	if err = checkSchedulingExecutionCapacity(heldBudgetExecution(t), executionInput(executionScope, 0)); err == nil {
+		t.Fatal("capacity preflight ignored occupied execution")
+	}
+}

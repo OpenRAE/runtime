@@ -45,3 +45,15 @@ func schedulingBudgetOccupancy(snapshot binding.RuntimeSnapshotV1, scope string)
 func schedulingServiceHasHold(inFlight, reserved int64, budgeted bool) bool {
 	return inFlight > 0 || budgeted && reserved > 0
 }
+
+// schedulingClaimOccupancy projects a governed budget or keeps the legacy slot claim.
+func schedulingClaimOccupancy(snapshot binding.RuntimeSnapshotV1, scope string, legacy schedulingOccupancy) (*schedulingOccupancy, error) {
+	projection, err := schedulingBudgetOccupancy(snapshot, scope)
+	if err != nil {
+		return nil, err
+	}
+	if projection == nil {
+		return &legacy, nil
+	}
+	return projection, nil
+}

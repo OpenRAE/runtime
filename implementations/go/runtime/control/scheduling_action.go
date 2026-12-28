@@ -229,7 +229,7 @@ func (p *runtimeOwner) rebindScheduledInput(dispatch *scheduledDispatch, action 
 // execution slot. A refused vector fails the pass without dispatch and keeps
 // only the refusal evidence.
 func (p *runtimeOwner) reserveScheduledAction(dispatch *scheduledDispatch, run *schedulingRun) (bool, error) {
-	if _, err := reserveSchedulingExecution(run.snapshot, dispatch.input); err != nil {
+	if err := checkSchedulingExecutionCapacity(run.snapshot, dispatch.input); err != nil {
 		run.fail(schedulingDiagnostic("runtime.participant-execution-capacity-blocked", dispatch.due.policy.Address))
 		return false, nil //nolint:nilerr // A capacity refusal fails the pass without dispatch.
 	}

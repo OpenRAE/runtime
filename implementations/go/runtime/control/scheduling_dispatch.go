@@ -390,6 +390,17 @@ func (p *runtimeOwner) claimScheduledAction(ctx context.Context, identity Identi
 }
 
 func reserveSchedulingExecution(snapshot binding.RuntimeSnapshotV1, input runtimecontract.ParticipantActionInput) (binding.RuntimeSnapshotV1, error) {
+	return prepareSchedulingExecution(snapshot, input, false)
+}
+
+// checkSchedulingExecutionCapacity checks the slot before resource admission.
+// Resource admission owns missing-budget diagnostics and runs before the claim.
+func checkSchedulingExecutionCapacity(snapshot binding.RuntimeSnapshotV1, input runtimecontract.ParticipantActionInput) error {
+	_, err := prepareSchedulingExecution(snapshot, input, true)
+	return err
+}
+
+func prepareSchedulingExecution(snapshot binding.RuntimeSnapshotV1, input runtimecontract.ParticipantActionInput, capacityOnly bool) (binding.RuntimeSnapshotV1, error) {
 	detached, err := isolatedSnapshot(snapshot)
 	if err != nil {
 		return snapshot, err
@@ -423,16 +434,16 @@ func reserveSchedulingExecution(snapshot binding.RuntimeSnapshotV1, input runtim
 	if e1 != nil || e2 != nil || e3 != nil || e4 != nil || e5 != nil || g != *input.ExecutionGeneration || observed != g || !accepting || draining || inFlight >= capacity || reserved >= capacity-inFlight {
 		return snapshot, resourceReservationConflict()
 	}
+	if capacityOnly {
+		return snapshot, nil
+	}
 	if err = setField(&state.InFlight, 1); err != nil {
 		return snapshot, err
 	}
 	states[key] = state
-	occupancy, err := schedulingBudgetOccupancy(detached, scope)
+	occupancy, err := schedulingClaimOccupancy(detached, scope, schedulingOccupancy{reserved: reserved, inFlight: inFlight + 1, capacity: capacity})
 	if err != nil {
 		return snapshot, err
-	}
-	if occupancy == nil {
-		occupancy = &schedulingOccupancy{reserved: reserved, inFlight: inFlight + 1, capacity: capacity}
 	}
 	if err = errors.Join(setField(&service.Reserved, occupancy.reserved), setField(&service.InFlight, occupancy.inFlight), setField(&service.Capacity, occupancy.capacity), setField(&service.Quiescent, false)); err != nil {
 		return snapshot, err
