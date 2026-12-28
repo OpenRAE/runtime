@@ -41,14 +41,14 @@ jobs:
       - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         id: rp
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
           skip-github-pull-request: true
       - name: Maintain release PR from the complete ancestry range
         if: steps.rp.outputs.release_created != 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: node implementations/tooling/release-please/run.cjs
 
   resolve-release:
@@ -107,7 +107,8 @@ jobs:
       id-token: write
       attestations: write
     uses: ./.github/workflows/ci.yml
-    secrets: inherit
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     with:
       tag: ${{ needs.resolve-release.outputs.tag }}
       release-id: ${{ needs.resolve-release.outputs.release_id }}
