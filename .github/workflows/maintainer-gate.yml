@@ -5,7 +5,7 @@ name: Maintainer Gate
 # maintainer's approval. The job reads only the GitHub API and checks out no code.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
   pull_request_review:
     types: [submitted, dismissed]
   merge_group:
@@ -45,6 +45,14 @@ jobs:
             fi
           fi
           pull="$(gh api "repos/$REPOSITORY/pulls/$number")"
+          base="$(jq -er '.base.ref' <<<"$pull")"
+          if [ "$base" = main ]; then
+            if ! jq -e --arg repository "$REPOSITORY" \
+              '.head.ref == "dev" and .head.repo.full_name == $repository' <<<"$pull" >/dev/null; then
+              echo "PRs to main must come from this repository's dev branch. Send fixes to dev first." >&2
+              exit 1
+            fi
+          fi
           author="$(jq -er '.user.login' <<<"$pull")"
           head="$(jq -er '.head.sha' <<<"$pull")"
           if [ "$author" = "$MAINTAINER" ]; then

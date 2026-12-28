@@ -1,6 +1,8 @@
 # Contribute
 
 Target the protected `dev` branch.
+The required maintainer check rejects feature pull requests to `main`, including those by the maintainer.
+Only this repository's `dev` branch can pass that check for a promotion to `main`.
 Link the issue and the applicable canonical RAE requirements.
 Use a Conventional Commit title.
 Explain the change and its verification.
@@ -42,6 +44,11 @@ Separate title and body workflows validate pull requests to `dev` and `main`.
 They also run for merge groups. A title or body edit restarts only these guards.
 CI cancels earlier runs only for pull requests. Protected pushes retain their admission runs.
 Regression checks compare the change with its base revision.
+For the first promotion, `main` has no runtime code.
+The approved comparison is the recorded runtime import at `1aee4a442f94bc8db707bec835aed1789d673452`.
+Regression and mutation checks cover changes after that import.
+This exception applies only to the initial `main` commit, `7510dac1c77e4e1ccbb7faec28ffe7954c3c4730`.
+Later promotions use their normal merge base. Full tests and security checks cover all current code.
 SonarCloud analysis runs on pushes to `dev` and `main` and on same-repository pull requests.
 It does not run for fork or Dependabot pull requests, or manual runs.
 The organization secret `SONAR_TOKEN` is shared with this repository, as with SDL.

@@ -73,6 +73,13 @@ Run bounded fuzz checks in a separate job on every CI event and retain their rep
 The current fuzz target uses no downloaded fixtures.
 Require complete mutation results at the existing thresholds.
 Keep regression tests against the merge base.
+Issue 60 approves one exception for the first runtime promotion.
+When the merge base is the empty initial `main` commit `7510dac1c77e4e1ccbb7faec28ffe7954c3c4730`,
+use the recorded import `1aee4a442f94bc8db707bec835aed1789d673452` for regression and mutation checks.
+Require that import to be an ancestor of the candidate and contain the runtime module.
+This trusts the imported baseline; it does not establish mutation coverage for unchanged imported code.
+All current code still receives full tests, race detection and security checks.
+Once `main` contains the runtime, use the normal merge base without this exception.
 Use controlled negative fixtures for new interfaces absent from that base.
 
 Keep product conformance, security, PostgreSQL, Temporal and process-loss tests in the existing runtime job.
