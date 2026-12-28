@@ -18,6 +18,8 @@ import (
 	modzip "golang.org/x/mod/zip"
 )
 
+const pseudoSDLTestVersion = "v0.0.0-20261225044039-1a39a27cbb1a"
+
 func corpusFixture(t *testing.T, schema []byte) []byte {
 	t.Helper()
 	var b bytes.Buffer
