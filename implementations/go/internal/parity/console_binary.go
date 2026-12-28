@@ -36,7 +36,7 @@ var consoleBinary = sync.OnceValues(func() (string, error) { //nolint:gochecknog
 	if err = os.MkdirAll(filepath.Dir(output), 0o700); err != nil {
 		return "", err
 	}
-	args = append(args, "-ldflags", "-X github.com/OpenRAE/runtime/implementations/go/runtime/release.version="+recordedReleaseVersion, "-o", output, "./cmd/raes")
+	args = append(args, "-ldflags", "-X github.com/OpenRAE/runtime/implementations/go/runtime/release.version="+recordedReleaseVersion+" -X github.com/OpenRAE/rae/implementations/go/internal/base/release.buildVersion="+recordedReleaseVersion, "-o", output, "./cmd/raes")
 	executable, err := consoleGoExecutable()
 	if err != nil {
 		return "", err

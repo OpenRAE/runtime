@@ -243,6 +243,9 @@ func installExecutionServiceFixture(t *testing.T, owner *runtimeOwner, snapshot 
 		t.Fatal(err)
 	}
 	component.after.ExecutionScopeRef = component.before.ExecutionScopeRef
+	// This isolated execution fixture has no budget state in its snapshot.
+	component.before.ResourceBudgetStateRefs = binding.Field[[]string]{}
+	component.after.ResourceBudgetStateRefs = binding.Field[[]string]{}
 	if err := writeFixtureExecutionService(snapshot, component.before); err != nil {
 		t.Fatal(err)
 	}

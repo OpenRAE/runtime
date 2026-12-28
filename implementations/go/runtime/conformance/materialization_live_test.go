@@ -52,20 +52,18 @@ func (c materializationReferenceCompiler) CompileMaterialization(request admissi
 	for i, raw := range phase.Requirements {
 		requirements[i] = slices.Clone(raw)
 	}
-	doc, full := slices.Clone(request.Source), slices.Clone(request.Source)
-	if request.ContractID == "materialized-scenario-v1" {
-		parsed, err := sdl.Parse(request.Source, sdl.DefaultParseOptions())
-		if err != nil {
-			return admission.MaterializationCompilation{}, err
-		}
-		doc, err = sdl.DocumentBytes(parsed)
-		if err != nil {
-			return admission.MaterializationCompilation{}, err
-		}
-		full, err = sdl.ModelBytes(parsed)
-		if err != nil {
-			return admission.MaterializationCompilation{}, err
-		}
+	// Both phase models must include the same SDL defaults before comparing origins.
+	parsed, err := sdl.Parse(request.Source, sdl.DefaultParseOptions())
+	if err != nil {
+		return admission.MaterializationCompilation{}, err
+	}
+	doc, err := sdl.DocumentBytes(parsed)
+	if err != nil {
+		return admission.MaterializationCompilation{}, err
+	}
+	full, err := sdl.ModelBytes(parsed)
+	if err != nil {
+		return admission.MaterializationCompilation{}, err
 	}
 	return admission.MaterializationCompilation{SourceSHA256: digest.SHA256(request.Source), Document: doc, FullDocument: full, Resources: resources, RealizationRequirements: requirements}, nil
 }
@@ -178,7 +176,7 @@ func checkMaterializationReport(t *testing.T, mode string) {
 			t.Fatalf("missing case:%s", name)
 		}
 		if cases[index].Passed != (mode == "accepted") {
-			t.Fatalf("%s result differs for %s", name, mode)
+			t.Fatalf("%s result differs for %s: %+v", name, mode, cases[index])
 		}
 	}
 	scope := materializationProbeScope(target)

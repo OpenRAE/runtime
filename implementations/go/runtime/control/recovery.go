@@ -308,12 +308,9 @@ func setTerminalStatus(status *binding.OperationStatusV1, outcome settlement, up
 	if err := setField(&status.Diagnostics, terminalDiagnostics(outcome)); err != nil {
 		return err
 	}
-	changed := slices.Clone(outcome.changedAddresses)
-	if changed == nil {
-		changed = []string{}
-	}
+	changed := appendUnique([]string{}, outcome.changedAddresses...)
 	if outcome.applied != nil {
-		changed = append(changed, outcome.applied.ChangedAddresses...)
+		changed = appendUnique(changed, outcome.applied.ChangedAddresses...)
 	}
 	return setField(&status.ChangedAddresses, changed)
 }

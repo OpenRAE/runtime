@@ -110,7 +110,16 @@ runtime paths. The backend-manifest authority changes and their fixtures are
 already present through issue 24; the command and HTTP names are already present
 through issue 17. They require no new product change.
 From the previous pin to the selected release, runtime code is removed from SDL.
-The remaining changes under shared contracts and authoring are documentation,
+Changes under `contracts/` and `command/authoring` include documentation,
 lineage and delivery-assessment evidence, and authoring documentation tests.
+The Go admission package also adds exact numeric decoding, constraint composition,
+semantic projection and checks of nested model relationships.
+These checks require matching snapshot keys and budget references, and unique changed addresses.
 The schema hash is unchanged; the embedded corpus hash changes and is recorded
 in the release profile. Runtime fixtures stay at the previously reviewed revision.
+
+Recorded console comparisons set both the runtime and SDL linker version to the
+recorded `0.15.0`; production builds retain their actual selected versions.
+Isolated execution fixtures declare no budget references without budget states.
+Both materialization phase models use SDL defaults before provenance comparison.
+Terminal operation status uses the union of changed addresses from settlement and the admitted result.
