@@ -146,7 +146,7 @@ Process cancellation stops child process groups. Candidate execution always requ
 
 ## Local dry run
 
-The active CI rehearsal tag is `implementations/go/v0.0.0`.
+The active CI rehearsal tag is `implementations/go/v0.1.0`.
 It grants no release authority and creates no tag.
 Run this unsigned rehearsal in a clean Linux checkout with the required sandbox.
 Use an existing temporary parent and new output directories.
@@ -163,7 +163,7 @@ source_sha=$(git rev-parse HEAD)
 for operation in build check; do
   bash tools/build-release.sh "$operation" --repo-root "$PWD" \
     --candidate-root "$PWD" --source-sha "$source_sha" \
-    --release-tag implementations/go/v0.0.0 \
+    --release-tag implementations/go/v0.1.0 \
     --dist "$stage/dist" --evidence-dir "$stage/evidence"
 done
 ```

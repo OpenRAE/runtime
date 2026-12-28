@@ -427,10 +427,14 @@ func reserveSchedulingExecution(snapshot binding.RuntimeSnapshotV1, input runtim
 		return snapshot, err
 	}
 	states[key] = state
-	if err = setField(&service.InFlight, inFlight+1); err != nil {
+	occupancy, err := schedulingBudgetOccupancy(detached, scope)
+	if err != nil {
 		return snapshot, err
 	}
-	if err = setField(&service.Quiescent, false); err != nil {
+	if occupancy == nil {
+		occupancy = &schedulingOccupancy{reserved: reserved, inFlight: inFlight + 1, capacity: capacity}
+	}
+	if err = errors.Join(setField(&service.Reserved, occupancy.reserved), setField(&service.InFlight, occupancy.inFlight), setField(&service.Capacity, occupancy.capacity), setField(&service.Quiescent, false)); err != nil {
 		return snapshot, err
 	}
 	services[scope] = service
@@ -467,17 +471,21 @@ func releaseSchedulingExecution(snapshot *binding.RuntimeSnapshotV1, input runti
 	observed, e2 := resourceFieldNumber(service.ObservedGeneration)
 	inFlight, e3 := resourceFieldNumber(service.InFlight)
 	reserved, e4 := resourceFieldNumber(service.Reserved)
-	if e1 != nil || e2 != nil || e3 != nil || e4 != nil || generation != *input.ExecutionGeneration || observed != generation || inFlight < 1 {
+	occupancy, err := schedulingBudgetOccupancy(*snapshot, scope)
+	if err != nil {
+		return err
+	}
+	if e1 != nil || e2 != nil || e3 != nil || e4 != nil || generation != *input.ExecutionGeneration || observed != generation || !schedulingServiceHasHold(inFlight, reserved, occupancy != nil) {
 		return resourceReservationConflict()
 	}
 	if err = setField(&state.InFlight, 0); err != nil {
 		return err
 	}
 	states[key] = state
-	if err = setField(&service.InFlight, inFlight-1); err != nil {
-		return err
+	if occupancy == nil {
+		occupancy = &schedulingOccupancy{reserved: reserved, inFlight: inFlight - 1}
 	}
-	if err = setField(&service.Quiescent, inFlight == 1 && reserved == 0); err != nil {
+	if err = errors.Join(setField(&service.Reserved, occupancy.reserved), setField(&service.InFlight, occupancy.inFlight), setField(&service.Quiescent, occupancy.inFlight == 0 && occupancy.reserved == 0)); err != nil {
 		return err
 	}
 	services[scope] = service

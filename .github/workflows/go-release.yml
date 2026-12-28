@@ -7,7 +7,7 @@ on:
     inputs:
       release-tag:
         type: string
-        default: implementations/go/v0.0.0
+        default: implementations/go/v0.1.0
       release-id:
         type: string
         default: ''

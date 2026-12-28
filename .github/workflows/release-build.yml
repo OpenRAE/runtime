@@ -4,7 +4,7 @@ on:
     inputs:
       release-tag:
         type: string
-        default: implementations/go/v0.0.0
+        default: implementations/go/v0.1.0
     outputs:
       distribution-id:
         value: ${{ jobs.build.outputs.distribution-id }}

@@ -123,3 +123,8 @@ recorded `0.15.0`; production builds retain their actual selected versions.
 Isolated execution fixtures declare no budget references without budget states.
 Both materialization phase models use SDL defaults before provenance comparison.
 Terminal operation status uses the union of changed addresses from settlement and the admitted result.
+
+Issue 60 keeps the published resource-budget lifecycle. For budget-backed execution,
+service counters project the authoritative concurrency budget at reservation and settlement.
+Scheduler progress remains separate. A retained budget hold prevents quiescence and reuse.
+Legacy execution services without a concurrency budget keep their own counters.

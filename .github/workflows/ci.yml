@@ -8,7 +8,7 @@ on:
     inputs:
       tag:
         type: string
-        default: implementations/go/v0.0.0
+        default: implementations/go/v0.1.0
       release-id:
         type: string
         default: ''
@@ -360,7 +360,7 @@ jobs:
       actions: read
     uses: ./.github/workflows/release-build.yml
     with:
-      release-tag: ${{ inputs.tag || 'implementations/go/v0.0.0' }}
+      release-tag: ${{ inputs.tag || 'implementations/go/v0.1.0' }}
 
   release-admit:
     needs: [test-plan, supply-chain, python-compatibility, runtime-checks, fuzz, sonar, release-build]
@@ -387,7 +387,7 @@ jobs:
     uses: ./.github/workflows/go-release.yml
     with:
       source-sha: ${{ github.sha }}
-      release-tag: ${{ inputs.tag || 'implementations/go/v0.0.0' }}
+      release-tag: ${{ inputs.tag || 'implementations/go/v0.1.0' }}
       release-id: ${{ inputs.release-id || '' }}
       distribution-id: ${{ needs.release-build.outputs.distribution-id }}
       evidence-id: ${{ needs.release-build.outputs.evidence-id }}

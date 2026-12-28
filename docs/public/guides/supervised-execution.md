@@ -18,6 +18,15 @@ Each phase keeps its target/run effect reservation. Its backend calls run outsid
 the state writer. Authorized stop and control requests can use the writer during
 those calls.
 
+## Resource accounting
+
+When a resource budget governs concurrency, execution-service `capacity`,
+`reserved` and `in_flight` report that budget's limit, reservation and current use.
+A reservation holds capacity until settlement with admitted measurements.
+It can remain reserved while the backend executes the action.
+Use the scheduler state to inspect outstanding actions.
+A held reservation prevents the service from reporting quiescence and blocks reuse of its capacity.
+
 ## Local composition
 
 Local execution uses the Go bounded adapter with separate effect, control, and store capacity.
