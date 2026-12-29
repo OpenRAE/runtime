@@ -14,6 +14,9 @@ import (
 
 const provenanceType = "https://slsa.dev/provenance/v1"
 const githubURLPrefix = "https://github.com/"
+const githubWorkflowBuildType = "https://actions.github.io/buildtypes/workflow/v1"
+const runtimeRepositoryID = "1445926409"
+const runtimeOwnerID = "308592074"
 const runIdentityMismatchCode = "admission-run-identity-mismatch"
 
 const verifierNoAttestationCode = "verifier-no-attestation"
@@ -25,16 +28,23 @@ func invocation(id releaseIdentity) string {
 
 // releasePredicate is the sole definition used by both signing and admission.
 func releasePredicate(id releaseIdentity, sdl sdlIdentity, policy map[string]string, inventory string) any {
+	workflow, _, _ := strings.Cut(strings.TrimPrefix(id.WorkflowRef, id.Repository+"/"), "@")
 	return map[string]any{
 		"buildDefinition": map[string]any{
-			"buildType":          githubURLPrefix + id.Repository + "/.github/workflows/release-build.yml@v1",
-			"externalParameters": map[string]any{"release": id, "policy": policy, "inventory_sha256": inventory},
+			"buildType": githubWorkflowBuildType,
+			"externalParameters": map[string]any{
+				"workflow": map[string]string{"ref": sourceRef(id), "repository": githubURLPrefix + id.Repository, "path": workflow},
+			},
+			"internalParameters": map[string]any{
+				"github":          map[string]string{"event_name": "push", "repository_id": runtimeRepositoryID, "repository_owner_id": runtimeOwnerID, "runner_environment": "github-hosted"},
+				"runtime_release": map[string]any{"release": id, "policy": policy, "inventory_sha256": inventory},
+			},
 			"resolvedDependencies": []any{
-				map[string]any{"uri": "git+" + githubURLPrefix + id.Repository, "digest": map[string]string{"gitCommit": id.SourceSHA}},
+				map[string]any{"uri": "git+" + githubURLPrefix + id.Repository + "@" + sourceRef(id), "digest": map[string]string{"gitCommit": id.SourceSHA}},
 				map[string]any{"uri": "pkg:golang/" + sdl.Module + "@" + sdl.Version, "digest": map[string]string{"gitCommit": sdl.Revision, "goModule": sdl.Sum, "goMod": sdl.GoModSum}, "annotations": sdl},
 			},
 		},
-		"runDetails": map[string]any{"builder": map[string]string{"id": githubURLPrefix + id.WorkflowRef}, "metadata": map[string]string{"invocationId": invocation(id)}},
+		"runDetails": map[string]any{"builder": map[string]string{"id": githubURLPrefix + id.Repository + "/" + nativeWorkflow + "@" + sourceRef(id)}, "metadata": map[string]string{"invocationId": invocation(id)}},
 	}
 }
 func verifyArguments(filename string, id releaseIdentity) []string {

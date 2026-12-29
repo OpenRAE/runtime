@@ -19,6 +19,71 @@ def review(state="APPROVED", commit=HEAD, user="Brad-Edwards"):
 
 
 class WorkflowSecurityTests(unittest.TestCase):
+    def test_comparison_base_limits_the_first_promotion_exception(self):
+        script = (ROOT / "tools/resolve-comparison-base.sh").read_text()
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
+            def git(*args):
+                return subprocess.run(["git", *args], cwd=repo, env=env, check=True,
+                                      capture_output=True, text=True).stdout.strip()
+            def commit(message):
+                git("add", ".")
+                git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                    "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", message)
+                return git("rev-parse", "HEAD")
+            git("init", "--quiet")
+            (repo / "README").write_text("initial\n")
+            initial = commit("initial")
+            module = repo / "implementations/go"
+            module.mkdir(parents=True)
+            (module / "go.mod").write_text("module example.org/runtime\n")
+            imported = commit("import")
+            (repo / "README").write_text("normal base\n")
+            normal = commit("normal base")
+            (repo / "README").write_text("head\n")
+            commit("head")
+            # Fixture commit IDs stand in for the two pinned production commits.
+            script = script.replace("7510dac1c77e4e1ccbb7faec28ffe7954c3c4730", initial)
+            script = script.replace("1aee4a442f94bc8db707bec835aed1789d673452", imported)
+            for base, expected in [(initial, imported), (normal, normal),
+                                   ("", normal), ("missing", normal), ("--help", normal)]:
+                with self.subTest(base=base):
+                    result = subprocess.run(["bash", "-c", script, "--", base], cwd=repo,
+                                            env=env, capture_output=True, text=True, check=True)
+                    self.assertEqual(result.stdout.strip(), expected)
+            git("checkout", "--quiet", "--detach", initial)
+            refused = subprocess.run(["bash", "-c", script, "--", initial], cwd=repo,
+                                     env=env, capture_output=True, text=True, check=False)
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertEqual(refused.stdout, "")
+
+    def test_mutation_diff_is_relative_to_each_module(self):
+        make = (ROOT / "Makefile").read_text()
+        mutation = make.split("\nmutation:", 1)[1].split("\n\n", 1)[0]
+        config = dict(re.findall(r"(GIT_CONFIG_[A-Z_0-9]+)=([^ ]+)", mutation))
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            env = {**os.environ, **config, "GIT_CONFIG_NOSYSTEM": "1",
+                   "GIT_CONFIG_GLOBAL": os.devnull}
+            def git(*args, cwd=repo):
+                return subprocess.run(["git", *args], cwd=cwd, env=env, check=True,
+                                      capture_output=True, text=True).stdout.strip()
+            git("init", "--quiet")
+            for name in ["product", "tooling"]:
+                module = repo / "implementations" / name
+                module.mkdir(parents=True)
+                (module / "sample.txt").write_text("original\n")
+            git("add", ".")
+            git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "fixture")
+            for name in ["product", "tooling"]:
+                (repo / "implementations" / name / "sample.txt").write_text("changed\n")
+            for name in ["product", "tooling"]:
+                with self.subTest(module=name):
+                    self.assertEqual(git("diff", "--merge-base", "HEAD", "--name-only",
+                                         cwd=repo / "implementations" / name), "sample.txt")
+
     def test_expensive_tests_require_a_same_repository_promotion_pr(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         plan = workflow.split("\n  test-plan:\n", 1)[1].split("\n  supply-chain:\n", 1)[0]
@@ -520,7 +585,8 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertFalse(config["force-tag-creation"])
         self.assertEqual(config["packages"]["."]["initial-version"], "0.1.0")
 
-    def run_gate(self, reviews, *, queue=False, author="contributor"):
+    def run_gate(self, reviews, *, queue=False, author="contributor", base="dev",
+                 branch="feature", repository="OpenRAE/runtime"):
         workflow = (ROOT / ".github/workflows/maintainer-gate.yml").read_text()
         script = textwrap.dedent(workflow.split("        run: |\n", 1)[1])
         with tempfile.TemporaryDirectory() as directory:
@@ -540,8 +606,10 @@ class WorkflowSecurityTests(unittest.TestCase):
                     "REPOSITORY": "OpenRAE/runtime",
                     "MAINTAINER": "Brad-Edwards",
                     "PR_NUMBER": "" if queue else "7",
-                    "QUEUE_REF": "refs/heads/gh-readonly-queue/dev/pr-7-" + "c" * 40,
-                    "PULL": json.dumps({"user": {"login": author}, "head": {"sha": HEAD}}),
+                    "QUEUE_REF": "refs/heads/gh-readonly-queue/" + base + "/pr-7-" + "c" * 40,
+                    "PULL": json.dumps({"user": {"login": author}, "base": {"ref": base},
+                                        "head": {"sha": HEAD, "ref": branch,
+                                                 "repo": {"full_name": repository}}}),
                     "REVIEWS": json.dumps([reviews]),
                 },
                 text=True,
@@ -570,6 +638,28 @@ class WorkflowSecurityTests(unittest.TestCase):
 
     def test_maintainer_can_deliver_own_change(self):
         self.assertEqual(self.run_gate([], author="Brad-Edwards").returncode, 0)
+
+    def test_main_requires_this_repositorys_dev_branch(self):
+        for queue in [False, True]:
+            for author in ["Brad-Edwards", "contributor"]:
+                for branch, repository, accepted in [
+                    ("dev", "OpenRAE/runtime", True),
+                    ("feature", "OpenRAE/runtime", False),
+                    ("dev", "contributor/runtime", False),
+                    ("dev", None, False),
+                    (None, "OpenRAE/runtime", False),
+                ]:
+                    with self.subTest(queue=queue, author=author, branch=branch,
+                                      repository=repository):
+                        result = self.run_gate([review()], queue=queue, author=author,
+                                               base="main", branch=branch, repository=repository)
+                        self.assertEqual(result.returncode == 0, accepted)
+                        if not accepted:
+                            self.assertIn("Send fixes to dev first", result.stderr)
+
+    def test_main_gate_rechecks_a_changed_target_branch(self):
+        workflow = (ROOT / ".github/workflows/maintainer-gate.yml").read_text()
+        self.assertIn("types: [opened, edited, synchronize, reopened, ready_for_review]", workflow)
 
     def test_sonar_trust_condition_and_join_fail_closed(self):
         scan = self.release_job("ci.yml", "sonar-scan")

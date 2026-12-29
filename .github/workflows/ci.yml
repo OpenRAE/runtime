@@ -200,11 +200,9 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BASE: ${{ github.event.before }}
         run: |
-          base="${PR_BASE:-$PUSH_BASE}"
-          if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
-            base=$(git rev-parse HEAD^)
-          fi
-          echo "sha=$(git merge-base "$base" HEAD)" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          base=$(bash tools/resolve-comparison-base.sh "${PR_BASE:-$PUSH_BASE}")
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
       - name: Run ${{ matrix.test_mode }} checks with the source integration fixtures
         env:
           BASE: ${{ steps.base.outputs.sha }}
