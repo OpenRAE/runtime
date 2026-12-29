@@ -47,9 +47,12 @@ func failureTestHandler(t *testing.T, run routeFunc) *Handler {
 	close(idle)
 	handler := &Handler{state: &handlerState{
 		plane: &closeCountingPlane{}, idle: idle, security: DefaultSecurity(),
-		owner:  control.OwnerDescription{Supervision: control.Supervision{Execution: time.Second, Drain: time.Second}},
-		lanes:  map[string]chan struct{}{readLane: make(chan struct{}, 1)},
-		routes: []route{{method: http.MethodGet, path: "/probe", lane: readLane, public: true, run: run}},
+		owner: control.OwnerDescription{Supervision: control.Supervision{Execution: time.Second, Drain: time.Second}},
+		lanes: map[string]chan struct{}{
+			readLane: make(chan struct{}, 1), auditLane: make(chan struct{}, 1),
+		},
+		auditSerial: make(chan struct{}, 1),
+		routes:      []route{{method: http.MethodGet, path: "/probe", lane: readLane, public: true, run: run}},
 	}}
 	t.Cleanup(func() {
 		if err := handler.Close(); err != nil {
@@ -211,7 +214,15 @@ func TestAuthenticationCapacityRefusesBeforeCallingTheEndpoint(t *testing.T) {
 	if handler.state.acquire(authLane) != nil {
 		t.Fatal("could not occupy authentication admission")
 	}
-	defer handler.state.release(authLane)
+	defer func() {
+		// Only this test owns the occupied slot. A broken admission path must
+		// fail instead of blocking cleanup on a slot that it already released.
+		if len(handler.state.lanes[authLane]) != 1 {
+			t.Error("rejected request released another caller's authentication slot")
+			return
+		}
+		handler.state.release(authLane)
+	}()
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/probe", nil))
 	if response.Code != 503 || response.Header().Get("Retry-After") != "1" || response.Body.String() != `{"detail":"control-plane capacity unavailable"}` {
@@ -236,7 +247,11 @@ func TestHandlerDeadlineRetainsCapacityUntilTheCallbackSettles(t *testing.T) {
 	})
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/probe", nil))
-	<-entered
+	select {
+	case <-entered:
+	case <-time.After(time.Second):
+		t.Fatal("deadline request never entered its callback")
+	}
 	if response.Code != 503 {
 		t.Fatalf("expired request: status=%d", response.Code)
 	}

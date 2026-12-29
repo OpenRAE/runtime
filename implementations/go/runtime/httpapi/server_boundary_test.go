@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"io"
 	"net"
@@ -16,7 +17,11 @@ import (
 )
 
 func framingHandler(calls *atomic.Int32) *Handler {
-	state := &handlerState{security: DefaultSecurity(), owner: control.OwnerDescription{Supervision: control.Supervision{Execution: time.Second}}, lanes: map[string]chan struct{}{readLane: make(chan struct{}, 1)}}
+	state := &handlerState{
+		security: DefaultSecurity(), owner: control.OwnerDescription{Supervision: control.Supervision{Execution: time.Second}},
+		lanes:       map[string]chan struct{}{readLane: make(chan struct{}, 1), auditLane: make(chan struct{}, 1)},
+		auditSerial: make(chan struct{}, 1),
+	}
 	state.security.MaxRequestBytes = 128
 	state.routes = []route{{method: http.MethodPost, path: "/probe", public: true, lane: readLane, run: func(_ routeContext, _ *http.Request, body []byte) (any, string, int, error) {
 		calls.Add(1)
@@ -30,7 +35,9 @@ func TestServedBodyLimitCountsStreamedBytesBeforeEndpoint(t *testing.T) {
 	server := httptest.NewServer(framingHandler(&calls))
 	t.Cleanup(server.Close)
 	for _, row := range []struct{ size, status int }{{128, 200}, {129, 413}} {
-		request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/probe", strings.NewReader(strings.Repeat("x", row.size)))
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+		t.Cleanup(cancel)
+		request, err := http.NewRequestWithContext(ctx, http.MethodPost, server.URL+"/probe", strings.NewReader(strings.Repeat("x", row.size)))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -54,11 +61,17 @@ func TestServerRejectsConflictingFramingBeforeEndpoint(t *testing.T) {
 	var calls atomic.Int32
 	server := httptest.NewServer(framingHandler(&calls))
 	t.Cleanup(server.Close)
-	connection, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", server.Listener.Addr().String())
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	connection, err := (&net.Dialer{}).DialContext(ctx, "tcp", server.Listener.Addr().String())
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = connection.Close() })
+	deadline, _ := ctx.Deadline()
+	if err = connection.SetDeadline(deadline); err != nil {
+		t.Fatal(err)
+	}
 	if _, err = fmt.Fprint(connection, "POST /probe HTTP/1.1\r\nHost: localhost\r\nContent-Length: 1\r\nContent-Length: 2\r\nConnection: close\r\n\r\nx"); err != nil {
 		t.Fatal(err)
 	}

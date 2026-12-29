@@ -146,6 +146,10 @@
       "doc": "The runtime commands and HTTP transport.",
       "external": [
         {
+          "path": "github.com/OpenRAE/rae/implementations/go/backend/stub",
+          "reason": "Construct real in-memory runtime owners in HTTP admission tests. Production transport code does not use these test doubles."
+        },
+        {
           "path": "github.com/OpenRAE/rae/implementations/go/contract/validation",
           "reason": "Import the public RAE contract/validation API at the extraction revision."
         },

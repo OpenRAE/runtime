@@ -195,7 +195,7 @@ flowchart BT
 | `docs/decisions/adrs/adr-122-go-architecture-model.md` | `04c2e499455425a12a51c41de94a72544681b744d280d14d156fdc39fbe6c033` |
 | `docs/decisions/issue-1891-runtime-repository-boundary.md` | `24147ae3aa8329700000456d5347f9b5b52786cbd6f7ff8126bf27d07cca5667` |
 <!-- go-component runtime e34ac9aa032e58e0470c83f2fd632806759b69afd7c1040dd73b43f332b33cf4 -->
-<!-- go-component adapter 81fc6e3a69c691b13923d96878d067a9aa779b1ba08ad09eda548d9c625be03a -->
+<!-- go-component adapter 7a053ba4f589c5f3a370fd44acf7f9c68a9a3df60ec38df1468acf83b5c51ffa -->
 <!-- go-component command ffea8811929783806c4a1167b0e4831281175a0a497bc4e11ad61cff2a6d755b -->
 <!-- go-component parity 725abcf8d967dd6bfcfa30e37e4e0ee690a5078302cef64abb6201427d9a6741 -->
 <!-- go-component tooling 41d391347aa50376cfadac4253ea58774bff2cb7f5f552ffd9e9015bd648dd02 -->
