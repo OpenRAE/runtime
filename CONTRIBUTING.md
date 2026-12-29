@@ -39,6 +39,7 @@ Race detection runs in separate control-plane and other-package jobs.
 Mutation coverage uses SDL's bounded baseline settings: serial Go packages, a 30-minute test deadline,
 and its garbage collection and file-descriptor settings.
 The mutation tool's explicit per-test deadlines still take precedence.
+The mutation job has SDL's six-hour limit to complete both modules.
 Protected-branch pushes and manual runs do not run those additional tests.
 Bounded fuzz tests run in a separate job on every CI event.
 Verification, release builds and admission require this job to succeed.
