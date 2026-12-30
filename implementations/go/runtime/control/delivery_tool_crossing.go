@@ -175,17 +175,7 @@ func (port *deliveryToolPort) commitAdmissionCrossing(ctx context.Context, basel
 	if err != nil {
 		return err
 	}
-	stopped, err := p.directory.effectAdmissionStopped(ctx, p)
-	if err != nil {
-		return err
-	}
-	options := provider.ClaimOptions{}
-	if stopped || !p.directory.permits(p) {
-		options.NewClaimBlocked = provider.BlockCurrentState
-	}
-	claimed, err := storeCall(ctx, p, func(ctx context.Context) (provider.OperationRecord, error) {
-		return p.store.ClaimRecord(ctx, claim, options)
-	})
+	claimed, err := p.claimAdmissionCrossing(ctx, claim)
 	if err != nil {
 		return err
 	}
@@ -196,6 +186,26 @@ func (port *deliveryToolPort) commitAdmissionCrossing(ctx context.Context, basel
 	defer p.mutation.Unlock()
 	return p.publishParticipantWrite(ctx, provider.Transition{ParticipantAddress: participant, ExpectedRevision: baseline.Revision, Snapshot: cut.NextSnapshot,
 		ExpectedHistoryHeads: cut.ExpectedHistoryHeads, ExpectedHead: cut.ExpectedHistoryHeads[crossingHistory+":"+participant], Record: record, Audit: audit})
+}
+
+// claimAdmissionCrossing holds the run directory from its admission check until
+// the store has the claim, so a run cannot open or retire between them.
+//
+//nolint:ireturn // Store records use the provider-owned sealed interface.
+func (p *runtimeOwner) claimAdmissionCrossing(ctx context.Context, claim provider.OperationRecord) (provider.OperationRecord, error) {
+	p.directory.gate.Lock()
+	defer p.directory.gate.Unlock()
+	stopped, err := p.directory.effectAdmissionStopped(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	options := provider.ClaimOptions{}
+	if stopped || !p.directory.permits(p) {
+		options.NewClaimBlocked = provider.BlockCurrentState
+	}
+	return storeCall(ctx, p, func(ctx context.Context) (provider.OperationRecord, error) {
+		return p.store.ClaimRecord(ctx, claim, options)
+	})
 }
 
 // governedToolRequest applies the governed action, boundary and targets to a request.
