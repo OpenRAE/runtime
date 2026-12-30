@@ -64,8 +64,9 @@ The core applies further checks after admission:
   matching participant/audience binding. RAES commits the API-423 crossing
   before it writes the view.
 
-A read role admits the full snapshot, even when the identity also carries an
-audience binding. An identity with bindings but no role is refused on every
+A read role gives access to the [HTTP snapshot](../api/http.md#snapshot-response) for the target.
+An audience binding does not limit this access.
+An identity with bindings but no role is refused on every
 route. There is no participant-limited P2 credential.
 
 The handler keeps its route inventory private and fixed.
