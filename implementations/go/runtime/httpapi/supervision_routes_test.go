@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -11,6 +12,23 @@ import (
 	"github.com/OpenRAE/runtime/implementations/go/runtime/control"
 	"github.com/OpenRAE/runtime/implementations/go/runtime/execution"
 )
+
+func TestWithWorkerRefusesAnUnauthorizedReaderBeforeCallingWorker(t *testing.T) {
+	handler := admissionTestHandler(t)
+	principal := Principal{Identity: "reader", TargetName: "stub", Roles: []Role{Auditor}}
+	identity := requestIdentity{principal: principal, scopes: principalScopes(principal)}
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/operations/hidden/invocation", nil)
+	request.SetPathValue("operation_id", "hidden")
+	calls := 0
+	body, revision, status, err := withWorker(routeContext{plane: handler.state.plane, identity: identity}, request,
+		func(execution.WorkerAuthority, execution.EngineReference) (any, error) {
+			calls++
+			return "worker was called", nil
+		})
+	if err != nil || status != http.StatusNotFound || calls != 0 || body != nil || revision != "" {
+		t.Fatalf("worker refusal: status=%d calls=%d body=%v revision=%q error=%v", status, calls, body, revision, err)
+	}
+}
 
 type progressRecordingPlane struct {
 	control.ControlPlane

@@ -447,16 +447,17 @@ func injectArtifact(f routeContext, r *http.Request, _ []byte) (any, string, int
 // refusal keeps its status, and every other refusal is not found.
 func executionState(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
 	state, revision, err := f.plane.ParticipantExecutionState(r.Context(), f.identity, r.PathValue("execution_scope_ref"))
-	switch category, _ := fault.CategoryOf(err); {
-	case err == nil:
+	if err == nil {
 		return state, strconv.FormatInt(revision, 10), http.StatusOK, nil
-	case budgetExpired(err):
-		return nil, "", 0, err
-	case category == fault.Authorization || category == fault.Operational:
-		return runtimeResult(nil, err, participantRefusalStatus)
-	default:
-		return nil, "", http.StatusNotFound, nil
 	}
+	if budgetExpired(err) {
+		return nil, "", 0, err
+	}
+	category, _ := fault.CategoryOf(err)
+	if category == fault.Authorization || category == fault.Operational {
+		return runtimeResult(nil, err, participantRefusalStatus)
+	}
+	return nil, "", http.StatusNotFound, nil
 }
 
 func executionControl(f routeContext, r *http.Request, raw []byte) (any, string, int, error) {

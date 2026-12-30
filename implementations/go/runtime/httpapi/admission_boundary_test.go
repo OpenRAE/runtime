@@ -52,6 +52,8 @@ func admissionTestHandlerWithAuthority(t *testing.T, authority control.Authority
 		t.Fatal("target:", err)
 	}
 	supervision := control.DefaultSupervision()
+	// Allow cold schema validation under race detection in this authentication fixture.
+	supervision.Commit = time.Minute
 	supervision.Drain = time.Second
 	plane, err := control.New(target, control.Options{
 		Store: store.NewMemory(), Clock: func() time.Time {
