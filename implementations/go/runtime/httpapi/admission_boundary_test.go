@@ -20,6 +20,11 @@ func (admissionTestAuthority) Authorize(context.Context, control.Identity, strin
 
 func admissionTestHandler(t *testing.T) *Handler {
 	t.Helper()
+	return admissionTestHandlerWithAuthority(t, admissionTestAuthority{})
+}
+
+func admissionTestHandlerWithAuthority(t *testing.T, authority control.Authority) *Handler {
+	t.Helper()
 	manifest, err := stub.Manifest(stub.DefaultOptions())
 	if err != nil {
 		t.Fatal("backend manifest:", err)
@@ -51,7 +56,7 @@ func admissionTestHandler(t *testing.T) *Handler {
 	plane, err := control.New(target, control.Options{
 		Store: store.NewMemory(), Clock: func() time.Time {
 			return time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-		}, Authority: admissionTestAuthority{}, Supervision: supervision,
+		}, Authority: authority, Supervision: supervision,
 	})
 	if err != nil {
 		t.Fatal("runtime owner:", err)

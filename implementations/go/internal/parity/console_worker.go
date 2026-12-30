@@ -216,8 +216,10 @@ func runCorpusConsole(ctx context.Context, dir string, args []string, stdin []by
 		}
 		return result.response, nil
 	case <-ctx.Done():
-		_ = stopCorpusConsoleLocked(true)
+		// Interrupt I/O, then let the reader finish before Wait closes stdout.
+		_ = worker.command.Process.Kill()
 		<-finished
+		_ = stopCorpusConsoleLocked(true)
 		return consoleResponse{}, ctx.Err()
 	}
 }
