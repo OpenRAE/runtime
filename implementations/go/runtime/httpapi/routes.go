@@ -102,15 +102,13 @@ func planRoute(phase control.PlanPhase) routeFunc {
 			if category == fault.InvalidInput {
 				return nil, "", 409, nil
 			}
-			status, err = participantRefusalStatus(err)
-			return nil, "", status, err
+			return runtimeResult(nil, err, participantRefusalStatus)
 		}
-		receipt, err := f.plane.Submit(r.Context(), f.identity, control.Request{Command: command, IdempotencyKey: r.Header.Get(idempotencyKeyHeader)})
+		receipt, err := f.submit(r, command)
 		if refused, ok := errors.AsType[*fault.Error](err); ok && refused.Code() == "runtime-teardown-realization-envelope-mismatch" {
 			return routeRefusal{detail: "an unresolved teardown has a realization envelope mismatch"}, "", http.StatusConflict, nil
 		}
-		status, err = participantRefusalStatus(err)
-		return receipt, "", status, err
+		return runtimeResult(receipt, err, participantRefusalStatus)
 	}
 }
 
@@ -149,49 +147,49 @@ func resolveOperation(f routeContext, r *http.Request, raw []byte) (any, string,
 		return nil, "", 422, nil
 	}
 	receipt, err := f.plane.ResolveIndeterminateOperation(r.Context(), f.identity, control.ResolutionRequest{OperationID: r.PathValue("operation_id"), Disposition: control.ResolutionDisposition(body.Disposition), IdempotencyKey: r.Header.Get(idempotencyKeyHeader)})
+	return runtimeResult(receipt, err, resolutionStatus)
+}
+
+// resolutionStatus reports a hidden operation as not found. Every other refusal
+// is a conflict.
+func resolutionStatus(err error) (int, error) {
+	if err == nil {
+		return http.StatusOK, nil
+	}
 	if budgetExpired(err) {
-		return nil, "", 0, err
+		return 0, err
 	}
-	status := 200
-	if err != nil {
-		status = 409
-		if category, _ := fault.CategoryOf(err); category == fault.NotFound || category == fault.Authorization {
-			status = 404
-		}
+	if category, _ := fault.CategoryOf(err); category == fault.NotFound || category == fault.Authorization {
+		return http.StatusNotFound, nil
 	}
-	return receipt, "", status, nil
+	return http.StatusConflict, nil
 }
 
 func readOperation(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
 	id := r.PathValue("operation_id")
 	status, err := f.plane.Operation(r.Context(), f.identity, id)
 	if err == nil {
-		err = control.RecordAdmissionAudit(r.Context(), f.plane, control.AdmissionAudit{Action: "get_operation", Identity: f.identity.ActorRef(), OperationID: id, Allowed: true})
-		if err != nil {
-			return nil, "", 500, err
+		if auditErr := f.auditRead(r, "get_operation", id); auditErr != nil {
+			return nil, "", 500, auditErr
 		}
 	}
-	code, err := participantRefusalStatus(err)
-	return status, "", code, err
+	return runtimeResult(status, err, participantRefusalStatus)
 }
 
 func readSnapshot(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
-	err := control.RecordAdmissionAudit(r.Context(), f.plane, control.AdmissionAudit{Action: "get_snapshot", Identity: f.identity.ActorRef(), Allowed: true})
-	if err != nil {
+	if err := f.auditRead(r, "get_snapshot", ""); err != nil {
 		return nil, "", 500, err
 	}
 	state, err := f.plane.Snapshot(r.Context(), f.identity)
 	if err != nil {
-		status, checkErr := participantRefusalStatus(err)
-		return nil, "", status, checkErr
+		return runtimeResult(nil, err, participantRefusalStatus)
 	}
 	body, err := snapshotResponse(state.Snapshot)
 	return body, strconv.FormatInt(state.Revision, 10), 200, err
 }
 
 func readApparatus(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
-	err := control.RecordAdmissionAudit(r.Context(), f.plane, control.AdmissionAudit{Action: "get_operational_apparatus_summary", Identity: f.identity.ActorRef(), Allowed: true})
-	if err != nil {
+	if err := f.auditRead(r, "get_operational_apparatus_summary", ""); err != nil {
 		return nil, "", 500, err
 	}
 	summary, revision, err := control.OperationalSummary(r.Context(), f.plane, f.identity)
@@ -212,21 +210,14 @@ func cancelWorkflow(f routeContext, r *http.Request, raw []byte) (any, string, i
 	}
 	matches, err := cancellationRunMatches(f.plane, body)
 	if err != nil {
-		status, classified := participantRefusalStatus(err)
-		return nil, "", status, classified
+		return runtimeResult(nil, err, participantRefusalStatus)
 	}
 	if !matches {
 		return nil, "", 409, nil
 	}
 
 	command, err := control.WorkflowCancellationCommand(r.PathValue("workflow_address"), body)
-	if err != nil {
-		status, checkErr := participantRefusalStatus(err)
-		return nil, "", status, checkErr
-	}
-	receipt, err := f.plane.Submit(r.Context(), f.identity, control.Request{Command: command, IdempotencyKey: r.Header.Get(idempotencyKeyHeader)})
-	status, err := participantRefusalStatus(err)
-	return receipt, "", status, err
+	return f.commandResult(r, command, err, participantRefusalStatus)
 }
 func cancellationRunMatches(plane control.ControlPlane, body binding.WorkflowCancellationRequestV1) (bool, error) {
 	value, present := body.RunId.Value()
@@ -246,8 +237,7 @@ func cancellationRunMatches(plane control.ControlPlane, body binding.WorkflowCan
 
 func reconcileTimeouts(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
 	receipt, err := control.ReconcileWorkflowTimeouts(r.Context(), f.plane, f.identity, r.Header.Get(idempotencyKeyHeader))
-	status, err := participantRefusalStatus(err)
-	return receipt, "", status, err
+	return runtimeResult(receipt, err, participantRefusalStatus)
 }
 
 func snapshotResponse(snapshot binding.RuntimeSnapshotV1) (any, error) {

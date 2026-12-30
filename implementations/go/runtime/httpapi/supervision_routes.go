@@ -53,15 +53,26 @@ func stopExecution(f routeContext, r *http.Request, _ []byte) (any, string, int,
 	}
 	return nil, "", 204, nil
 }
-func submitControl(f routeContext, r *http.Request, raw []byte) (any, string, int, error) {
+
+// pathBoundControl decodes a control command that names the operation in the
+// path. It returns the HTTP refusal status, or 200 when it admits the command.
+func pathBoundControl(r *http.Request, raw []byte) (binding.BackendOperationControlV1, int) {
 	var command binding.BackendOperationControlV1
 	if !portableBody(raw, "backend-operation-control-v1", &command) {
-		return nil, "", 422, nil
+		return command, http.StatusUnprocessableEntity
 	}
 	bound, _ := command.Binding.Value()
 	id, _ := bound.OperationId.Value()
 	if id != r.PathValue("operation_id") {
-		return nil, "", 409, nil
+		return command, http.StatusConflict
+	}
+	return command, http.StatusOK
+}
+
+func submitControl(f routeContext, r *http.Request, raw []byte) (any, string, int, error) {
+	command, status := pathBoundControl(r, raw)
+	if status != http.StatusOK {
+		return nil, "", status, nil
 	}
 	result, err := f.plane.SubmitOperationControl(r.Context(), f.identity, command)
 	return supervisionResult(result, err)
@@ -90,13 +101,20 @@ func workerFor(f routeContext, r *http.Request) (execution.WorkerAuthority, exec
 	worker, err := f.plane.WorkerAuthority(r.Context(), f.identity)
 	return worker, reference, err
 }
-func readInvocation(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
+
+// withWorker calls the worker authority of the operation in the path.
+func withWorker(f routeContext, r *http.Request, call func(execution.WorkerAuthority, execution.EngineReference) (any, error)) (any, string, int, error) {
 	worker, reference, err := workerFor(f, r)
 	if err != nil {
 		return supervisionResult(nil, err)
 	}
-	request, err := worker.Request(r.Context(), reference)
-	return supervisionResult(request, err)
+	result, err := call(worker, reference)
+	return supervisionResult(result, err)
+}
+func readInvocation(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
+	return withWorker(f, r, func(worker execution.WorkerAuthority, reference execution.EngineReference) (any, error) {
+		return worker.Request(r.Context(), reference)
+	})
 }
 func grantInvocation(f routeContext, r *http.Request, raw []byte) (any, string, int, error) {
 	var body struct {
@@ -113,25 +131,18 @@ func grantInvocation(f routeContext, r *http.Request, raw []byte) (any, string, 
 	})
 }
 func recordObservation(f routeContext, r *http.Request, raw []byte) (any, string, int, error) {
-	var command binding.BackendOperationControlV1
-	if !portableBody(raw, "backend-operation-control-v1", &command) {
-		return nil, "", 422, nil
-	}
-	bound, _ := command.Binding.Value()
-	id, _ := bound.OperationId.Value()
-	if id != r.PathValue("operation_id") {
-		return nil, "", 409, nil
+	command, status := pathBoundControl(r, raw)
+	if status != http.StatusOK {
+		return nil, "", status, nil
 	}
 	grant, err := control.RecordWorkerObservation(r.Context(), f.plane, f.identity, command)
 	return supervisionResult(controlGrant(grant), err)
 }
 func claimControl(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
-	worker, reference, err := workerFor(f, r)
-	if err != nil {
-		return supervisionResult(nil, err)
-	}
-	grant, err := worker.ClaimControl(r.Context(), reference, r.PathValue("control_id"))
-	return supervisionResult(controlGrant(grant), err)
+	return withWorker(f, r, func(worker execution.WorkerAuthority, reference execution.EngineReference) (any, error) {
+		grant, err := worker.ClaimControl(r.Context(), reference, r.PathValue("control_id"))
+		return controlGrant(grant), err
+	})
 }
 func controlGrant(grant execution.ControlDeliveryGrant) any {
 	return map[string]any{schemaVersionKey: "raes-control-grant/v1", controlLane: grant.Control, "remaining_budget_ms": grant.RemainingBudget.Milliseconds()}

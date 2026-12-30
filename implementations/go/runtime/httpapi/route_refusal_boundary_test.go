@@ -17,7 +17,9 @@ import (
 )
 
 func TestParticipantRoutesRefuseMissingAudienceAndInvalidAddresses(t *testing.T) {
-	for _, run := range []routeFunc{participantStatus, participantContext, participantHistory} {
+	routes := participantRoutes()
+	for _, key := range []string{"/status", "/context", "/episodes/{episode_id}/history"} {
+		run := routes["GET "+participantPath+key]
 		request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/participants/p?view_ref=view", nil)
 		request.SetPathValue("participant_address", "participants.agent")
 		_, _, status, err := run(routeContext{governedViews: true}, request, nil)
@@ -195,7 +197,7 @@ func TestHTTPBodyAndControlBindingFailuresStopBeforeRuntimeCalls(t *testing.T) {
 		t.Fatal(readErr)
 	}
 	request.Header.Set(idempotencyKeyHeader, "different")
-	if _, _, status, err := participantInjectSubmit(routeContext{}, request, raw); status != 409 || err != nil {
+	if _, _, status, err := participantRoutes()["POST /injects/deliver"](routeContext{}, request, raw); status != 409 || err != nil {
 		t.Fatal("conflicting retry key reached runtime", status, err)
 	}
 	var wrongTarget bool
@@ -225,5 +227,58 @@ func TestHTTPControlBindingsRequireThePathOperation(t *testing.T) {
 	request.SetPathValue("operation_id", id)
 	if _, _, status, err := recordObservation(routeContext{}, request, raw); status != 409 || err != nil {
 		t.Fatal("unbound observation acquired worker authority", status, err)
+	}
+}
+
+type refusingCommandPlane struct {
+	control.ControlPlane
+
+	err       error
+	submitted []control.Request
+}
+
+func (p *refusingCommandPlane) Submit(_ context.Context, _ control.Identity, request control.Request) (binding.OperationReceiptV1, error) {
+	p.submitted = append(p.submitted, request)
+	return binding.OperationReceiptV1{}, p.err
+}
+
+func TestCommandResultSubmitsOnlyABuiltCommand(t *testing.T) {
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", nil)
+	request.Header.Set(idempotencyKeyHeader, "retry-key")
+	refused := fault.New(fault.NotFound, "synthetic-refusal", nil)
+
+	plane := new(refusingCommandPlane)
+	if _, _, status, err := (routeContext{plane: plane}).commandResult(request, nil, refused, participantConflictStatus); status != 404 || err != nil || len(plane.submitted) != 0 {
+		t.Fatal("refused command reached runtime", status, err)
+	}
+	if _, _, status, err := (routeContext{plane: plane}).commandResult(request, nil, nil, participantConflictStatus); status != 200 || err != nil {
+		t.Fatal("accepted command lost its status", status, err)
+	}
+	if len(plane.submitted) != 1 || plane.submitted[0].IdempotencyKey != "retry-key" {
+		t.Fatal("command lost its retry key")
+	}
+	plane.err = refused
+	if _, _, status, err := (routeContext{plane: plane}).commandResult(request, nil, nil, participantConflictStatus); status != 404 || err != nil {
+		t.Fatal("submission refusal lost its status", status, err)
+	}
+}
+
+func TestResolutionStatusHidesInaccessibleOperations(t *testing.T) {
+	for _, row := range []struct {
+		err    error
+		status int
+	}{
+		{nil, 200},
+		{fault.New(fault.NotFound, "synthetic-refusal", nil), 404},
+		{fault.New(fault.Authorization, "synthetic-refusal", nil), 404},
+		{fault.New(fault.Operational, "synthetic-refusal", nil), 409},
+		{errors.New("synthetic internal failure"), 409},
+	} {
+		if status, err := resolutionStatus(row.err); status != row.status || err != nil {
+			t.Fatal("resolution refusal changed its status", row.err, status, err)
+		}
+	}
+	if status, err := resolutionStatus(context.DeadlineExceeded); status != 0 || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatal("expired budget acquired a refusal status", status, err)
 	}
 }
