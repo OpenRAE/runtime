@@ -223,6 +223,10 @@
       "doc": "Migration checks against immutable execution and command recordings.",
       "external": [
         {
+          "path": "github.com/OpenRAE/rae/implementations/go/conformance",
+          "reason": "Apply the canonical runtime snapshot semantics to the public HTTP payload in tests."
+        },
+        {
           "path": "github.com/OpenRAE/rae/implementations/go/contract/admission",
           "reason": "Import the public RAE contract/admission API at the extraction revision."
         },

@@ -33,6 +33,8 @@ flowchart LR
     Engine -->|authorized invocation| Backend[Injected backend]
     Backend -->|results and evidence| Plane
     Plane -->|redacted response| HTTP
+    Plane -->|authorized snapshot revision and data| HTTP
+    HTTP -->|filtered snapshot and revision| Client
 ```
 
 The HTTP adapter checks identity, request limits and access before execution.
@@ -48,6 +50,14 @@ The existing Temporal identities bind retries to the recorded execution.
 Uncertain external effects still require resolution.
 The HTTP, store, replay and lifecycle tests check these boundaries.
 The split adds no credential, endpoint or execution capability.
+
+### Snapshot reads
+
+The control plane checks read access and loads one revision from the store.
+The HTTP adapter keeps the episode history and results in the [snapshot response](public/api/http.md#snapshot-response).
+It removes the contents of the closure records and the mixed composition fields from the response.
+This prevents disclosure of the evidence references and the trial configuration in those fields.
+The stored revision stays the same.
 
 ### Refused teardown
 
@@ -197,7 +207,7 @@ flowchart BT
 <!-- go-component runtime e34ac9aa032e58e0470c83f2fd632806759b69afd7c1040dd73b43f332b33cf4 -->
 <!-- go-component adapter 7a053ba4f589c5f3a370fd44acf7f9c68a9a3df60ec38df1468acf83b5c51ffa -->
 <!-- go-component command ffea8811929783806c4a1167b0e4831281175a0a497bc4e11ad61cff2a6d755b -->
-<!-- go-component parity 725abcf8d967dd6bfcfa30e37e4e0ee690a5078302cef64abb6201427d9a6741 -->
+<!-- go-component parity 6177d4ce922889552750c76249a0b837a43bb592526379af4e8bb60af7f5589b -->
 <!-- go-component tooling 41d391347aa50376cfadac4253ea58774bff2cb7f5f552ffd9e9015bd648dd02 -->
 
 <!-- /go-view -->
