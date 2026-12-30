@@ -41,19 +41,48 @@ var httpValidator = sync.OnceValues(admission.New) //nolint:gochecknoglobals // 
 
 func participantRoutes() map[string]routeFunc {
 	return map[string]routeFunc{
-		"GET " + participantPath + "/status":                            participantStatus,
+		"GET " + participantPath + "/status":                            participantRead("get_participant_status_view", readParticipantStatus),
 		"GET " + participantPath + "/context":                           participantContext,
-		"GET " + participantPath + "/episodes/{episode_id}/history":     participantHistory,
+		"GET " + participantPath + "/episodes/{episode_id}/history":     participantRead("get_participant_history_view", readParticipantHistory),
 		"POST " + participantPath + "/control-occurrences":              participantControl,
 		"POST " + participantPath + "/episodes/initialize":              participantEpisode,
 		"POST " + participantPath + "/episodes/reset":                   participantEpisode,
 		"POST " + participantPath + "/episodes/restart":                 participantEpisode,
 		"POST " + participantPath + "/episodes/terminate":               participantEpisode,
-		"POST /injects/deliver":                                         participantInjectSubmit,
+		"POST /injects/deliver":                                         injectSubmission("participant-inject-application-v1", deliveryKey, control.ControlPlane.DeliverParticipantInject, participantConflictStatus),
 		"GET " + participantOperationPath + "/inject-delivery":          injectRead(control.ControlPlane.InjectDelivery),
-		"GET " + participantOperationPath + "/participant-cancellation": participantCancellationRead,
-		cancellationDispatchRoute:                                       participantCancellationDispatch,
+		"GET " + participantOperationPath + "/participant-cancellation": participantCancellation(control.ControlPlane.ParticipantCancellationStatus),
+		cancellationDispatchRoute:                                       participantCancellation(control.ControlPlane.DispatchParticipantCancellation),
 	}
+}
+
+// refusalStatus maps a runtime error to its HTTP status. It returns an error
+// that has no refusal category unchanged.
+type refusalStatus func(error) (int, error)
+
+// runtimeResult gives the response of one runtime call.
+func runtimeResult(body any, err error, refusal refusalStatus) (any, string, int, error) {
+	status, err := refusal(err)
+	return body, "", status, err
+}
+
+// submit sends one command under the retry key of the request.
+func (f routeContext) submit(r *http.Request, command control.Command) (binding.OperationReceiptV1, error) {
+	return f.plane.Submit(r.Context(), f.identity, control.Request{Command: command, IdempotencyKey: r.Header.Get(idempotencyKeyHeader)})
+}
+
+// commandResult submits a built command. A build error is a refusal.
+func (f routeContext) commandResult(r *http.Request, command control.Command, buildErr error, refusal refusalStatus) (any, string, int, error) {
+	if buildErr != nil {
+		return runtimeResult(nil, buildErr, refusal)
+	}
+	receipt, err := f.submit(r, command)
+	return runtimeResult(receipt, err, refusal)
+}
+
+// auditRead records one permitted read.
+func (f routeContext) auditRead(r *http.Request, action, operationID string) error {
+	return control.RecordAdmissionAudit(r.Context(), f.plane, control.AdmissionAudit{Action: action, Identity: f.identity.ActorRef(), OperationID: operationID, Allowed: true})
 }
 
 func participantRuntimeStatus(err error, invalid int) (int, error) {
@@ -81,6 +110,10 @@ func participantRuntimeStatus(err error, invalid int) (int, error) {
 	return 0, err
 }
 
+func participantConflictStatus(err error) (int, error) {
+	return participantRuntimeStatus(err, http.StatusConflict)
+}
+
 func participantReadResult[T any](view *T, revision int64, err error) (any, string, int, error) {
 	status, err := participantRuntimeStatus(err, http.StatusUnprocessableEntity)
 	if status != http.StatusOK {
@@ -92,51 +125,46 @@ func participantReadResult[T any](view *T, revision int64, err error) (any, stri
 	return view, strconv.FormatInt(revision, 10), http.StatusOK, nil
 }
 
-func participantStatus(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
-	participant := r.PathValue("participant_address")
-	scope, admissionStatus := f.participantScope(r, participant)
-	if admissionStatus != http.StatusOK {
-		return participantScopeRefusal(admissionStatus)
+type participantReader[T any] func(routeContext, *http.Request, string, control.ParticipantViewScope) (*T, int64, error)
+
+// participantRead maps a participant view reader to its route.
+func participantRead[T any](action string, read participantReader[T]) routeFunc {
+	return func(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
+		participant := r.PathValue("participant_address")
+		scope, admissionStatus := f.participantScope(r, participant)
+		if admissionStatus != http.StatusOK {
+			return participantScopeRefusal(admissionStatus)
+		}
+		if !address.Valid(participant) {
+			return nil, "", http.StatusNotFound, nil
+		}
+		view, revision, err := read(f, r, participant, scope)
+		return auditedParticipantRead(f, r, action, view, revision, err)
 	}
-	if !address.Valid(participant) {
-		return nil, "", http.StatusNotFound, nil
-	}
-	view, revision, err := f.service.ReadStatus(r.Context(), f.identity, participant, scope)
-	return auditedParticipantRead(f, r, "get_participant_status_view", view, revision, err)
 }
 
-func participantHistory(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
-	participant := r.PathValue("participant_address")
-	scope, admissionStatus := f.participantScope(r, participant)
-	if admissionStatus != http.StatusOK {
-		return participantScopeRefusal(admissionStatus)
-	}
-	if !address.Valid(participant) {
-		return nil, "", http.StatusNotFound, nil
-	}
-	view, revision, err := f.service.ReadHistory(r.Context(), f.identity, participant, r.PathValue("episode_id"), scope)
-	return auditedParticipantRead(f, r, "get_participant_history_view", view, revision, err)
+func readParticipantStatus(f routeContext, r *http.Request, participant string, scope control.ParticipantViewScope) (*binding.ParticipantStatusViewV1, int64, error) {
+	return f.service.ReadStatus(r.Context(), f.identity, participant, scope)
 }
 
-func participantContext(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
+func readParticipantHistory(f routeContext, r *http.Request, participant string, scope control.ParticipantViewScope) (*binding.ParticipantHistoryViewV1, int64, error) {
+	return f.service.ReadHistory(r.Context(), f.identity, participant, r.PathValue("episode_id"), scope)
+}
+
+func readParticipantContext(f routeContext, r *http.Request, participant string, scope control.ParticipantViewScope) (*binding.ParticipantContextViewV1, int64, error) {
 	query := r.URL.Query()
-	if !query.Has("view_ref") {
-		return nil, "", http.StatusUnprocessableEntity, nil
-	}
-	participant := r.PathValue("participant_address")
-	scope, admissionStatus := f.participantScope(r, participant)
-	if admissionStatus != http.StatusOK {
-		return participantScopeRefusal(admissionStatus)
-	}
-	if !address.Valid(participant) {
-		return nil, "", http.StatusNotFound, nil
-	}
 	request := control.ParticipantContextRequest{
 		ViewRef: query.Get("view_ref"), EpisodeID: query.Get("episode_id"),
 		DerivationBasisRef: query.Get("derivation_basis_ref"), PayloadRef: query.Get("payload_ref"),
 	}
-	view, revision, err := f.service.ReadContext(r.Context(), f.identity, participant, request, scope)
-	return auditedParticipantRead(f, r, "get_participant_context_view", view, revision, err)
+	return f.service.ReadContext(r.Context(), f.identity, participant, request, scope)
+}
+
+func participantContext(f routeContext, r *http.Request, raw []byte) (any, string, int, error) {
+	if !r.URL.Query().Has("view_ref") {
+		return nil, "", http.StatusUnprocessableEntity, nil
+	}
+	return participantRead("get_participant_context_view", readParticipantContext)(f, r, raw)
 }
 
 func (f routeContext) participantScope(r *http.Request, participant string) (control.ParticipantViewScope, int) {
@@ -169,9 +197,8 @@ func participantScopeRefusal(status int) (any, string, int, error) {
 
 func auditedParticipantRead[T any](f routeContext, r *http.Request, action string, view *T, revision int64, readErr error) (any, string, int, error) {
 	if readErr == nil && view != nil {
-		readErr = control.RecordAdmissionAudit(r.Context(), f.plane, control.AdmissionAudit{Action: action, Identity: f.identity.ActorRef(), Allowed: true})
-		if readErr != nil {
-			return nil, "", 500, readErr
+		if auditErr := f.auditRead(r, action, ""); auditErr != nil {
+			return nil, "", 500, auditErr
 		}
 	}
 	return participantReadResult(view, revision, readErr)
@@ -199,8 +226,7 @@ func participantControl(f routeContext, r *http.Request, raw []byte) (any, strin
 	if category, _ := fault.CategoryOf(err); category == fault.Authorization && !budgetExpired(err) {
 		return routeRefusal{detail: forbiddenDetail, audit: control.AdmissionAudit{Action: "record_participant_control", Identity: f.identity.ActorRef(), Reason: "forbidden-subject"}}, "", 403, nil
 	}
-	status, err := participantRuntimeStatus(err, http.StatusConflict)
-	return receipt, "", status, err
+	return runtimeResult(receipt, err, participantConflictStatus)
 }
 
 func participantEpisode(f routeContext, r *http.Request, raw []byte) (any, string, int, error) {
@@ -213,15 +239,7 @@ func participantEpisode(f routeContext, r *http.Request, raw []byte) (any, strin
 		return nil, "", status, nil
 	}
 	command, err := control.ParticipantCommand(input)
-	if err != nil {
-		status, err = participantRuntimeStatus(err, http.StatusConflict)
-		return nil, "", status, err
-	}
-	receipt, err := f.plane.Submit(r.Context(), f.identity, control.Request{
-		Command: command, IdempotencyKey: r.Header.Get(idempotencyKeyHeader),
-	})
-	status, err = participantRuntimeStatus(err, http.StatusConflict)
-	return receipt, "", status, err
+	return f.commandResult(r, command, err, participantConflictStatus)
 }
 
 func decodeEpisodeHTTPBody(raw []byte) (map[string]json.RawMessage, error) {
@@ -310,18 +328,32 @@ func episodeString(body map[string]json.RawMessage, name, fallback string) (stri
 	return *value, true
 }
 
-func participantInjectSubmit(f routeContext, r *http.Request, raw []byte) (any, string, int, error) {
-	var application binding.ParticipantInjectApplicationV1
-	if status, err := decodePortableBody(raw, "participant-inject-application-v1", &application); status != http.StatusOK {
-		return nil, "", status, err
-	}
+func deliveryKey(application binding.ParticipantInjectApplicationV1) string {
 	key, _ := application.RequestKey.Value()
-	if retryKeyConflict(r, key) {
-		return nil, "", http.StatusConflict, nil
+	return key
+}
+
+func triggerKey(request binding.InjectTriggerRequestV1) string {
+	key, _ := request.RequestKey.Value()
+	return key
+}
+
+type injectSubmitter[T, R any] func(control.ControlPlane, context.Context, control.Identity, T) (R, error)
+
+// injectSubmission maps an inject submission to its route. A retry key header
+// must match the key in the body.
+func injectSubmission[T, R any](contract string, bodyKey func(T) string, submit injectSubmitter[T, R], refusal refusalStatus) routeFunc {
+	return func(f routeContext, r *http.Request, raw []byte) (any, string, int, error) {
+		var body T
+		if status, err := decodePortableBody(raw, contract, &body); status != http.StatusOK {
+			return nil, "", status, err
+		}
+		if retryKeyConflict(r, bodyKey(body)) {
+			return nil, "", http.StatusConflict, nil
+		}
+		receipt, err := submit(f.plane, r.Context(), f.identity, body)
+		return runtimeResult(receipt, err, refusal)
 	}
-	receipt, err := f.plane.DeliverParticipantInject(r.Context(), f.identity, application)
-	status, err := participantRuntimeStatus(err, http.StatusConflict)
-	return receipt, "", status, err
 }
 
 // decodePortableBody admits a bounded request body under its published
@@ -359,21 +391,18 @@ func injectRead[T any](read operationReader[T]) routeFunc {
 		if err == nil && record == nil {
 			return nil, "", http.StatusNotFound, nil
 		}
-		status, err := participantRuntimeStatus(err, http.StatusConflict)
-		return record, "", status, err
+		return runtimeResult(record, err, participantConflictStatus)
 	}
 }
 
-func participantCancellationRead(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
-	result, err := f.plane.ParticipantCancellationStatus(r.Context(), f.identity, r.PathValue("operation_id"))
-	status, err := participantCancellationHTTPStatus(err)
-	return result, "", status, err
-}
+type cancellationCall func(control.ControlPlane, context.Context, control.Identity, string) (control.ParticipantCancellationStatus, error)
 
-func participantCancellationDispatch(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
-	result, err := f.plane.DispatchParticipantCancellation(r.Context(), f.identity, r.PathValue("operation_id"))
-	status, err := participantCancellationHTTPStatus(err)
-	return result, "", status, err
+// participantCancellation maps a participant cancellation call to its route.
+func participantCancellation(call cancellationCall) routeFunc {
+	return func(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
+		result, err := call(f.plane, r.Context(), f.identity, r.PathValue("operation_id"))
+		return runtimeResult(result, err, participantCancellationHTTPStatus)
+	}
 }
 
 func participantCancellationHTTPStatus(err error) (int, error) {
@@ -389,12 +418,12 @@ func participantRefusalStatus(err error) (int, error) {
 	if category, _ := fault.CategoryOf(err); category == fault.Operational {
 		return http.StatusServiceUnavailable, nil
 	}
-	return participantRuntimeStatus(err, http.StatusConflict)
+	return participantConflictStatus(err)
 }
 
 func injectRoutes() map[string]routeFunc {
 	return map[string]routeFunc{
-		injectTriggerRoute: injectTrigger,
+		injectTriggerRoute: injectSubmission("inject-trigger-request-v1", triggerKey, control.ControlPlane.SubmitInject, participantRefusalStatus),
 		"GET " + participantOperationPath + "/inject-occurrence":              injectRead(control.ControlPlane.InjectOccurrence),
 		"GET " + participantOperationPath + "/inject-outcome":                 injectRead(control.ControlPlane.InjectOutcome),
 		"GET " + participantOperationPath + "/inject-correlation":             injectRead(control.ControlPlane.InjectCorrelation),
@@ -406,27 +435,12 @@ func injectRoutes() map[string]routeFunc {
 	}
 }
 
-func injectTrigger(f routeContext, r *http.Request, raw []byte) (any, string, int, error) {
-	var request binding.InjectTriggerRequestV1
-	if status, err := decodePortableBody(raw, "inject-trigger-request-v1", &request); status != http.StatusOK {
-		return nil, "", status, err
-	}
-	key, _ := request.RequestKey.Value()
-	if retryKeyConflict(r, key) {
-		return nil, "", http.StatusConflict, nil
-	}
-	receipt, err := f.plane.SubmitInject(r.Context(), f.identity, request)
-	status, err := participantRefusalStatus(err)
-	return receipt, "", status, err
-}
-
 func injectArtifact(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
 	content, found, err := f.plane.InjectArtifact(r.Context(), f.identity, r.PathValue("operation_id"), r.PathValue("artifact_id"))
 	if err == nil && !found {
 		return nil, "", http.StatusNotFound, nil
 	}
-	status, err := participantRuntimeStatus(err, http.StatusConflict)
-	return octetBody(content), "", status, err
+	return runtimeResult(octetBody(content), err, participantConflictStatus)
 }
 
 // executionState maps the reference read: an authorization or operational
@@ -439,8 +453,7 @@ func executionState(f routeContext, r *http.Request, _ []byte) (any, string, int
 	case budgetExpired(err):
 		return nil, "", 0, err
 	case category == fault.Authorization || category == fault.Operational:
-		status, statusErr := participantRefusalStatus(err)
-		return nil, "", status, statusErr
+		return runtimeResult(nil, err, participantRefusalStatus)
 	default:
 		return nil, "", http.StatusNotFound, nil
 	}
@@ -452,15 +465,7 @@ func executionControl(f routeContext, r *http.Request, raw []byte) (any, string,
 		return nil, "", status, err
 	}
 	command, err := control.ParticipantCommand(control.ParticipantCommandInput{ExecutionControl: &request})
-	if err != nil {
-		status, err = participantRuntimeStatus(err, http.StatusConflict)
-		return nil, "", status, err
-	}
-	receipt, err := f.plane.Submit(r.Context(), f.identity, control.Request{
-		Command: command, IdempotencyKey: r.Header.Get(idempotencyKeyHeader),
-	})
-	status, err = participantRefusalStatus(err)
-	return receipt, "", status, err
+	return f.commandResult(r, command, err, participantRefusalStatus)
 }
 
 type executionControlBody struct {
