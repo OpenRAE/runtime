@@ -1,14 +1,61 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 )
+
+func TestExecutionStatePreservesReadsAndRefusalStatuses(t *testing.T) {
+	deadline := fault.New(fault.Authorization, "expired-read", context.DeadlineExceeded)
+	for _, row := range []struct {
+		name    string
+		failure error
+		status  int
+		wantErr error
+	}{
+		{"success", nil, http.StatusOK, nil},
+		{"authorization", fault.New(fault.Authorization, "denied", nil), http.StatusForbidden, nil},
+		{"operational", fault.New(fault.Operational, "unavailable", nil), http.StatusServiceUnavailable, nil},
+		{"missing", fault.New(fault.NotFound, "missing", nil), http.StatusNotFound, nil},
+		{"conflict", fault.New(fault.Conflict, "conflict", nil), http.StatusNotFound, nil},
+		{"invalid", fault.New(fault.InvalidInput, "invalid", nil), http.StatusNotFound, nil},
+		{"integrity", fault.New(fault.EvidenceIntegrity, "integrity", nil), http.StatusNotFound, nil},
+		{"foreign", errors.New("unknown read failure"), http.StatusNotFound, nil},
+		{"deadline", context.DeadlineExceeded, 0, context.DeadlineExceeded},
+		{"wrapped-deadline", deadline, 0, deadline},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/participant-executions/scope", nil)
+			request.SetPathValue("execution_scope_ref", "scope")
+			body, revision, status, err := executionState(routeContext{plane: unavailableReadPlane{err: row.failure}}, request, nil)
+			if status != row.status || !errors.Is(err, row.wantErr) {
+				t.Fatalf("execution state: status=%d error=%v, want %d and %v", status, err, row.status, row.wantErr)
+			}
+			assertExecutionStateBody(t, body, revision, row.failure == nil)
+		})
+	}
+}
+
+func assertExecutionStateBody(t *testing.T, body any, revision string, success bool) {
+	t.Helper()
+	if success {
+		if _, ok := body.(binding.ParticipantExecutionServiceStateV1); !ok || revision != "0" {
+			t.Fatalf("successful read lost its state or revision: %T, %q", body, revision)
+		}
+		return
+	}
+	if body != nil || revision != "" {
+		t.Fatalf("refused read disclosed a state or revision: %#v, %q", body, revision)
+	}
+}
 
 func TestParticipantRuntimeStatusMapsEachRefusalCategory(t *testing.T) {
 	for category, want := range map[fault.Category]int{
