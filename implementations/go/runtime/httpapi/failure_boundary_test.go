@@ -139,15 +139,23 @@ func TestBodyFailureAndMalformedLengthsNeverReachTheEndpoint(t *testing.T) {
 		t.Fatal("a failed body read reached the endpoint or wrote a response")
 	}
 	for _, row := range []struct {
-		value  string
+		values []string
 		status int
-	}{{"", 400}, {"-1", 400}, {"+1", 400}, {"999999999999999999999", 413}} {
+		detail string
+	}{
+		{[]string{""}, 400, "invalid content-length"},
+		{[]string{"-1"}, 400, "invalid content-length"},
+		{[]string{"+1"}, 400, "invalid content-length"},
+		{[]string{"1", "1"}, 400, "invalid content-length"},
+		{[]string{"1", "2"}, 400, "invalid content-length"},
+		{[]string{"999999999999999999999"}, 413, "request too large"},
+	} {
 		request = httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/probe", nil)
-		request.Header["Content-Length"] = []string{row.value}
+		request.Header["Content-Length"] = row.values
 		response = httptest.NewRecorder()
 		handler.ServeHTTP(response, request)
-		if response.Code != row.status || calls.Load() != 0 {
-			t.Fatalf("length %q: status=%d calls=%d", row.value, response.Code, calls.Load())
+		if response.Code != row.status || response.Body.String() != `{"detail":"`+row.detail+`"}` || calls.Load() != 0 {
+			t.Fatalf("lengths %q: status=%d body=%q calls=%d", row.values, response.Code, response.Body.String(), calls.Load())
 		}
 	}
 }
