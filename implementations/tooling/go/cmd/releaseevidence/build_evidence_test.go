@@ -168,10 +168,7 @@ func TestRuntimeHelpListings(t *testing.T) {
 }
 
 func TestRuntimeScriptTools(t *testing.T) {
-	root, err := filepath.Abs("../../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
+	root := repositoryFixtureRoot(t)
 	data, err := readTestFile(t, root, "tools/build-release.sh")
 	if err != nil {
 		t.Fatal(err)

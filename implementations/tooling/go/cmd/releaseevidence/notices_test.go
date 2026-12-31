@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -67,6 +68,30 @@ func TestNestedLicenseDoesNotLicenseTheModule(t *testing.T) {
 	writeFixture(t, filepath.Join(dir, "LICENSES", "LICENSE"), []byte("copied code"))
 	if _, err := moduleNotices(dir, "example.org/dep@v1.0.0", true); failureCode(err) != "release-license-missing" {
 		t.Error("wrong license refusal", err)
+	}
+}
+
+func TestNativeNoticeTraversalModes(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, filepath.Join(dir, "LICENSE"), []byte("module license\n"))
+	writeFixture(t, filepath.Join(dir, "NOTICE"), []byte("module notice\n"))
+	writeFixture(t, filepath.Join(dir, "COPYING.examples", "NOTICE"), []byte("nested notice\n"))
+	writeFixture(t, filepath.Join(dir, "copied", "LICENSE"), []byte("nested license\n"))
+	writeFixture(t, filepath.Join(dir, "README"), []byte("not a notice\n"))
+	root, err := openDirectory(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = root.Close() }()
+	for _, nested := range []bool{false, true} {
+		got, err := noticeFiles(root, nested)
+		want := []string{"LICENSE", "NOTICE"}
+		if nested {
+			want = []string{"COPYING.examples/NOTICE", "LICENSE", "NOTICE", "copied/LICENSE"}
+		}
+		if err != nil || !slices.Equal(got, want) {
+			t.Fatalf("nested=%t: files=%q want=%q error=%v", nested, got, want, err)
+		}
 	}
 }
 

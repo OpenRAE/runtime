@@ -37,10 +37,7 @@ func TestRuntimeWorkflowActionInventory(t *testing.T) {
 }
 
 func TestRuntimeRealWorkflowActionInventory(t *testing.T) {
-	root, err := filepath.Abs("../../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
+	root := repositoryFixtureRoot(t)
 	got, err := workflowActions(root)
 	if err != nil {
 		t.Fatal(err)

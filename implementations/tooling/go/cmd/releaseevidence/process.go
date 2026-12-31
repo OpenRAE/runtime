@@ -111,9 +111,10 @@ func toolCommand(ctx context.Context, executable string, args, env []string) (*e
 		return nil, refuse(verifierUnavailableCode)
 	}
 	cmd.Args = append([]string{cmd.Path}, args...)
-	cmd.Env = append(slices.DeleteFunc(slices.Clone(env), func(value string) bool {
+	cmd.Env = slices.DeleteFunc(slices.Clone(env), func(value string) bool {
 		return strings.HasPrefix(value, "PATH=")
-	}), "PATH="+path)
+	})
+	cmd.Env = append(cmd.Env, "PATH="+path)
 	return cmd, nil
 }
 

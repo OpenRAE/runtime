@@ -113,10 +113,7 @@ func main(){if len(os.Args)>1{time.Sleep(time.Hour);return};c:=exec.Command(os.A
 
 func releaseBuildFixture(t *testing.T) (options, releaseIdentity, releaseProfile, map[string]string) {
 	t.Helper()
-	root, err := filepath.Abs("../../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
+	root := repositoryFixtureRoot(t)
 	candidate, sdl, source := sdlFixture(t, true)
 	profile := reviewedProfile(t)
 	profile.SDL = sdl

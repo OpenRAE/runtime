@@ -134,6 +134,7 @@ mutation: module-inventory
 	@for module in $(MODULE_DIRS); do \
 	  mkdir -p ".tools/reports/$$module"; \
 	  (cd "$$module" && ulimit -Sn "$$(ulimit -Hn)" && \
+	    RAES_RELEASE_TEST_REPO_ROOT="$(CURDIR)" \
 	    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=diff.relative GIT_CONFIG_VALUE_0=true \
 	    GOFLAGS='-mod=readonly -p=1 -timeout=30m' GOGC=10 \
 	    "$(TOOLS_BIN)/gremlins" unleash --workers 2 --config "$(CURDIR)/implementations/.gremlins.yaml" --diff "$(BASE)") \
