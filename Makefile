@@ -127,17 +127,19 @@ regression: module-inventory
 
 # Gremlins selects module-relative files; its child Git must use the same paths.
 # Match SDL's bounded baseline settings; explicit mutant deadlines take precedence.
+# Tooling has one main package; whole-module mode avoids package-name inference.
 mutation: module-inventory
 	@test "$$CI" = true || { echo 'Mutation runs are CI only.' >&2; exit 2; }
 	@test -n "$(BASE)" || { echo 'Set BASE to the comparison commit.' >&2; exit 2; }
 	$(GO) -C "$$(jq -er .Dir .tools/rae-module.json)" build -o "$(TOOLS_BIN)/gremlins" github.com/go-gremlins/gremlins/cmd/gremlins
 	@for module in $(MODULE_DIRS); do \
 	  mkdir -p ".tools/reports/$$module"; \
+	  mutation_args=(); if [[ "$$module" == implementations/tooling/go ]]; then mutation_args=(--integration); fi; \
 	  (cd "$$module" && ulimit -Sn "$$(ulimit -Hn)" && \
 	    RAES_RELEASE_TEST_REPO_ROOT="$(CURDIR)" \
 	    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=diff.relative GIT_CONFIG_VALUE_0=true \
 	    GOFLAGS='-mod=readonly -p=1 -timeout=30m' GOGC=10 \
-	    "$(TOOLS_BIN)/gremlins" unleash --workers 2 --config "$(CURDIR)/implementations/.gremlins.yaml" --diff "$(BASE)") \
+	    "$(TOOLS_BIN)/gremlins" unleash "$${mutation_args[@]}" --workers 2 --config "$(CURDIR)/implementations/.gremlins.yaml" --diff "$(BASE)") \
 	    2>&1 | tee ".tools/reports/$$module/mutation.txt"; \
 	done
 

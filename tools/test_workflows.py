@@ -99,6 +99,28 @@ class WorkflowSecurityTests(unittest.TestCase):
                                     capture_output=True, text=True, check=True)
         self.assertEqual(result.stdout, str(ROOT))
 
+    def test_tooling_mutation_tests_the_module_with_command_packages(self):
+        make = (ROOT / "Makefile").read_text()
+        recipe = make.split("\nmutation:", 1)[1].split("\n\n", 1)[0]
+        selection = next(line.strip().removesuffix("\\").strip()
+                         for line in recipe.splitlines()
+                         if line.strip().startswith("mutation_args="))
+        invocation = next(line.strip().removesuffix("\\").strip().removesuffix(")")
+                          for line in recipe.splitlines() if '"$(TOOLS_BIN)/gremlins" unleash' in line)
+        invocation = invocation.replace('"$(TOOLS_BIN)/gremlins"', "printf '%s\\n'")
+        script = (selection + "\n" + invocation).replace("$$", "$")
+        script = script.replace("$(CURDIR)", "${CHECKOUT_ROOT}").replace("$(BASE)", "${COMPARISON_BASE}")
+        for module, whole_module in [("implementations/go", False), ("implementations/tooling/go", True)]:
+            with self.subTest(module=module):
+                result = subprocess.run(["bash", "-c", script],
+                                        env={"PATH": os.defpath, "module": module,
+                                             "CHECKOUT_ROOT": str(ROOT), "COMPARISON_BASE": HEAD},
+                                        capture_output=True, text=True, check=True)
+                args = result.stdout.splitlines()
+                self.assertEqual(args[0], "unleash")
+                self.assertEqual("--integration" in args, whole_module)
+                self.assertEqual(args[-2:], ["--diff", HEAD])
+
     def test_expensive_tests_require_a_same_repository_promotion_pr(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         plan = workflow.split("\n  test-plan:\n", 1)[1].split("\n  supply-chain:\n", 1)[0]
