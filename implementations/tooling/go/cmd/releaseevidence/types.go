@@ -10,9 +10,9 @@ const (
 	predicateOperation      = "predicate"
 	gitBlob                 = "blob"
 	gitMetadataName         = ".git"
-	evidenceLimit           = 4 * 1024 * 1024
-	verifierLimit           = 1024 * 1024
-	artifactLimit           = 512 * 1024 * 1024
+	evidenceLimit           = 4_194_304   // 4 MiB.
+	verifierLimit           = 1_048_576   // 1 MiB.
+	artifactLimit           = 536_870_912 // 512 MiB.
 	pathUnsafeCode          = "release-path-unsafe"
 	profileInvalidCode      = "release-profile-invalid"
 	indexUnsupportedCode    = "admission-index-unsupported"

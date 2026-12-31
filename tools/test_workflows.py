@@ -84,6 +84,21 @@ class WorkflowSecurityTests(unittest.TestCase):
                     self.assertEqual(git("diff", "--merge-base", "HEAD", "--name-only",
                                          cwd=repo / "implementations" / name), "sample.txt")
 
+    def test_mutation_workers_receive_the_original_fixture_root(self):
+        make = (ROOT / "Makefile").read_text()
+        recipe = make.split("\nmutation:", 1)[1].split("\n\n", 1)[0]
+        declaration = next((line.strip().removesuffix("\\").strip()
+                            for line in recipe.splitlines()
+                            if line.strip().startswith("RAES_RELEASE_TEST_REPO_ROOT=")), None)
+        self.assertIsNotNone(declaration, "copied workers need the original repository fixtures")
+        script = declaration.replace("$(CURDIR)", "${CHECKOUT_ROOT}")
+        script += " bash -c 'printf %s \"$RAES_RELEASE_TEST_REPO_ROOT\"'"
+        with tempfile.TemporaryDirectory() as copied_module:
+            result = subprocess.run(["bash", "-c", script], cwd=copied_module,
+                                    env={"PATH": os.defpath, "CHECKOUT_ROOT": str(ROOT)},
+                                    capture_output=True, text=True, check=True)
+        self.assertEqual(result.stdout, str(ROOT))
+
     def test_expensive_tests_require_a_same_repository_promotion_pr(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         plan = workflow.split("\n  test-plan:\n", 1)[1].split("\n  supply-chain:\n", 1)[0]

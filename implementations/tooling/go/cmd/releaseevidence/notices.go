@@ -92,12 +92,16 @@ func noticeFiles(root *os.Root, nested bool) ([]string, error) {
 	names := []string{}
 	hasLicense := false
 	err := fs.WalkDir(root.FS(), ".", func(name string, entry fs.DirEntry, err error) error {
-		switch {
-		case err != nil:
+		if err != nil {
 			return err
-		case entry.IsDir() && name != "." && !nested:
-			return fs.SkipDir
-		case !entry.IsDir() && noticeName(entry.Name()):
+		}
+		if entry.IsDir() {
+			if name != "." && !nested {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if noticeName(entry.Name()) {
 			names = append(names, name)
 			upper := strings.ToUpper(name)
 			// Only a file in the top folder licenses the module itself.

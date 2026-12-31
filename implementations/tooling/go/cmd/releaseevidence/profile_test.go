@@ -11,11 +11,7 @@ import (
 
 func reviewedProfile(t *testing.T) releaseProfile {
 	t.Helper()
-	dir, err := filepath.Abs("../../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	root, err := openDirectory(dir)
+	root, err := openDirectory(repositoryFixtureRoot(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,6 +21,31 @@ func reviewedProfile(t *testing.T) releaseProfile {
 		t.Fatal(err)
 	}
 	return p
+}
+
+func repositoryFixtureRoot(t *testing.T) string {
+	t.Helper()
+	if root := os.Getenv("RAES_RELEASE_TEST_REPO_ROOT"); root != "" {
+		if !filepath.IsAbs(root) {
+			t.Fatal("repository fixture root must be absolute")
+		}
+		return root
+	}
+	root, err := filepath.Abs("../../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
+func TestRuntimeRepositoryFixturesOutsideCheckout(t *testing.T) {
+	root := repositoryFixtureRoot(t)
+	t.Setenv("RAES_RELEASE_TEST_REPO_ROOT", root)
+	t.Chdir(t.TempDir())
+	profile := reviewedProfile(t)
+	if profile.Repository != runtimeRepository {
+		t.Fatalf("repository=%q want=%q", profile.Repository, runtimeRepository)
+	}
 }
 func TestNativeReviewedReleaseProfile(t *testing.T) {
 	p := reviewedProfile(t)
