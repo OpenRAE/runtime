@@ -1,0 +1,49 @@
+name: PR Title Lint
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches: [dev, main]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-title-lint-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  title-guard:
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Resolve the pull request
+        # A merge group event carries no pull request. Read the queued pull
+        # request from the API, so the check validates its current title.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QUEUE_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
+            pattern='^refs/heads/gh-readonly-queue/dev/pr-([0-9]+)-[0-9a-f]{40}$'
+            if [[ ! "$QUEUE_REF" =~ $pattern ]]; then
+              echo "Unexpected merge group ref '$QUEUE_REF'" >&2
+              exit 1
+            fi
+            gh api "repos/$GITHUB_REPOSITORY/pulls/${BASH_REMATCH[1]}" > "$RUNNER_TEMP/pull-request.json"
+            jq -e '.base.ref == "dev"' "$RUNNER_TEMP/pull-request.json" > /dev/null || { echo 'The queued pull request does not target dev.' >&2; exit 1; }
+          else
+            jq -e '.pull_request' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/pull-request.json"
+          fi
+          jq -er '.title' "$RUNNER_TEMP/pull-request.json" > "$RUNNER_TEMP/title.txt"
+      - name: Require a Conventional Commit title
+        run: |
+          grep -Eq '^(feat|fix|perf|docs|chore|refactor|test|ci|build|style|revert)(\([[:alnum:]_./-]+\))?!?: .+' "$RUNNER_TEMP/title.txt"
+          if grep -Eiq '\[(codex|claude|openai)\]|generated.by|co.authored.by' "$RUNNER_TEMP/title.txt"; then
+            echo 'Use repository metadata without assistant attribution.' >&2
+            exit 1
+          fi

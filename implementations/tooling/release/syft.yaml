@@ -1,0 +1,6 @@
+check-for-app-update: false
+golang:
+  # Read the licences of the exact modules that Go downloaded. Use go.mod for the source inventory.
+  search-local-mod-cache-licenses: true
+  search-remote-licenses: false
+  use-packages-lib: false

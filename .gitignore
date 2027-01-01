@@ -31,3 +31,16 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Local tools and build products
+.tools/
+
+# Local command replay builds
+.cache/
+__pycache__/
+
+# Local MCP server configuration
+.mcp.json
+
+# Release Please dependencies
+node_modules/
